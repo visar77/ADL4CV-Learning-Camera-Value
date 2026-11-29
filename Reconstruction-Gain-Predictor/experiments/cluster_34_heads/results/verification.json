@@ -1,0 +1,7 @@
+{
+  "held_out_checkpoints_replayed": 70,
+  "held_out_predictions_replayed": 41300,
+  "max_absolute_replay_difference_db": 0.0,
+  "standalone_predictions_checked": 70,
+  "refit_checkpoints_replayed": 7
+}

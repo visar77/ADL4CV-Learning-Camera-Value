@@ -1,0 +1,11 @@
+{
+  "elapsed_seconds": 173.83150275400112,
+  "model_fits": 200,
+  "fits_per_fold": {
+    "all_objects_0": 40,
+    "all_objects_1": 40,
+    "all_objects_2": 40,
+    "all_objects_3": 40,
+    "all_objects_4": 40
+  }
+}

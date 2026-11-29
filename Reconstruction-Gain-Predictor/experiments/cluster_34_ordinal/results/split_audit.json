@@ -1,0 +1,7550 @@
+{
+  "audits": {
+    "views_0": {
+      "units": {
+        "train": [
+          1,
+          4,
+          6,
+          10,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          21,
+          22,
+          29,
+          31,
+          32,
+          34,
+          35,
+          36,
+          39,
+          40,
+          42,
+          43,
+          46,
+          47,
+          48,
+          50,
+          51,
+          52,
+          54,
+          55,
+          57,
+          58,
+          60,
+          62,
+          70,
+          71,
+          72,
+          75,
+          78,
+          80,
+          81,
+          89,
+          90,
+          91,
+          96,
+          99
+        ],
+        "validation": [
+          9,
+          12,
+          24,
+          27,
+          33,
+          37,
+          45,
+          49,
+          56,
+          59,
+          63,
+          64,
+          65,
+          66,
+          74,
+          97
+        ],
+        "test": [
+          11,
+          23,
+          25,
+          26,
+          28,
+          30,
+          38,
+          41,
+          44,
+          53,
+          61,
+          68,
+          69,
+          73,
+          76,
+          77
+        ]
+      },
+      "actions": {
+        "train": 2074,
+        "validation": 544,
+        "test": 782
+      },
+      "contexts": {
+        "train": 340,
+        "validation": 272,
+        "test": 340
+      },
+      "test_contexts_shared_with_train": 340,
+      "test_context_images_shared_with_train": 1326,
+      "test_context_images": 1326,
+      "test_actions_with_experiment_seen_in_train": 782,
+      "test_actions_with_scene_seen_in_train": 782,
+      "test_actions_with_candidate_as_train_context_rgb": 476,
+      "test_actions_with_candidate_as_train_candidate": 0
+    },
+    "views_1": {
+      "units": {
+        "train": [
+          1,
+          4,
+          11,
+          13,
+          15,
+          18,
+          19,
+          21,
+          22,
+          23,
+          25,
+          26,
+          28,
+          29,
+          30,
+          31,
+          35,
+          38,
+          40,
+          41,
+          42,
+          43,
+          44,
+          48,
+          51,
+          52,
+          53,
+          54,
+          57,
+          60,
+          61,
+          62,
+          68,
+          69,
+          71,
+          72,
+          73,
+          75,
+          76,
+          77,
+          78,
+          80,
+          81,
+          89,
+          90,
+          96,
+          99
+        ],
+        "validation": [
+          6,
+          10,
+          14,
+          16,
+          17,
+          32,
+          34,
+          36,
+          39,
+          46,
+          47,
+          50,
+          55,
+          58,
+          70,
+          91
+        ],
+        "test": [
+          9,
+          12,
+          24,
+          27,
+          33,
+          37,
+          45,
+          49,
+          56,
+          59,
+          63,
+          64,
+          65,
+          66,
+          74,
+          97
+        ]
+      },
+      "actions": {
+        "train": 2108,
+        "validation": 748,
+        "test": 544
+      },
+      "contexts": {
+        "train": 340,
+        "validation": 340,
+        "test": 272
+      },
+      "test_contexts_shared_with_train": 272,
+      "test_context_images_shared_with_train": 1326,
+      "test_context_images": 1326,
+      "test_actions_with_experiment_seen_in_train": 544,
+      "test_actions_with_scene_seen_in_train": 544,
+      "test_actions_with_candidate_as_train_context_rgb": 306,
+      "test_actions_with_candidate_as_train_candidate": 0
+    },
+    "views_2": {
+      "units": {
+        "train": [
+          1,
+          9,
+          11,
+          12,
+          13,
+          18,
+          19,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          30,
+          33,
+          37,
+          38,
+          41,
+          42,
+          43,
+          44,
+          45,
+          48,
+          49,
+          53,
+          54,
+          56,
+          57,
+          59,
+          61,
+          62,
+          63,
+          64,
+          65,
+          66,
+          68,
+          69,
+          71,
+          73,
+          74,
+          76,
+          77,
+          78,
+          80,
+          97,
+          99
+        ],
+        "validation": [
+          4,
+          15,
+          21,
+          29,
+          31,
+          35,
+          40,
+          51,
+          52,
+          60,
+          72,
+          75,
+          81,
+          89,
+          90,
+          96
+        ],
+        "test": [
+          6,
+          10,
+          14,
+          16,
+          17,
+          32,
+          34,
+          36,
+          39,
+          46,
+          47,
+          50,
+          55,
+          58,
+          70,
+          91
+        ]
+      },
+      "actions": {
+        "train": 2074,
+        "validation": 578,
+        "test": 748
+      },
+      "contexts": {
+        "train": 340,
+        "validation": 306,
+        "test": 340
+      },
+      "test_contexts_shared_with_train": 340,
+      "test_context_images_shared_with_train": 1326,
+      "test_context_images": 1326,
+      "test_actions_with_experiment_seen_in_train": 748,
+      "test_actions_with_scene_seen_in_train": 748,
+      "test_actions_with_candidate_as_train_context_rgb": 374,
+      "test_actions_with_candidate_as_train_candidate": 0
+    },
+    "views_3": {
+      "units": {
+        "train": [
+          6,
+          9,
+          10,
+          11,
+          12,
+          14,
+          16,
+          17,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          30,
+          32,
+          33,
+          34,
+          36,
+          37,
+          38,
+          39,
+          41,
+          44,
+          45,
+          46,
+          47,
+          49,
+          50,
+          53,
+          55,
+          56,
+          58,
+          59,
+          61,
+          63,
+          64,
+          65,
+          66,
+          68,
+          69,
+          70,
+          73,
+          74,
+          76,
+          77,
+          91,
+          97
+        ],
+        "validation": [
+          1,
+          13,
+          18,
+          19,
+          22,
+          42,
+          43,
+          48,
+          54,
+          57,
+          62,
+          71,
+          78,
+          80,
+          99
+        ],
+        "test": [
+          4,
+          15,
+          21,
+          29,
+          31,
+          35,
+          40,
+          51,
+          52,
+          60,
+          72,
+          75,
+          81,
+          89,
+          90,
+          96
+        ]
+      },
+      "actions": {
+        "train": 2074,
+        "validation": 748,
+        "test": 578
+      },
+      "contexts": {
+        "train": 340,
+        "validation": 340,
+        "test": 306
+      },
+      "test_contexts_shared_with_train": 306,
+      "test_context_images_shared_with_train": 1326,
+      "test_context_images": 1326,
+      "test_actions_with_experiment_seen_in_train": 578,
+      "test_actions_with_scene_seen_in_train": 578,
+      "test_actions_with_candidate_as_train_context_rgb": 238,
+      "test_actions_with_candidate_as_train_candidate": 0
+    },
+    "views_4": {
+      "units": {
+        "train": [
+          4,
+          6,
+          9,
+          10,
+          12,
+          14,
+          15,
+          16,
+          17,
+          21,
+          24,
+          27,
+          29,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          39,
+          40,
+          45,
+          46,
+          47,
+          49,
+          50,
+          51,
+          52,
+          55,
+          56,
+          58,
+          59,
+          60,
+          63,
+          64,
+          65,
+          66,
+          70,
+          72,
+          74,
+          75,
+          81,
+          89,
+          90,
+          91,
+          96,
+          97
+        ],
+        "validation": [
+          11,
+          23,
+          25,
+          26,
+          28,
+          30,
+          38,
+          41,
+          44,
+          53,
+          61,
+          68,
+          69,
+          73,
+          76,
+          77
+        ],
+        "test": [
+          1,
+          13,
+          18,
+          19,
+          22,
+          42,
+          43,
+          48,
+          54,
+          57,
+          62,
+          71,
+          78,
+          80,
+          99
+        ]
+      },
+      "actions": {
+        "train": 1870,
+        "validation": 782,
+        "test": 748
+      },
+      "contexts": {
+        "train": 340,
+        "validation": 340,
+        "test": 340
+      },
+      "test_contexts_shared_with_train": 340,
+      "test_context_images_shared_with_train": 1326,
+      "test_context_images": 1326,
+      "test_actions_with_experiment_seen_in_train": 748,
+      "test_actions_with_scene_seen_in_train": 748,
+      "test_actions_with_candidate_as_train_context_rgb": 442,
+      "test_actions_with_candidate_as_train_candidate": 0
+    },
+    "contexts_0": {
+      "units": {
+        "train": [
+          [
+            "American Bison Voxel",
+            "furthest_4_seed_77"
+          ],
+          [
+            "American Bison Voxel",
+            "furthest_8_seed_77"
+          ],
+          [
+            "American Bison Voxel",
+            "random_15_seed_77"
+          ],
+          [
+            "American Bison Voxel",
+            "random_5_seed_77"
+          ],
+          [
+            "American Bison Voxel",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "American Bison Voxel",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "AncientHammer (denisss456)",
+            "furthest_14_seed_77"
+          ],
+          [
+            "AncientHammer (denisss456)",
+            "furthest_4_seed_77"
+          ],
+          [
+            "AncientHammer (denisss456)",
+            "random_3_seed_77"
+          ],
+          [
+            "AncientHammer (denisss456)",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "AncientHammer (denisss456)",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "AncientHammer (denisss456)",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Cabina De Grabacion",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Cabina De Grabacion",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Cabina De Grabacion",
+            "random_10_seed_77"
+          ],
+          [
+            "Cabina De Grabacion",
+            "random_3_seed_77"
+          ],
+          [
+            "Cabina De Grabacion",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Cabina De Grabacion",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Calimara din ceramica",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Calimara din ceramica",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Calimara din ceramica",
+            "random_10_seed_77"
+          ],
+          [
+            "Calimara din ceramica",
+            "random_5_seed_77"
+          ],
+          [
+            "Calimara din ceramica",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Calimara din ceramica",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Chair",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Chair",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Chair",
+            "random_3_seed_77"
+          ],
+          [
+            "Chair",
+            "random_5_seed_77"
+          ],
+          [
+            "Chair",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Chair",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Coke",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Coke",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Coke",
+            "random_10_seed_77"
+          ],
+          [
+            "Coke",
+            "random_15_seed_77"
+          ],
+          [
+            "Coke",
+            "random_3_seed_77"
+          ],
+          [
+            "Coke",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Crate",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Crate",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Crate",
+            "random_10_seed_77"
+          ],
+          [
+            "Crate",
+            "random_15_seed_77"
+          ],
+          [
+            "Crate",
+            "random_5_seed_77"
+          ],
+          [
+            "Crate",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Dice",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Dice",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Dice",
+            "random_10_seed_77"
+          ],
+          [
+            "Dice",
+            "random_3_seed_77"
+          ],
+          [
+            "Dice",
+            "random_5_seed_77"
+          ],
+          [
+            "Dice",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Emo dream pony",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Emo dream pony",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Emo dream pony",
+            "random_10_seed_77"
+          ],
+          [
+            "Emo dream pony",
+            "random_3_seed_77"
+          ],
+          [
+            "Emo dream pony",
+            "random_5_seed_77"
+          ],
+          [
+            "Emo dream pony",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Fire Hydrant",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Fire Hydrant",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Fire Hydrant",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Fire Hydrant",
+            "random_10_seed_77"
+          ],
+          [
+            "Fire Hydrant",
+            "random_3_seed_77"
+          ],
+          [
+            "Fire Hydrant",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Fridge",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Fridge",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Fridge",
+            "random_10_seed_77"
+          ],
+          [
+            "Fridge",
+            "random_3_seed_77"
+          ],
+          [
+            "Fridge",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Fridge",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Gearbox (Planetary)",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Gearbox (Planetary)",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Gearbox (Planetary)",
+            "random_3_seed_77"
+          ],
+          [
+            "Gearbox (Planetary)",
+            "random_5_seed_77"
+          ],
+          [
+            "Gearbox (Planetary)",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Gearbox (Planetary)",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Goldman BEAR",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Goldman BEAR",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Goldman BEAR",
+            "random_15_seed_77"
+          ],
+          [
+            "Goldman BEAR",
+            "random_5_seed_77"
+          ],
+          [
+            "Goldman BEAR",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Goldman BEAR",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "HCR2 superbike (rudolf)",
+            "furthest_14_seed_77"
+          ],
+          [
+            "HCR2 superbike (rudolf)",
+            "furthest_8_seed_77"
+          ],
+          [
+            "HCR2 superbike (rudolf)",
+            "random_10_seed_77"
+          ],
+          [
+            "HCR2 superbike (rudolf)",
+            "random_15_seed_77"
+          ],
+          [
+            "HCR2 superbike (rudolf)",
+            "random_3_seed_77"
+          ],
+          [
+            "HCR2 superbike (rudolf)",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "HW 9",
+            "furthest_14_seed_77"
+          ],
+          [
+            "HW 9",
+            "furthest_4_seed_77"
+          ],
+          [
+            "HW 9",
+            "furthest_8_seed_77"
+          ],
+          [
+            "HW 9",
+            "random_3_seed_77"
+          ],
+          [
+            "HW 9",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "HW 9",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Kyle Broflovski",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Kyle Broflovski",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Kyle Broflovski",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Kyle Broflovski",
+            "random_10_seed_77"
+          ],
+          [
+            "Kyle Broflovski",
+            "random_3_seed_77"
+          ],
+          [
+            "Kyle Broflovski",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Military Crate",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Military Crate",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Military Crate",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Military Crate",
+            "random_10_seed_77"
+          ],
+          [
+            "Military Crate",
+            "random_5_seed_77"
+          ],
+          [
+            "Military Crate",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "My (Hopefully) Future Fightstick",
+            "furthest_4_seed_77"
+          ],
+          [
+            "My (Hopefully) Future Fightstick",
+            "random_3_seed_77"
+          ],
+          [
+            "My (Hopefully) Future Fightstick",
+            "random_5_seed_77"
+          ],
+          [
+            "My (Hopefully) Future Fightstick",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "My (Hopefully) Future Fightstick",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "My (Hopefully) Future Fightstick",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "PC Computer - Garfield 2 Tale of Two Kitties - G",
+            "furthest_14_seed_77"
+          ],
+          [
+            "PC Computer - Garfield 2 Tale of Two Kitties - G",
+            "furthest_4_seed_77"
+          ],
+          [
+            "PC Computer - Garfield 2 Tale of Two Kitties - G",
+            "furthest_8_seed_77"
+          ],
+          [
+            "PC Computer - Garfield 2 Tale of Two Kitties - G",
+            "random_3_seed_77"
+          ],
+          [
+            "PC Computer - Garfield 2 Tale of Two Kitties - G",
+            "random_5_seed_77"
+          ],
+          [
+            "PC Computer - Garfield 2 Tale of Two Kitties - G",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Peanut alien gun",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Peanut alien gun",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Peanut alien gun",
+            "random_15_seed_77"
+          ],
+          [
+            "Peanut alien gun",
+            "random_3_seed_77"
+          ],
+          [
+            "Peanut alien gun",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Peanut alien gun",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Po-Tato",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Po-Tato",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Po-Tato",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Po-Tato",
+            "random_15_seed_77"
+          ],
+          [
+            "Po-Tato",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Po-Tato",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+            "random_10_seed_77"
+          ],
+          [
+            "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+            "random_15_seed_77"
+          ],
+          [
+            "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+            "random_3_seed_77"
+          ],
+          [
+            "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Scarab",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Scarab",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Scarab",
+            "random_15_seed_77"
+          ],
+          [
+            "Scarab",
+            "random_3_seed_77"
+          ],
+          [
+            "Scarab",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Scarab",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Sci-fi _ Retro Future Car",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Sci-fi _ Retro Future Car",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Sci-fi _ Retro Future Car",
+            "random_10_seed_77"
+          ],
+          [
+            "Sci-fi _ Retro Future Car",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Sci-fi _ Retro Future Car",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Sci-fi _ Retro Future Car",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Segozancia Sp Male Crab - RapidCompact",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Segozancia Sp Male Crab - RapidCompact",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Segozancia Sp Male Crab - RapidCompact",
+            "random_15_seed_77"
+          ],
+          [
+            "Segozancia Sp Male Crab - RapidCompact",
+            "random_3_seed_77"
+          ],
+          [
+            "Segozancia Sp Male Crab - RapidCompact",
+            "random_5_seed_77"
+          ],
+          [
+            "Segozancia Sp Male Crab - RapidCompact",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Sentient Sci-Fi Ninja",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Sentient Sci-Fi Ninja",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Sentient Sci-Fi Ninja",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Sentient Sci-Fi Ninja",
+            "random_10_seed_77"
+          ],
+          [
+            "Sentient Sci-Fi Ninja",
+            "random_5_seed_77"
+          ],
+          [
+            "Sentient Sci-Fi Ninja",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Sony PlayStation 5",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Sony PlayStation 5",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Sony PlayStation 5",
+            "random_10_seed_77"
+          ],
+          [
+            "Sony PlayStation 5",
+            "random_15_seed_77"
+          ],
+          [
+            "Sony PlayStation 5",
+            "random_5_seed_77"
+          ],
+          [
+            "Sony PlayStation 5",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Wood Box",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Wood Box",
+            "random_10_seed_77"
+          ],
+          [
+            "Wood Box",
+            "random_15_seed_77"
+          ],
+          [
+            "Wood Box",
+            "random_5_seed_77"
+          ],
+          [
+            "Wood Box",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Wood Box",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "lathe",
+            "furthest_14_seed_77"
+          ],
+          [
+            "lathe",
+            "furthest_8_seed_77"
+          ],
+          [
+            "lathe",
+            "random_5_seed_77"
+          ],
+          [
+            "lathe",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "lathe",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "lathe",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "personaje_vr",
+            "furthest_14_seed_77"
+          ],
+          [
+            "personaje_vr",
+            "furthest_8_seed_77"
+          ],
+          [
+            "personaje_vr",
+            "random_10_seed_77"
+          ],
+          [
+            "personaje_vr",
+            "random_15_seed_77"
+          ],
+          [
+            "personaje_vr",
+            "random_5_seed_77"
+          ],
+          [
+            "personaje_vr",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "phenom cap",
+            "furthest_8_seed_77"
+          ],
+          [
+            "phenom cap",
+            "random_10_seed_77"
+          ],
+          [
+            "phenom cap",
+            "random_15_seed_77"
+          ],
+          [
+            "phenom cap",
+            "random_5_seed_77"
+          ],
+          [
+            "phenom cap",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "phenom cap",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "radioactive barrel",
+            "random_10_seed_77"
+          ],
+          [
+            "radioactive barrel",
+            "random_15_seed_77"
+          ],
+          [
+            "radioactive barrel",
+            "random_5_seed_77"
+          ],
+          [
+            "radioactive barrel",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "radioactive barrel",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "radioactive barrel",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "simple doll",
+            "furthest_4_seed_77"
+          ],
+          [
+            "simple doll",
+            "random_15_seed_77"
+          ],
+          [
+            "simple doll",
+            "random_5_seed_77"
+          ],
+          [
+            "simple doll",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "simple doll",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "simple doll",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "vespa_HP",
+            "furthest_14_seed_77"
+          ],
+          [
+            "vespa_HP",
+            "furthest_8_seed_77"
+          ],
+          [
+            "vespa_HP",
+            "random_15_seed_77"
+          ],
+          [
+            "vespa_HP",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "vespa_HP",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "vespa_HP",
+            "trajectory_6_seed_77"
+          ]
+        ],
+        "validation": [
+          [
+            "American Bison Voxel",
+            "random_3_seed_77"
+          ],
+          [
+            "American Bison Voxel",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "AncientHammer (denisss456)",
+            "furthest_8_seed_77"
+          ],
+          [
+            "AncientHammer (denisss456)",
+            "random_10_seed_77"
+          ],
+          [
+            "Cabina De Grabacion",
+            "random_5_seed_77"
+          ],
+          [
+            "Cabina De Grabacion",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Calimara din ceramica",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Calimara din ceramica",
+            "random_15_seed_77"
+          ],
+          [
+            "Chair",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Chair",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Coke",
+            "random_5_seed_77"
+          ],
+          [
+            "Coke",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Crate",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Crate",
+            "random_3_seed_77"
+          ],
+          [
+            "Dice",
+            "random_15_seed_77"
+          ],
+          [
+            "Dice",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Emo dream pony",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Emo dream pony",
+            "random_15_seed_77"
+          ],
+          [
+            "Fire Hydrant",
+            "random_15_seed_77"
+          ],
+          [
+            "Fire Hydrant",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Fridge",
+            "random_5_seed_77"
+          ],
+          [
+            "Fridge",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Gearbox (Planetary)",
+            "random_15_seed_77"
+          ],
+          [
+            "Gearbox (Planetary)",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Goldman BEAR",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Goldman BEAR",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "HCR2 superbike (rudolf)",
+            "furthest_4_seed_77"
+          ],
+          [
+            "HCR2 superbike (rudolf)",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "HW 9",
+            "random_10_seed_77"
+          ],
+          [
+            "HW 9",
+            "random_15_seed_77"
+          ],
+          [
+            "Kyle Broflovski",
+            "random_5_seed_77"
+          ],
+          [
+            "Kyle Broflovski",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Military Crate",
+            "random_15_seed_77"
+          ],
+          [
+            "Military Crate",
+            "random_3_seed_77"
+          ],
+          [
+            "My (Hopefully) Future Fightstick",
+            "random_10_seed_77"
+          ],
+          [
+            "My (Hopefully) Future Fightstick",
+            "random_15_seed_77"
+          ],
+          [
+            "PC Computer - Garfield 2 Tale of Two Kitties - G",
+            "random_10_seed_77"
+          ],
+          [
+            "PC Computer - Garfield 2 Tale of Two Kitties - G",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Peanut alien gun",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Peanut alien gun",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Po-Tato",
+            "random_5_seed_77"
+          ],
+          [
+            "Po-Tato",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Scarab",
+            "random_10_seed_77"
+          ],
+          [
+            "Scarab",
+            "random_5_seed_77"
+          ],
+          [
+            "Sci-fi _ Retro Future Car",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Sci-fi _ Retro Future Car",
+            "random_5_seed_77"
+          ],
+          [
+            "Segozancia Sp Male Crab - RapidCompact",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Segozancia Sp Male Crab - RapidCompact",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Sentient Sci-Fi Ninja",
+            "random_15_seed_77"
+          ],
+          [
+            "Sentient Sci-Fi Ninja",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Sony PlayStation 5",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Sony PlayStation 5",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Wood Box",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Wood Box",
+            "furthest_8_seed_77"
+          ],
+          [
+            "lathe",
+            "random_10_seed_77"
+          ],
+          [
+            "lathe",
+            "random_15_seed_77"
+          ],
+          [
+            "personaje_vr",
+            "furthest_4_seed_77"
+          ],
+          [
+            "personaje_vr",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "phenom cap",
+            "furthest_14_seed_77"
+          ],
+          [
+            "phenom cap",
+            "random_3_seed_77"
+          ],
+          [
+            "radioactive barrel",
+            "furthest_14_seed_77"
+          ],
+          [
+            "radioactive barrel",
+            "furthest_4_seed_77"
+          ],
+          [
+            "simple doll",
+            "furthest_14_seed_77"
+          ],
+          [
+            "simple doll",
+            "random_10_seed_77"
+          ],
+          [
+            "vespa_HP",
+            "random_10_seed_77"
+          ],
+          [
+            "vespa_HP",
+            "random_3_seed_77"
+          ]
+        ],
+        "test": [
+          [
+            "American Bison Voxel",
+            "furthest_14_seed_77"
+          ],
+          [
+            "American Bison Voxel",
+            "random_10_seed_77"
+          ],
+          [
+            "AncientHammer (denisss456)",
+            "random_15_seed_77"
+          ],
+          [
+            "AncientHammer (denisss456)",
+            "random_5_seed_77"
+          ],
+          [
+            "Cabina De Grabacion",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Cabina De Grabacion",
+            "random_15_seed_77"
+          ],
+          [
+            "Calimara din ceramica",
+            "random_3_seed_77"
+          ],
+          [
+            "Calimara din ceramica",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Chair",
+            "random_10_seed_77"
+          ],
+          [
+            "Chair",
+            "random_15_seed_77"
+          ],
+          [
+            "Coke",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Coke",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Crate",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Crate",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Dice",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Dice",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Emo dream pony",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Emo dream pony",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Fire Hydrant",
+            "random_5_seed_77"
+          ],
+          [
+            "Fire Hydrant",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Fridge",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Fridge",
+            "random_15_seed_77"
+          ],
+          [
+            "Gearbox (Planetary)",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Gearbox (Planetary)",
+            "random_10_seed_77"
+          ],
+          [
+            "Goldman BEAR",
+            "random_10_seed_77"
+          ],
+          [
+            "Goldman BEAR",
+            "random_3_seed_77"
+          ],
+          [
+            "HCR2 superbike (rudolf)",
+            "random_5_seed_77"
+          ],
+          [
+            "HCR2 superbike (rudolf)",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "HW 9",
+            "random_5_seed_77"
+          ],
+          [
+            "HW 9",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Kyle Broflovski",
+            "random_15_seed_77"
+          ],
+          [
+            "Kyle Broflovski",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Military Crate",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Military Crate",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "My (Hopefully) Future Fightstick",
+            "furthest_14_seed_77"
+          ],
+          [
+            "My (Hopefully) Future Fightstick",
+            "furthest_8_seed_77"
+          ],
+          [
+            "PC Computer - Garfield 2 Tale of Two Kitties - G",
+            "random_15_seed_77"
+          ],
+          [
+            "PC Computer - Garfield 2 Tale of Two Kitties - G",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Peanut alien gun",
+            "random_10_seed_77"
+          ],
+          [
+            "Peanut alien gun",
+            "random_5_seed_77"
+          ],
+          [
+            "Po-Tato",
+            "random_10_seed_77"
+          ],
+          [
+            "Po-Tato",
+            "random_3_seed_77"
+          ],
+          [
+            "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+            "random_5_seed_77"
+          ],
+          [
+            "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Scarab",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Scarab",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Sci-fi _ Retro Future Car",
+            "random_15_seed_77"
+          ],
+          [
+            "Sci-fi _ Retro Future Car",
+            "random_3_seed_77"
+          ],
+          [
+            "Segozancia Sp Male Crab - RapidCompact",
+            "random_10_seed_77"
+          ],
+          [
+            "Segozancia Sp Male Crab - RapidCompact",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Sentient Sci-Fi Ninja",
+            "random_3_seed_77"
+          ],
+          [
+            "Sentient Sci-Fi Ninja",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Sony PlayStation 5",
+            "random_3_seed_77"
+          ],
+          [
+            "Sony PlayStation 5",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Wood Box",
+            "random_3_seed_77"
+          ],
+          [
+            "Wood Box",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "lathe",
+            "furthest_4_seed_77"
+          ],
+          [
+            "lathe",
+            "random_3_seed_77"
+          ],
+          [
+            "personaje_vr",
+            "random_3_seed_77"
+          ],
+          [
+            "personaje_vr",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "phenom cap",
+            "furthest_4_seed_77"
+          ],
+          [
+            "phenom cap",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "radioactive barrel",
+            "furthest_8_seed_77"
+          ],
+          [
+            "radioactive barrel",
+            "random_3_seed_77"
+          ],
+          [
+            "simple doll",
+            "furthest_8_seed_77"
+          ],
+          [
+            "simple doll",
+            "random_3_seed_77"
+          ],
+          [
+            "vespa_HP",
+            "furthest_4_seed_77"
+          ],
+          [
+            "vespa_HP",
+            "random_5_seed_77"
+          ]
+        ]
+      },
+      "actions": {
+        "train": 2040,
+        "validation": 680,
+        "test": 680
+      },
+      "contexts": {
+        "train": 204,
+        "validation": 68,
+        "test": 68
+      },
+      "test_contexts_shared_with_train": 0,
+      "test_context_images_shared_with_train": 280,
+      "test_context_images": 400,
+      "test_actions_with_experiment_seen_in_train": 680,
+      "test_actions_with_scene_seen_in_train": 680,
+      "test_actions_with_candidate_as_train_context_rgb": 351,
+      "test_actions_with_candidate_as_train_candidate": 170
+    },
+    "contexts_1": {
+      "units": {
+        "train": [
+          [
+            "American Bison Voxel",
+            "furthest_14_seed_77"
+          ],
+          [
+            "American Bison Voxel",
+            "furthest_4_seed_77"
+          ],
+          [
+            "American Bison Voxel",
+            "random_10_seed_77"
+          ],
+          [
+            "American Bison Voxel",
+            "random_15_seed_77"
+          ],
+          [
+            "American Bison Voxel",
+            "random_5_seed_77"
+          ],
+          [
+            "American Bison Voxel",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "AncientHammer (denisss456)",
+            "furthest_14_seed_77"
+          ],
+          [
+            "AncientHammer (denisss456)",
+            "furthest_4_seed_77"
+          ],
+          [
+            "AncientHammer (denisss456)",
+            "random_15_seed_77"
+          ],
+          [
+            "AncientHammer (denisss456)",
+            "random_3_seed_77"
+          ],
+          [
+            "AncientHammer (denisss456)",
+            "random_5_seed_77"
+          ],
+          [
+            "AncientHammer (denisss456)",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Cabina De Grabacion",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Cabina De Grabacion",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Cabina De Grabacion",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Cabina De Grabacion",
+            "random_15_seed_77"
+          ],
+          [
+            "Cabina De Grabacion",
+            "random_3_seed_77"
+          ],
+          [
+            "Cabina De Grabacion",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Calimara din ceramica",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Calimara din ceramica",
+            "random_3_seed_77"
+          ],
+          [
+            "Calimara din ceramica",
+            "random_5_seed_77"
+          ],
+          [
+            "Calimara din ceramica",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Calimara din ceramica",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Calimara din ceramica",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Chair",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Chair",
+            "random_10_seed_77"
+          ],
+          [
+            "Chair",
+            "random_15_seed_77"
+          ],
+          [
+            "Chair",
+            "random_3_seed_77"
+          ],
+          [
+            "Chair",
+            "random_5_seed_77"
+          ],
+          [
+            "Chair",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Coke",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Coke",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Coke",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Coke",
+            "random_3_seed_77"
+          ],
+          [
+            "Coke",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Coke",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Crate",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Crate",
+            "random_10_seed_77"
+          ],
+          [
+            "Crate",
+            "random_15_seed_77"
+          ],
+          [
+            "Crate",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Crate",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Crate",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Dice",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Dice",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Dice",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Dice",
+            "random_10_seed_77"
+          ],
+          [
+            "Dice",
+            "random_5_seed_77"
+          ],
+          [
+            "Dice",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Emo dream pony",
+            "random_10_seed_77"
+          ],
+          [
+            "Emo dream pony",
+            "random_3_seed_77"
+          ],
+          [
+            "Emo dream pony",
+            "random_5_seed_77"
+          ],
+          [
+            "Emo dream pony",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Emo dream pony",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Emo dream pony",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Fire Hydrant",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Fire Hydrant",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Fire Hydrant",
+            "random_3_seed_77"
+          ],
+          [
+            "Fire Hydrant",
+            "random_5_seed_77"
+          ],
+          [
+            "Fire Hydrant",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Fire Hydrant",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Fridge",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Fridge",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Fridge",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Fridge",
+            "random_10_seed_77"
+          ],
+          [
+            "Fridge",
+            "random_15_seed_77"
+          ],
+          [
+            "Fridge",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Gearbox (Planetary)",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Gearbox (Planetary)",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Gearbox (Planetary)",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Gearbox (Planetary)",
+            "random_10_seed_77"
+          ],
+          [
+            "Gearbox (Planetary)",
+            "random_5_seed_77"
+          ],
+          [
+            "Gearbox (Planetary)",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Goldman BEAR",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Goldman BEAR",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Goldman BEAR",
+            "random_10_seed_77"
+          ],
+          [
+            "Goldman BEAR",
+            "random_15_seed_77"
+          ],
+          [
+            "Goldman BEAR",
+            "random_3_seed_77"
+          ],
+          [
+            "Goldman BEAR",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "HCR2 superbike (rudolf)",
+            "furthest_14_seed_77"
+          ],
+          [
+            "HCR2 superbike (rudolf)",
+            "furthest_8_seed_77"
+          ],
+          [
+            "HCR2 superbike (rudolf)",
+            "random_15_seed_77"
+          ],
+          [
+            "HCR2 superbike (rudolf)",
+            "random_3_seed_77"
+          ],
+          [
+            "HCR2 superbike (rudolf)",
+            "random_5_seed_77"
+          ],
+          [
+            "HCR2 superbike (rudolf)",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "HW 9",
+            "furthest_14_seed_77"
+          ],
+          [
+            "HW 9",
+            "furthest_8_seed_77"
+          ],
+          [
+            "HW 9",
+            "random_3_seed_77"
+          ],
+          [
+            "HW 9",
+            "random_5_seed_77"
+          ],
+          [
+            "HW 9",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "HW 9",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Kyle Broflovski",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Kyle Broflovski",
+            "random_10_seed_77"
+          ],
+          [
+            "Kyle Broflovski",
+            "random_15_seed_77"
+          ],
+          [
+            "Kyle Broflovski",
+            "random_3_seed_77"
+          ],
+          [
+            "Kyle Broflovski",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Kyle Broflovski",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Military Crate",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Military Crate",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Military Crate",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Military Crate",
+            "random_10_seed_77"
+          ],
+          [
+            "Military Crate",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Military Crate",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "My (Hopefully) Future Fightstick",
+            "furthest_14_seed_77"
+          ],
+          [
+            "My (Hopefully) Future Fightstick",
+            "furthest_8_seed_77"
+          ],
+          [
+            "My (Hopefully) Future Fightstick",
+            "random_5_seed_77"
+          ],
+          [
+            "My (Hopefully) Future Fightstick",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "My (Hopefully) Future Fightstick",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "My (Hopefully) Future Fightstick",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "PC Computer - Garfield 2 Tale of Two Kitties - G",
+            "furthest_8_seed_77"
+          ],
+          [
+            "PC Computer - Garfield 2 Tale of Two Kitties - G",
+            "random_15_seed_77"
+          ],
+          [
+            "PC Computer - Garfield 2 Tale of Two Kitties - G",
+            "random_3_seed_77"
+          ],
+          [
+            "PC Computer - Garfield 2 Tale of Two Kitties - G",
+            "random_5_seed_77"
+          ],
+          [
+            "PC Computer - Garfield 2 Tale of Two Kitties - G",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "PC Computer - Garfield 2 Tale of Two Kitties - G",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Peanut alien gun",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Peanut alien gun",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Peanut alien gun",
+            "random_10_seed_77"
+          ],
+          [
+            "Peanut alien gun",
+            "random_15_seed_77"
+          ],
+          [
+            "Peanut alien gun",
+            "random_3_seed_77"
+          ],
+          [
+            "Peanut alien gun",
+            "random_5_seed_77"
+          ],
+          [
+            "Po-Tato",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Po-Tato",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Po-Tato",
+            "random_10_seed_77"
+          ],
+          [
+            "Po-Tato",
+            "random_15_seed_77"
+          ],
+          [
+            "Po-Tato",
+            "random_3_seed_77"
+          ],
+          [
+            "Po-Tato",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+            "random_10_seed_77"
+          ],
+          [
+            "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+            "random_15_seed_77"
+          ],
+          [
+            "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+            "random_3_seed_77"
+          ],
+          [
+            "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+            "random_5_seed_77"
+          ],
+          [
+            "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Scarab",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Scarab",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Scarab",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Scarab",
+            "random_15_seed_77"
+          ],
+          [
+            "Scarab",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Scarab",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Sci-fi _ Retro Future Car",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Sci-fi _ Retro Future Car",
+            "random_10_seed_77"
+          ],
+          [
+            "Sci-fi _ Retro Future Car",
+            "random_15_seed_77"
+          ],
+          [
+            "Sci-fi _ Retro Future Car",
+            "random_3_seed_77"
+          ],
+          [
+            "Sci-fi _ Retro Future Car",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Sci-fi _ Retro Future Car",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Segozancia Sp Male Crab - RapidCompact",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Segozancia Sp Male Crab - RapidCompact",
+            "random_10_seed_77"
+          ],
+          [
+            "Segozancia Sp Male Crab - RapidCompact",
+            "random_15_seed_77"
+          ],
+          [
+            "Segozancia Sp Male Crab - RapidCompact",
+            "random_3_seed_77"
+          ],
+          [
+            "Segozancia Sp Male Crab - RapidCompact",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Segozancia Sp Male Crab - RapidCompact",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Sentient Sci-Fi Ninja",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Sentient Sci-Fi Ninja",
+            "random_10_seed_77"
+          ],
+          [
+            "Sentient Sci-Fi Ninja",
+            "random_3_seed_77"
+          ],
+          [
+            "Sentient Sci-Fi Ninja",
+            "random_5_seed_77"
+          ],
+          [
+            "Sentient Sci-Fi Ninja",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Sentient Sci-Fi Ninja",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Sony PlayStation 5",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Sony PlayStation 5",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Sony PlayStation 5",
+            "random_10_seed_77"
+          ],
+          [
+            "Sony PlayStation 5",
+            "random_15_seed_77"
+          ],
+          [
+            "Sony PlayStation 5",
+            "random_3_seed_77"
+          ],
+          [
+            "Sony PlayStation 5",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Wood Box",
+            "random_10_seed_77"
+          ],
+          [
+            "Wood Box",
+            "random_15_seed_77"
+          ],
+          [
+            "Wood Box",
+            "random_3_seed_77"
+          ],
+          [
+            "Wood Box",
+            "random_5_seed_77"
+          ],
+          [
+            "Wood Box",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Wood Box",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "lathe",
+            "furthest_14_seed_77"
+          ],
+          [
+            "lathe",
+            "furthest_4_seed_77"
+          ],
+          [
+            "lathe",
+            "random_3_seed_77"
+          ],
+          [
+            "lathe",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "lathe",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "lathe",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "personaje_vr",
+            "furthest_14_seed_77"
+          ],
+          [
+            "personaje_vr",
+            "random_10_seed_77"
+          ],
+          [
+            "personaje_vr",
+            "random_15_seed_77"
+          ],
+          [
+            "personaje_vr",
+            "random_3_seed_77"
+          ],
+          [
+            "personaje_vr",
+            "random_5_seed_77"
+          ],
+          [
+            "personaje_vr",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "phenom cap",
+            "furthest_4_seed_77"
+          ],
+          [
+            "phenom cap",
+            "furthest_8_seed_77"
+          ],
+          [
+            "phenom cap",
+            "random_5_seed_77"
+          ],
+          [
+            "phenom cap",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "phenom cap",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "phenom cap",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "radioactive barrel",
+            "furthest_8_seed_77"
+          ],
+          [
+            "radioactive barrel",
+            "random_10_seed_77"
+          ],
+          [
+            "radioactive barrel",
+            "random_3_seed_77"
+          ],
+          [
+            "radioactive barrel",
+            "random_5_seed_77"
+          ],
+          [
+            "radioactive barrel",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "radioactive barrel",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "simple doll",
+            "furthest_4_seed_77"
+          ],
+          [
+            "simple doll",
+            "furthest_8_seed_77"
+          ],
+          [
+            "simple doll",
+            "random_15_seed_77"
+          ],
+          [
+            "simple doll",
+            "random_3_seed_77"
+          ],
+          [
+            "simple doll",
+            "random_5_seed_77"
+          ],
+          [
+            "simple doll",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "vespa_HP",
+            "furthest_14_seed_77"
+          ],
+          [
+            "vespa_HP",
+            "furthest_4_seed_77"
+          ],
+          [
+            "vespa_HP",
+            "random_15_seed_77"
+          ],
+          [
+            "vespa_HP",
+            "random_5_seed_77"
+          ],
+          [
+            "vespa_HP",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "vespa_HP",
+            "trajectory_6_seed_77"
+          ]
+        ],
+        "validation": [
+          [
+            "American Bison Voxel",
+            "furthest_8_seed_77"
+          ],
+          [
+            "American Bison Voxel",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "AncientHammer (denisss456)",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "AncientHammer (denisss456)",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Cabina De Grabacion",
+            "random_10_seed_77"
+          ],
+          [
+            "Cabina De Grabacion",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Calimara din ceramica",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Calimara din ceramica",
+            "random_10_seed_77"
+          ],
+          [
+            "Chair",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Chair",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Coke",
+            "random_10_seed_77"
+          ],
+          [
+            "Coke",
+            "random_15_seed_77"
+          ],
+          [
+            "Crate",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Crate",
+            "random_5_seed_77"
+          ],
+          [
+            "Dice",
+            "random_3_seed_77"
+          ],
+          [
+            "Dice",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Emo dream pony",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Emo dream pony",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Fire Hydrant",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Fire Hydrant",
+            "random_10_seed_77"
+          ],
+          [
+            "Fridge",
+            "random_3_seed_77"
+          ],
+          [
+            "Fridge",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Gearbox (Planetary)",
+            "random_3_seed_77"
+          ],
+          [
+            "Gearbox (Planetary)",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Goldman BEAR",
+            "random_5_seed_77"
+          ],
+          [
+            "Goldman BEAR",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "HCR2 superbike (rudolf)",
+            "random_10_seed_77"
+          ],
+          [
+            "HCR2 superbike (rudolf)",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "HW 9",
+            "furthest_4_seed_77"
+          ],
+          [
+            "HW 9",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Kyle Broflovski",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Kyle Broflovski",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Military Crate",
+            "random_5_seed_77"
+          ],
+          [
+            "Military Crate",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "My (Hopefully) Future Fightstick",
+            "furthest_4_seed_77"
+          ],
+          [
+            "My (Hopefully) Future Fightstick",
+            "random_3_seed_77"
+          ],
+          [
+            "PC Computer - Garfield 2 Tale of Two Kitties - G",
+            "furthest_14_seed_77"
+          ],
+          [
+            "PC Computer - Garfield 2 Tale of Two Kitties - G",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Peanut alien gun",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Peanut alien gun",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Po-Tato",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Po-Tato",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Scarab",
+            "random_3_seed_77"
+          ],
+          [
+            "Scarab",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Sci-fi _ Retro Future Car",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Sci-fi _ Retro Future Car",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Segozancia Sp Male Crab - RapidCompact",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Segozancia Sp Male Crab - RapidCompact",
+            "random_5_seed_77"
+          ],
+          [
+            "Sentient Sci-Fi Ninja",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Sentient Sci-Fi Ninja",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Sony PlayStation 5",
+            "random_5_seed_77"
+          ],
+          [
+            "Sony PlayStation 5",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Wood Box",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Wood Box",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "lathe",
+            "furthest_8_seed_77"
+          ],
+          [
+            "lathe",
+            "random_5_seed_77"
+          ],
+          [
+            "personaje_vr",
+            "furthest_8_seed_77"
+          ],
+          [
+            "personaje_vr",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "phenom cap",
+            "random_10_seed_77"
+          ],
+          [
+            "phenom cap",
+            "random_15_seed_77"
+          ],
+          [
+            "radioactive barrel",
+            "random_15_seed_77"
+          ],
+          [
+            "radioactive barrel",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "simple doll",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "simple doll",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "vespa_HP",
+            "furthest_8_seed_77"
+          ],
+          [
+            "vespa_HP",
+            "trajectory_12_seed_77"
+          ]
+        ],
+        "test": [
+          [
+            "American Bison Voxel",
+            "random_3_seed_77"
+          ],
+          [
+            "American Bison Voxel",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "AncientHammer (denisss456)",
+            "furthest_8_seed_77"
+          ],
+          [
+            "AncientHammer (denisss456)",
+            "random_10_seed_77"
+          ],
+          [
+            "Cabina De Grabacion",
+            "random_5_seed_77"
+          ],
+          [
+            "Cabina De Grabacion",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Calimara din ceramica",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Calimara din ceramica",
+            "random_15_seed_77"
+          ],
+          [
+            "Chair",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Chair",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Coke",
+            "random_5_seed_77"
+          ],
+          [
+            "Coke",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Crate",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Crate",
+            "random_3_seed_77"
+          ],
+          [
+            "Dice",
+            "random_15_seed_77"
+          ],
+          [
+            "Dice",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Emo dream pony",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Emo dream pony",
+            "random_15_seed_77"
+          ],
+          [
+            "Fire Hydrant",
+            "random_15_seed_77"
+          ],
+          [
+            "Fire Hydrant",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Fridge",
+            "random_5_seed_77"
+          ],
+          [
+            "Fridge",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Gearbox (Planetary)",
+            "random_15_seed_77"
+          ],
+          [
+            "Gearbox (Planetary)",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Goldman BEAR",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Goldman BEAR",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "HCR2 superbike (rudolf)",
+            "furthest_4_seed_77"
+          ],
+          [
+            "HCR2 superbike (rudolf)",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "HW 9",
+            "random_10_seed_77"
+          ],
+          [
+            "HW 9",
+            "random_15_seed_77"
+          ],
+          [
+            "Kyle Broflovski",
+            "random_5_seed_77"
+          ],
+          [
+            "Kyle Broflovski",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Military Crate",
+            "random_15_seed_77"
+          ],
+          [
+            "Military Crate",
+            "random_3_seed_77"
+          ],
+          [
+            "My (Hopefully) Future Fightstick",
+            "random_10_seed_77"
+          ],
+          [
+            "My (Hopefully) Future Fightstick",
+            "random_15_seed_77"
+          ],
+          [
+            "PC Computer - Garfield 2 Tale of Two Kitties - G",
+            "random_10_seed_77"
+          ],
+          [
+            "PC Computer - Garfield 2 Tale of Two Kitties - G",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Peanut alien gun",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Peanut alien gun",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Po-Tato",
+            "random_5_seed_77"
+          ],
+          [
+            "Po-Tato",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Scarab",
+            "random_10_seed_77"
+          ],
+          [
+            "Scarab",
+            "random_5_seed_77"
+          ],
+          [
+            "Sci-fi _ Retro Future Car",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Sci-fi _ Retro Future Car",
+            "random_5_seed_77"
+          ],
+          [
+            "Segozancia Sp Male Crab - RapidCompact",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Segozancia Sp Male Crab - RapidCompact",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Sentient Sci-Fi Ninja",
+            "random_15_seed_77"
+          ],
+          [
+            "Sentient Sci-Fi Ninja",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Sony PlayStation 5",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Sony PlayStation 5",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Wood Box",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Wood Box",
+            "furthest_8_seed_77"
+          ],
+          [
+            "lathe",
+            "random_10_seed_77"
+          ],
+          [
+            "lathe",
+            "random_15_seed_77"
+          ],
+          [
+            "personaje_vr",
+            "furthest_4_seed_77"
+          ],
+          [
+            "personaje_vr",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "phenom cap",
+            "furthest_14_seed_77"
+          ],
+          [
+            "phenom cap",
+            "random_3_seed_77"
+          ],
+          [
+            "radioactive barrel",
+            "furthest_14_seed_77"
+          ],
+          [
+            "radioactive barrel",
+            "furthest_4_seed_77"
+          ],
+          [
+            "simple doll",
+            "furthest_14_seed_77"
+          ],
+          [
+            "simple doll",
+            "random_10_seed_77"
+          ],
+          [
+            "vespa_HP",
+            "random_10_seed_77"
+          ],
+          [
+            "vespa_HP",
+            "random_3_seed_77"
+          ]
+        ]
+      },
+      "actions": {
+        "train": 2040,
+        "validation": 680,
+        "test": 680
+      },
+      "contexts": {
+        "train": 204,
+        "validation": 68,
+        "test": 68
+      },
+      "test_contexts_shared_with_train": 0,
+      "test_context_images_shared_with_train": 317,
+      "test_context_images": 522,
+      "test_actions_with_experiment_seen_in_train": 680,
+      "test_actions_with_scene_seen_in_train": 680,
+      "test_actions_with_candidate_as_train_context_rgb": 291,
+      "test_actions_with_candidate_as_train_candidate": 164
+    },
+    "contexts_2": {
+      "units": {
+        "train": [
+          [
+            "American Bison Voxel",
+            "furthest_14_seed_77"
+          ],
+          [
+            "American Bison Voxel",
+            "furthest_4_seed_77"
+          ],
+          [
+            "American Bison Voxel",
+            "random_10_seed_77"
+          ],
+          [
+            "American Bison Voxel",
+            "random_3_seed_77"
+          ],
+          [
+            "American Bison Voxel",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "American Bison Voxel",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "AncientHammer (denisss456)",
+            "furthest_4_seed_77"
+          ],
+          [
+            "AncientHammer (denisss456)",
+            "furthest_8_seed_77"
+          ],
+          [
+            "AncientHammer (denisss456)",
+            "random_10_seed_77"
+          ],
+          [
+            "AncientHammer (denisss456)",
+            "random_15_seed_77"
+          ],
+          [
+            "AncientHammer (denisss456)",
+            "random_5_seed_77"
+          ],
+          [
+            "AncientHammer (denisss456)",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Cabina De Grabacion",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Cabina De Grabacion",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Cabina De Grabacion",
+            "random_15_seed_77"
+          ],
+          [
+            "Cabina De Grabacion",
+            "random_5_seed_77"
+          ],
+          [
+            "Cabina De Grabacion",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Cabina De Grabacion",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Calimara din ceramica",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Calimara din ceramica",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Calimara din ceramica",
+            "random_15_seed_77"
+          ],
+          [
+            "Calimara din ceramica",
+            "random_3_seed_77"
+          ],
+          [
+            "Calimara din ceramica",
+            "random_5_seed_77"
+          ],
+          [
+            "Calimara din ceramica",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Chair",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Chair",
+            "random_10_seed_77"
+          ],
+          [
+            "Chair",
+            "random_15_seed_77"
+          ],
+          [
+            "Chair",
+            "random_3_seed_77"
+          ],
+          [
+            "Chair",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Chair",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Coke",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Coke",
+            "random_3_seed_77"
+          ],
+          [
+            "Coke",
+            "random_5_seed_77"
+          ],
+          [
+            "Coke",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Coke",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Coke",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Crate",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Crate",
+            "random_10_seed_77"
+          ],
+          [
+            "Crate",
+            "random_3_seed_77"
+          ],
+          [
+            "Crate",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Crate",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Crate",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Dice",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Dice",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Dice",
+            "random_10_seed_77"
+          ],
+          [
+            "Dice",
+            "random_15_seed_77"
+          ],
+          [
+            "Dice",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Dice",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Emo dream pony",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Emo dream pony",
+            "random_15_seed_77"
+          ],
+          [
+            "Emo dream pony",
+            "random_5_seed_77"
+          ],
+          [
+            "Emo dream pony",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Emo dream pony",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Emo dream pony",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Fire Hydrant",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Fire Hydrant",
+            "random_15_seed_77"
+          ],
+          [
+            "Fire Hydrant",
+            "random_3_seed_77"
+          ],
+          [
+            "Fire Hydrant",
+            "random_5_seed_77"
+          ],
+          [
+            "Fire Hydrant",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Fire Hydrant",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Fridge",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Fridge",
+            "random_10_seed_77"
+          ],
+          [
+            "Fridge",
+            "random_15_seed_77"
+          ],
+          [
+            "Fridge",
+            "random_5_seed_77"
+          ],
+          [
+            "Fridge",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Fridge",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Gearbox (Planetary)",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Gearbox (Planetary)",
+            "random_10_seed_77"
+          ],
+          [
+            "Gearbox (Planetary)",
+            "random_15_seed_77"
+          ],
+          [
+            "Gearbox (Planetary)",
+            "random_5_seed_77"
+          ],
+          [
+            "Gearbox (Planetary)",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Gearbox (Planetary)",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Goldman BEAR",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Goldman BEAR",
+            "random_10_seed_77"
+          ],
+          [
+            "Goldman BEAR",
+            "random_15_seed_77"
+          ],
+          [
+            "Goldman BEAR",
+            "random_3_seed_77"
+          ],
+          [
+            "Goldman BEAR",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Goldman BEAR",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "HCR2 superbike (rudolf)",
+            "furthest_14_seed_77"
+          ],
+          [
+            "HCR2 superbike (rudolf)",
+            "furthest_4_seed_77"
+          ],
+          [
+            "HCR2 superbike (rudolf)",
+            "random_3_seed_77"
+          ],
+          [
+            "HCR2 superbike (rudolf)",
+            "random_5_seed_77"
+          ],
+          [
+            "HCR2 superbike (rudolf)",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "HCR2 superbike (rudolf)",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "HW 9",
+            "furthest_8_seed_77"
+          ],
+          [
+            "HW 9",
+            "random_10_seed_77"
+          ],
+          [
+            "HW 9",
+            "random_15_seed_77"
+          ],
+          [
+            "HW 9",
+            "random_5_seed_77"
+          ],
+          [
+            "HW 9",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "HW 9",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Kyle Broflovski",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Kyle Broflovski",
+            "random_15_seed_77"
+          ],
+          [
+            "Kyle Broflovski",
+            "random_3_seed_77"
+          ],
+          [
+            "Kyle Broflovski",
+            "random_5_seed_77"
+          ],
+          [
+            "Kyle Broflovski",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Kyle Broflovski",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Military Crate",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Military Crate",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Military Crate",
+            "random_15_seed_77"
+          ],
+          [
+            "Military Crate",
+            "random_3_seed_77"
+          ],
+          [
+            "Military Crate",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Military Crate",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "My (Hopefully) Future Fightstick",
+            "furthest_14_seed_77"
+          ],
+          [
+            "My (Hopefully) Future Fightstick",
+            "furthest_8_seed_77"
+          ],
+          [
+            "My (Hopefully) Future Fightstick",
+            "random_10_seed_77"
+          ],
+          [
+            "My (Hopefully) Future Fightstick",
+            "random_15_seed_77"
+          ],
+          [
+            "My (Hopefully) Future Fightstick",
+            "random_5_seed_77"
+          ],
+          [
+            "My (Hopefully) Future Fightstick",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "PC Computer - Garfield 2 Tale of Two Kitties - G",
+            "furthest_8_seed_77"
+          ],
+          [
+            "PC Computer - Garfield 2 Tale of Two Kitties - G",
+            "random_10_seed_77"
+          ],
+          [
+            "PC Computer - Garfield 2 Tale of Two Kitties - G",
+            "random_15_seed_77"
+          ],
+          [
+            "PC Computer - Garfield 2 Tale of Two Kitties - G",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "PC Computer - Garfield 2 Tale of Two Kitties - G",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "PC Computer - Garfield 2 Tale of Two Kitties - G",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Peanut alien gun",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Peanut alien gun",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Peanut alien gun",
+            "random_10_seed_77"
+          ],
+          [
+            "Peanut alien gun",
+            "random_3_seed_77"
+          ],
+          [
+            "Peanut alien gun",
+            "random_5_seed_77"
+          ],
+          [
+            "Peanut alien gun",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Po-Tato",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Po-Tato",
+            "random_10_seed_77"
+          ],
+          [
+            "Po-Tato",
+            "random_3_seed_77"
+          ],
+          [
+            "Po-Tato",
+            "random_5_seed_77"
+          ],
+          [
+            "Po-Tato",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Po-Tato",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+            "random_10_seed_77"
+          ],
+          [
+            "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+            "random_5_seed_77"
+          ],
+          [
+            "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Scarab",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Scarab",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Scarab",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Scarab",
+            "random_10_seed_77"
+          ],
+          [
+            "Scarab",
+            "random_5_seed_77"
+          ],
+          [
+            "Scarab",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Sci-fi _ Retro Future Car",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Sci-fi _ Retro Future Car",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Sci-fi _ Retro Future Car",
+            "random_10_seed_77"
+          ],
+          [
+            "Sci-fi _ Retro Future Car",
+            "random_15_seed_77"
+          ],
+          [
+            "Sci-fi _ Retro Future Car",
+            "random_3_seed_77"
+          ],
+          [
+            "Sci-fi _ Retro Future Car",
+            "random_5_seed_77"
+          ],
+          [
+            "Segozancia Sp Male Crab - RapidCompact",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Segozancia Sp Male Crab - RapidCompact",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Segozancia Sp Male Crab - RapidCompact",
+            "random_10_seed_77"
+          ],
+          [
+            "Segozancia Sp Male Crab - RapidCompact",
+            "random_15_seed_77"
+          ],
+          [
+            "Segozancia Sp Male Crab - RapidCompact",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Segozancia Sp Male Crab - RapidCompact",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Sentient Sci-Fi Ninja",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Sentient Sci-Fi Ninja",
+            "random_10_seed_77"
+          ],
+          [
+            "Sentient Sci-Fi Ninja",
+            "random_15_seed_77"
+          ],
+          [
+            "Sentient Sci-Fi Ninja",
+            "random_3_seed_77"
+          ],
+          [
+            "Sentient Sci-Fi Ninja",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Sentient Sci-Fi Ninja",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Sony PlayStation 5",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Sony PlayStation 5",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Sony PlayStation 5",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Sony PlayStation 5",
+            "random_3_seed_77"
+          ],
+          [
+            "Sony PlayStation 5",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Sony PlayStation 5",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Wood Box",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Wood Box",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Wood Box",
+            "random_15_seed_77"
+          ],
+          [
+            "Wood Box",
+            "random_3_seed_77"
+          ],
+          [
+            "Wood Box",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Wood Box",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "lathe",
+            "furthest_14_seed_77"
+          ],
+          [
+            "lathe",
+            "furthest_4_seed_77"
+          ],
+          [
+            "lathe",
+            "random_10_seed_77"
+          ],
+          [
+            "lathe",
+            "random_15_seed_77"
+          ],
+          [
+            "lathe",
+            "random_3_seed_77"
+          ],
+          [
+            "lathe",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "personaje_vr",
+            "furthest_14_seed_77"
+          ],
+          [
+            "personaje_vr",
+            "furthest_4_seed_77"
+          ],
+          [
+            "personaje_vr",
+            "random_10_seed_77"
+          ],
+          [
+            "personaje_vr",
+            "random_3_seed_77"
+          ],
+          [
+            "personaje_vr",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "personaje_vr",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "phenom cap",
+            "furthest_14_seed_77"
+          ],
+          [
+            "phenom cap",
+            "furthest_4_seed_77"
+          ],
+          [
+            "phenom cap",
+            "furthest_8_seed_77"
+          ],
+          [
+            "phenom cap",
+            "random_3_seed_77"
+          ],
+          [
+            "phenom cap",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "phenom cap",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "radioactive barrel",
+            "furthest_14_seed_77"
+          ],
+          [
+            "radioactive barrel",
+            "furthest_4_seed_77"
+          ],
+          [
+            "radioactive barrel",
+            "furthest_8_seed_77"
+          ],
+          [
+            "radioactive barrel",
+            "random_3_seed_77"
+          ],
+          [
+            "radioactive barrel",
+            "random_5_seed_77"
+          ],
+          [
+            "radioactive barrel",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "simple doll",
+            "furthest_14_seed_77"
+          ],
+          [
+            "simple doll",
+            "furthest_8_seed_77"
+          ],
+          [
+            "simple doll",
+            "random_10_seed_77"
+          ],
+          [
+            "simple doll",
+            "random_15_seed_77"
+          ],
+          [
+            "simple doll",
+            "random_3_seed_77"
+          ],
+          [
+            "simple doll",
+            "random_5_seed_77"
+          ],
+          [
+            "vespa_HP",
+            "furthest_4_seed_77"
+          ],
+          [
+            "vespa_HP",
+            "random_10_seed_77"
+          ],
+          [
+            "vespa_HP",
+            "random_15_seed_77"
+          ],
+          [
+            "vespa_HP",
+            "random_3_seed_77"
+          ],
+          [
+            "vespa_HP",
+            "random_5_seed_77"
+          ],
+          [
+            "vespa_HP",
+            "trajectory_6_seed_77"
+          ]
+        ],
+        "validation": [
+          [
+            "American Bison Voxel",
+            "random_15_seed_77"
+          ],
+          [
+            "American Bison Voxel",
+            "random_5_seed_77"
+          ],
+          [
+            "AncientHammer (denisss456)",
+            "furthest_14_seed_77"
+          ],
+          [
+            "AncientHammer (denisss456)",
+            "random_3_seed_77"
+          ],
+          [
+            "Cabina De Grabacion",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Cabina De Grabacion",
+            "random_3_seed_77"
+          ],
+          [
+            "Calimara din ceramica",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Calimara din ceramica",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Chair",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Chair",
+            "random_5_seed_77"
+          ],
+          [
+            "Coke",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Coke",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Crate",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Crate",
+            "random_15_seed_77"
+          ],
+          [
+            "Dice",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Dice",
+            "random_5_seed_77"
+          ],
+          [
+            "Emo dream pony",
+            "random_10_seed_77"
+          ],
+          [
+            "Emo dream pony",
+            "random_3_seed_77"
+          ],
+          [
+            "Fire Hydrant",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Fire Hydrant",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Fridge",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Fridge",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Gearbox (Planetary)",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Gearbox (Planetary)",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Goldman BEAR",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Goldman BEAR",
+            "furthest_4_seed_77"
+          ],
+          [
+            "HCR2 superbike (rudolf)",
+            "furthest_8_seed_77"
+          ],
+          [
+            "HCR2 superbike (rudolf)",
+            "random_15_seed_77"
+          ],
+          [
+            "HW 9",
+            "furthest_14_seed_77"
+          ],
+          [
+            "HW 9",
+            "random_3_seed_77"
+          ],
+          [
+            "Kyle Broflovski",
+            "random_10_seed_77"
+          ],
+          [
+            "Kyle Broflovski",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Military Crate",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Military Crate",
+            "random_10_seed_77"
+          ],
+          [
+            "My (Hopefully) Future Fightstick",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "My (Hopefully) Future Fightstick",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "PC Computer - Garfield 2 Tale of Two Kitties - G",
+            "random_3_seed_77"
+          ],
+          [
+            "PC Computer - Garfield 2 Tale of Two Kitties - G",
+            "random_5_seed_77"
+          ],
+          [
+            "Peanut alien gun",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Peanut alien gun",
+            "random_15_seed_77"
+          ],
+          [
+            "Po-Tato",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Po-Tato",
+            "random_15_seed_77"
+          ],
+          [
+            "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+            "random_15_seed_77"
+          ],
+          [
+            "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+            "random_3_seed_77"
+          ],
+          [
+            "Scarab",
+            "random_15_seed_77"
+          ],
+          [
+            "Scarab",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Sci-fi _ Retro Future Car",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Sci-fi _ Retro Future Car",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Segozancia Sp Male Crab - RapidCompact",
+            "random_3_seed_77"
+          ],
+          [
+            "Segozancia Sp Male Crab - RapidCompact",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Sentient Sci-Fi Ninja",
+            "random_5_seed_77"
+          ],
+          [
+            "Sentient Sci-Fi Ninja",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Sony PlayStation 5",
+            "random_10_seed_77"
+          ],
+          [
+            "Sony PlayStation 5",
+            "random_15_seed_77"
+          ],
+          [
+            "Wood Box",
+            "random_10_seed_77"
+          ],
+          [
+            "Wood Box",
+            "random_5_seed_77"
+          ],
+          [
+            "lathe",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "lathe",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "personaje_vr",
+            "random_15_seed_77"
+          ],
+          [
+            "personaje_vr",
+            "random_5_seed_77"
+          ],
+          [
+            "phenom cap",
+            "random_5_seed_77"
+          ],
+          [
+            "phenom cap",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "radioactive barrel",
+            "random_10_seed_77"
+          ],
+          [
+            "radioactive barrel",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "simple doll",
+            "furthest_4_seed_77"
+          ],
+          [
+            "simple doll",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "vespa_HP",
+            "furthest_14_seed_77"
+          ],
+          [
+            "vespa_HP",
+            "trajectory_2_seed_77"
+          ]
+        ],
+        "test": [
+          [
+            "American Bison Voxel",
+            "furthest_8_seed_77"
+          ],
+          [
+            "American Bison Voxel",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "AncientHammer (denisss456)",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "AncientHammer (denisss456)",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Cabina De Grabacion",
+            "random_10_seed_77"
+          ],
+          [
+            "Cabina De Grabacion",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Calimara din ceramica",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Calimara din ceramica",
+            "random_10_seed_77"
+          ],
+          [
+            "Chair",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Chair",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Coke",
+            "random_10_seed_77"
+          ],
+          [
+            "Coke",
+            "random_15_seed_77"
+          ],
+          [
+            "Crate",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Crate",
+            "random_5_seed_77"
+          ],
+          [
+            "Dice",
+            "random_3_seed_77"
+          ],
+          [
+            "Dice",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Emo dream pony",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Emo dream pony",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Fire Hydrant",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Fire Hydrant",
+            "random_10_seed_77"
+          ],
+          [
+            "Fridge",
+            "random_3_seed_77"
+          ],
+          [
+            "Fridge",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Gearbox (Planetary)",
+            "random_3_seed_77"
+          ],
+          [
+            "Gearbox (Planetary)",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Goldman BEAR",
+            "random_5_seed_77"
+          ],
+          [
+            "Goldman BEAR",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "HCR2 superbike (rudolf)",
+            "random_10_seed_77"
+          ],
+          [
+            "HCR2 superbike (rudolf)",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "HW 9",
+            "furthest_4_seed_77"
+          ],
+          [
+            "HW 9",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Kyle Broflovski",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Kyle Broflovski",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Military Crate",
+            "random_5_seed_77"
+          ],
+          [
+            "Military Crate",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "My (Hopefully) Future Fightstick",
+            "furthest_4_seed_77"
+          ],
+          [
+            "My (Hopefully) Future Fightstick",
+            "random_3_seed_77"
+          ],
+          [
+            "PC Computer - Garfield 2 Tale of Two Kitties - G",
+            "furthest_14_seed_77"
+          ],
+          [
+            "PC Computer - Garfield 2 Tale of Two Kitties - G",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Peanut alien gun",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Peanut alien gun",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Po-Tato",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Po-Tato",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Scarab",
+            "random_3_seed_77"
+          ],
+          [
+            "Scarab",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Sci-fi _ Retro Future Car",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Sci-fi _ Retro Future Car",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Segozancia Sp Male Crab - RapidCompact",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Segozancia Sp Male Crab - RapidCompact",
+            "random_5_seed_77"
+          ],
+          [
+            "Sentient Sci-Fi Ninja",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Sentient Sci-Fi Ninja",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Sony PlayStation 5",
+            "random_5_seed_77"
+          ],
+          [
+            "Sony PlayStation 5",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Wood Box",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Wood Box",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "lathe",
+            "furthest_8_seed_77"
+          ],
+          [
+            "lathe",
+            "random_5_seed_77"
+          ],
+          [
+            "personaje_vr",
+            "furthest_8_seed_77"
+          ],
+          [
+            "personaje_vr",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "phenom cap",
+            "random_10_seed_77"
+          ],
+          [
+            "phenom cap",
+            "random_15_seed_77"
+          ],
+          [
+            "radioactive barrel",
+            "random_15_seed_77"
+          ],
+          [
+            "radioactive barrel",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "simple doll",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "simple doll",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "vespa_HP",
+            "furthest_8_seed_77"
+          ],
+          [
+            "vespa_HP",
+            "trajectory_12_seed_77"
+          ]
+        ]
+      },
+      "actions": {
+        "train": 2040,
+        "validation": 680,
+        "test": 680
+      },
+      "contexts": {
+        "train": 204,
+        "validation": 68,
+        "test": 68
+      },
+      "test_contexts_shared_with_train": 0,
+      "test_context_images_shared_with_train": 311,
+      "test_context_images": 490,
+      "test_actions_with_experiment_seen_in_train": 680,
+      "test_actions_with_scene_seen_in_train": 680,
+      "test_actions_with_candidate_as_train_context_rgb": 308,
+      "test_actions_with_candidate_as_train_candidate": 155
+    },
+    "contexts_3": {
+      "units": {
+        "train": [
+          [
+            "American Bison Voxel",
+            "furthest_14_seed_77"
+          ],
+          [
+            "American Bison Voxel",
+            "furthest_8_seed_77"
+          ],
+          [
+            "American Bison Voxel",
+            "random_10_seed_77"
+          ],
+          [
+            "American Bison Voxel",
+            "random_3_seed_77"
+          ],
+          [
+            "American Bison Voxel",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "American Bison Voxel",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "AncientHammer (denisss456)",
+            "furthest_8_seed_77"
+          ],
+          [
+            "AncientHammer (denisss456)",
+            "random_10_seed_77"
+          ],
+          [
+            "AncientHammer (denisss456)",
+            "random_15_seed_77"
+          ],
+          [
+            "AncientHammer (denisss456)",
+            "random_5_seed_77"
+          ],
+          [
+            "AncientHammer (denisss456)",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "AncientHammer (denisss456)",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Cabina De Grabacion",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Cabina De Grabacion",
+            "random_10_seed_77"
+          ],
+          [
+            "Cabina De Grabacion",
+            "random_15_seed_77"
+          ],
+          [
+            "Cabina De Grabacion",
+            "random_5_seed_77"
+          ],
+          [
+            "Cabina De Grabacion",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Cabina De Grabacion",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Calimara din ceramica",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Calimara din ceramica",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Calimara din ceramica",
+            "random_10_seed_77"
+          ],
+          [
+            "Calimara din ceramica",
+            "random_15_seed_77"
+          ],
+          [
+            "Calimara din ceramica",
+            "random_3_seed_77"
+          ],
+          [
+            "Calimara din ceramica",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Chair",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Chair",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Chair",
+            "random_10_seed_77"
+          ],
+          [
+            "Chair",
+            "random_15_seed_77"
+          ],
+          [
+            "Chair",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Chair",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Coke",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Coke",
+            "random_10_seed_77"
+          ],
+          [
+            "Coke",
+            "random_15_seed_77"
+          ],
+          [
+            "Coke",
+            "random_5_seed_77"
+          ],
+          [
+            "Coke",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Coke",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Crate",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Crate",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Crate",
+            "random_3_seed_77"
+          ],
+          [
+            "Crate",
+            "random_5_seed_77"
+          ],
+          [
+            "Crate",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Crate",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Dice",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Dice",
+            "random_15_seed_77"
+          ],
+          [
+            "Dice",
+            "random_3_seed_77"
+          ],
+          [
+            "Dice",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Dice",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Dice",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Emo dream pony",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Emo dream pony",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Emo dream pony",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Emo dream pony",
+            "random_15_seed_77"
+          ],
+          [
+            "Emo dream pony",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Emo dream pony",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Fire Hydrant",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Fire Hydrant",
+            "random_10_seed_77"
+          ],
+          [
+            "Fire Hydrant",
+            "random_15_seed_77"
+          ],
+          [
+            "Fire Hydrant",
+            "random_5_seed_77"
+          ],
+          [
+            "Fire Hydrant",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Fire Hydrant",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Fridge",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Fridge",
+            "random_15_seed_77"
+          ],
+          [
+            "Fridge",
+            "random_3_seed_77"
+          ],
+          [
+            "Fridge",
+            "random_5_seed_77"
+          ],
+          [
+            "Fridge",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Fridge",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Gearbox (Planetary)",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Gearbox (Planetary)",
+            "random_10_seed_77"
+          ],
+          [
+            "Gearbox (Planetary)",
+            "random_15_seed_77"
+          ],
+          [
+            "Gearbox (Planetary)",
+            "random_3_seed_77"
+          ],
+          [
+            "Gearbox (Planetary)",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Gearbox (Planetary)",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Goldman BEAR",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Goldman BEAR",
+            "random_10_seed_77"
+          ],
+          [
+            "Goldman BEAR",
+            "random_3_seed_77"
+          ],
+          [
+            "Goldman BEAR",
+            "random_5_seed_77"
+          ],
+          [
+            "Goldman BEAR",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Goldman BEAR",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "HCR2 superbike (rudolf)",
+            "furthest_4_seed_77"
+          ],
+          [
+            "HCR2 superbike (rudolf)",
+            "random_10_seed_77"
+          ],
+          [
+            "HCR2 superbike (rudolf)",
+            "random_5_seed_77"
+          ],
+          [
+            "HCR2 superbike (rudolf)",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "HCR2 superbike (rudolf)",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "HCR2 superbike (rudolf)",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "HW 9",
+            "furthest_4_seed_77"
+          ],
+          [
+            "HW 9",
+            "random_10_seed_77"
+          ],
+          [
+            "HW 9",
+            "random_15_seed_77"
+          ],
+          [
+            "HW 9",
+            "random_5_seed_77"
+          ],
+          [
+            "HW 9",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "HW 9",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Kyle Broflovski",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Kyle Broflovski",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Kyle Broflovski",
+            "random_15_seed_77"
+          ],
+          [
+            "Kyle Broflovski",
+            "random_5_seed_77"
+          ],
+          [
+            "Kyle Broflovski",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Kyle Broflovski",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Military Crate",
+            "random_15_seed_77"
+          ],
+          [
+            "Military Crate",
+            "random_3_seed_77"
+          ],
+          [
+            "Military Crate",
+            "random_5_seed_77"
+          ],
+          [
+            "Military Crate",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Military Crate",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Military Crate",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "My (Hopefully) Future Fightstick",
+            "furthest_14_seed_77"
+          ],
+          [
+            "My (Hopefully) Future Fightstick",
+            "furthest_4_seed_77"
+          ],
+          [
+            "My (Hopefully) Future Fightstick",
+            "furthest_8_seed_77"
+          ],
+          [
+            "My (Hopefully) Future Fightstick",
+            "random_10_seed_77"
+          ],
+          [
+            "My (Hopefully) Future Fightstick",
+            "random_15_seed_77"
+          ],
+          [
+            "My (Hopefully) Future Fightstick",
+            "random_3_seed_77"
+          ],
+          [
+            "PC Computer - Garfield 2 Tale of Two Kitties - G",
+            "furthest_14_seed_77"
+          ],
+          [
+            "PC Computer - Garfield 2 Tale of Two Kitties - G",
+            "furthest_4_seed_77"
+          ],
+          [
+            "PC Computer - Garfield 2 Tale of Two Kitties - G",
+            "random_10_seed_77"
+          ],
+          [
+            "PC Computer - Garfield 2 Tale of Two Kitties - G",
+            "random_15_seed_77"
+          ],
+          [
+            "PC Computer - Garfield 2 Tale of Two Kitties - G",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "PC Computer - Garfield 2 Tale of Two Kitties - G",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Peanut alien gun",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Peanut alien gun",
+            "random_10_seed_77"
+          ],
+          [
+            "Peanut alien gun",
+            "random_5_seed_77"
+          ],
+          [
+            "Peanut alien gun",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Peanut alien gun",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Peanut alien gun",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Po-Tato",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Po-Tato",
+            "random_10_seed_77"
+          ],
+          [
+            "Po-Tato",
+            "random_3_seed_77"
+          ],
+          [
+            "Po-Tato",
+            "random_5_seed_77"
+          ],
+          [
+            "Po-Tato",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Po-Tato",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+            "random_5_seed_77"
+          ],
+          [
+            "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Scarab",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Scarab",
+            "random_10_seed_77"
+          ],
+          [
+            "Scarab",
+            "random_3_seed_77"
+          ],
+          [
+            "Scarab",
+            "random_5_seed_77"
+          ],
+          [
+            "Scarab",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Scarab",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Sci-fi _ Retro Future Car",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Sci-fi _ Retro Future Car",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Sci-fi _ Retro Future Car",
+            "random_15_seed_77"
+          ],
+          [
+            "Sci-fi _ Retro Future Car",
+            "random_3_seed_77"
+          ],
+          [
+            "Sci-fi _ Retro Future Car",
+            "random_5_seed_77"
+          ],
+          [
+            "Sci-fi _ Retro Future Car",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Segozancia Sp Male Crab - RapidCompact",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Segozancia Sp Male Crab - RapidCompact",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Segozancia Sp Male Crab - RapidCompact",
+            "random_10_seed_77"
+          ],
+          [
+            "Segozancia Sp Male Crab - RapidCompact",
+            "random_5_seed_77"
+          ],
+          [
+            "Segozancia Sp Male Crab - RapidCompact",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Segozancia Sp Male Crab - RapidCompact",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Sentient Sci-Fi Ninja",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Sentient Sci-Fi Ninja",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Sentient Sci-Fi Ninja",
+            "random_15_seed_77"
+          ],
+          [
+            "Sentient Sci-Fi Ninja",
+            "random_3_seed_77"
+          ],
+          [
+            "Sentient Sci-Fi Ninja",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Sentient Sci-Fi Ninja",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Sony PlayStation 5",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Sony PlayStation 5",
+            "random_3_seed_77"
+          ],
+          [
+            "Sony PlayStation 5",
+            "random_5_seed_77"
+          ],
+          [
+            "Sony PlayStation 5",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Sony PlayStation 5",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Sony PlayStation 5",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Wood Box",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Wood Box",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Wood Box",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Wood Box",
+            "random_3_seed_77"
+          ],
+          [
+            "Wood Box",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Wood Box",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "lathe",
+            "furthest_4_seed_77"
+          ],
+          [
+            "lathe",
+            "furthest_8_seed_77"
+          ],
+          [
+            "lathe",
+            "random_10_seed_77"
+          ],
+          [
+            "lathe",
+            "random_15_seed_77"
+          ],
+          [
+            "lathe",
+            "random_3_seed_77"
+          ],
+          [
+            "lathe",
+            "random_5_seed_77"
+          ],
+          [
+            "personaje_vr",
+            "furthest_4_seed_77"
+          ],
+          [
+            "personaje_vr",
+            "furthest_8_seed_77"
+          ],
+          [
+            "personaje_vr",
+            "random_3_seed_77"
+          ],
+          [
+            "personaje_vr",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "personaje_vr",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "personaje_vr",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "phenom cap",
+            "furthest_14_seed_77"
+          ],
+          [
+            "phenom cap",
+            "furthest_4_seed_77"
+          ],
+          [
+            "phenom cap",
+            "random_10_seed_77"
+          ],
+          [
+            "phenom cap",
+            "random_15_seed_77"
+          ],
+          [
+            "phenom cap",
+            "random_3_seed_77"
+          ],
+          [
+            "phenom cap",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "radioactive barrel",
+            "furthest_14_seed_77"
+          ],
+          [
+            "radioactive barrel",
+            "furthest_4_seed_77"
+          ],
+          [
+            "radioactive barrel",
+            "furthest_8_seed_77"
+          ],
+          [
+            "radioactive barrel",
+            "random_15_seed_77"
+          ],
+          [
+            "radioactive barrel",
+            "random_3_seed_77"
+          ],
+          [
+            "radioactive barrel",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "simple doll",
+            "furthest_14_seed_77"
+          ],
+          [
+            "simple doll",
+            "furthest_8_seed_77"
+          ],
+          [
+            "simple doll",
+            "random_10_seed_77"
+          ],
+          [
+            "simple doll",
+            "random_3_seed_77"
+          ],
+          [
+            "simple doll",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "simple doll",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "vespa_HP",
+            "furthest_4_seed_77"
+          ],
+          [
+            "vespa_HP",
+            "furthest_8_seed_77"
+          ],
+          [
+            "vespa_HP",
+            "random_10_seed_77"
+          ],
+          [
+            "vespa_HP",
+            "random_3_seed_77"
+          ],
+          [
+            "vespa_HP",
+            "random_5_seed_77"
+          ],
+          [
+            "vespa_HP",
+            "trajectory_12_seed_77"
+          ]
+        ],
+        "validation": [
+          [
+            "American Bison Voxel",
+            "furthest_4_seed_77"
+          ],
+          [
+            "American Bison Voxel",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "AncientHammer (denisss456)",
+            "furthest_4_seed_77"
+          ],
+          [
+            "AncientHammer (denisss456)",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Cabina De Grabacion",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Cabina De Grabacion",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Calimara din ceramica",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Calimara din ceramica",
+            "random_5_seed_77"
+          ],
+          [
+            "Chair",
+            "random_3_seed_77"
+          ],
+          [
+            "Chair",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Coke",
+            "random_3_seed_77"
+          ],
+          [
+            "Coke",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Crate",
+            "random_10_seed_77"
+          ],
+          [
+            "Crate",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Dice",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Dice",
+            "random_10_seed_77"
+          ],
+          [
+            "Emo dream pony",
+            "random_5_seed_77"
+          ],
+          [
+            "Emo dream pony",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Fire Hydrant",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Fire Hydrant",
+            "random_3_seed_77"
+          ],
+          [
+            "Fridge",
+            "random_10_seed_77"
+          ],
+          [
+            "Fridge",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Gearbox (Planetary)",
+            "random_5_seed_77"
+          ],
+          [
+            "Gearbox (Planetary)",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Goldman BEAR",
+            "random_15_seed_77"
+          ],
+          [
+            "Goldman BEAR",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "HCR2 superbike (rudolf)",
+            "furthest_14_seed_77"
+          ],
+          [
+            "HCR2 superbike (rudolf)",
+            "random_3_seed_77"
+          ],
+          [
+            "HW 9",
+            "furthest_8_seed_77"
+          ],
+          [
+            "HW 9",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Kyle Broflovski",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Kyle Broflovski",
+            "random_3_seed_77"
+          ],
+          [
+            "Military Crate",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Military Crate",
+            "furthest_8_seed_77"
+          ],
+          [
+            "My (Hopefully) Future Fightstick",
+            "random_5_seed_77"
+          ],
+          [
+            "My (Hopefully) Future Fightstick",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "PC Computer - Garfield 2 Tale of Two Kitties - G",
+            "furthest_8_seed_77"
+          ],
+          [
+            "PC Computer - Garfield 2 Tale of Two Kitties - G",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Peanut alien gun",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Peanut alien gun",
+            "random_3_seed_77"
+          ],
+          [
+            "Po-Tato",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Po-Tato",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+            "random_10_seed_77"
+          ],
+          [
+            "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Scarab",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Scarab",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Sci-fi _ Retro Future Car",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Sci-fi _ Retro Future Car",
+            "random_10_seed_77"
+          ],
+          [
+            "Segozancia Sp Male Crab - RapidCompact",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Segozancia Sp Male Crab - RapidCompact",
+            "random_15_seed_77"
+          ],
+          [
+            "Sentient Sci-Fi Ninja",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Sentient Sci-Fi Ninja",
+            "random_10_seed_77"
+          ],
+          [
+            "Sony PlayStation 5",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Sony PlayStation 5",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Wood Box",
+            "random_15_seed_77"
+          ],
+          [
+            "Wood Box",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "lathe",
+            "furthest_14_seed_77"
+          ],
+          [
+            "lathe",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "personaje_vr",
+            "furthest_14_seed_77"
+          ],
+          [
+            "personaje_vr",
+            "random_10_seed_77"
+          ],
+          [
+            "phenom cap",
+            "furthest_8_seed_77"
+          ],
+          [
+            "phenom cap",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "radioactive barrel",
+            "random_5_seed_77"
+          ],
+          [
+            "radioactive barrel",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "simple doll",
+            "random_15_seed_77"
+          ],
+          [
+            "simple doll",
+            "random_5_seed_77"
+          ],
+          [
+            "vespa_HP",
+            "random_15_seed_77"
+          ],
+          [
+            "vespa_HP",
+            "trajectory_6_seed_77"
+          ]
+        ],
+        "test": [
+          [
+            "American Bison Voxel",
+            "random_15_seed_77"
+          ],
+          [
+            "American Bison Voxel",
+            "random_5_seed_77"
+          ],
+          [
+            "AncientHammer (denisss456)",
+            "furthest_14_seed_77"
+          ],
+          [
+            "AncientHammer (denisss456)",
+            "random_3_seed_77"
+          ],
+          [
+            "Cabina De Grabacion",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Cabina De Grabacion",
+            "random_3_seed_77"
+          ],
+          [
+            "Calimara din ceramica",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Calimara din ceramica",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Chair",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Chair",
+            "random_5_seed_77"
+          ],
+          [
+            "Coke",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Coke",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Crate",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Crate",
+            "random_15_seed_77"
+          ],
+          [
+            "Dice",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Dice",
+            "random_5_seed_77"
+          ],
+          [
+            "Emo dream pony",
+            "random_10_seed_77"
+          ],
+          [
+            "Emo dream pony",
+            "random_3_seed_77"
+          ],
+          [
+            "Fire Hydrant",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Fire Hydrant",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Fridge",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Fridge",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Gearbox (Planetary)",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Gearbox (Planetary)",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Goldman BEAR",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Goldman BEAR",
+            "furthest_4_seed_77"
+          ],
+          [
+            "HCR2 superbike (rudolf)",
+            "furthest_8_seed_77"
+          ],
+          [
+            "HCR2 superbike (rudolf)",
+            "random_15_seed_77"
+          ],
+          [
+            "HW 9",
+            "furthest_14_seed_77"
+          ],
+          [
+            "HW 9",
+            "random_3_seed_77"
+          ],
+          [
+            "Kyle Broflovski",
+            "random_10_seed_77"
+          ],
+          [
+            "Kyle Broflovski",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Military Crate",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Military Crate",
+            "random_10_seed_77"
+          ],
+          [
+            "My (Hopefully) Future Fightstick",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "My (Hopefully) Future Fightstick",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "PC Computer - Garfield 2 Tale of Two Kitties - G",
+            "random_3_seed_77"
+          ],
+          [
+            "PC Computer - Garfield 2 Tale of Two Kitties - G",
+            "random_5_seed_77"
+          ],
+          [
+            "Peanut alien gun",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Peanut alien gun",
+            "random_15_seed_77"
+          ],
+          [
+            "Po-Tato",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Po-Tato",
+            "random_15_seed_77"
+          ],
+          [
+            "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+            "random_15_seed_77"
+          ],
+          [
+            "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+            "random_3_seed_77"
+          ],
+          [
+            "Scarab",
+            "random_15_seed_77"
+          ],
+          [
+            "Scarab",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Sci-fi _ Retro Future Car",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Sci-fi _ Retro Future Car",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Segozancia Sp Male Crab - RapidCompact",
+            "random_3_seed_77"
+          ],
+          [
+            "Segozancia Sp Male Crab - RapidCompact",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Sentient Sci-Fi Ninja",
+            "random_5_seed_77"
+          ],
+          [
+            "Sentient Sci-Fi Ninja",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Sony PlayStation 5",
+            "random_10_seed_77"
+          ],
+          [
+            "Sony PlayStation 5",
+            "random_15_seed_77"
+          ],
+          [
+            "Wood Box",
+            "random_10_seed_77"
+          ],
+          [
+            "Wood Box",
+            "random_5_seed_77"
+          ],
+          [
+            "lathe",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "lathe",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "personaje_vr",
+            "random_15_seed_77"
+          ],
+          [
+            "personaje_vr",
+            "random_5_seed_77"
+          ],
+          [
+            "phenom cap",
+            "random_5_seed_77"
+          ],
+          [
+            "phenom cap",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "radioactive barrel",
+            "random_10_seed_77"
+          ],
+          [
+            "radioactive barrel",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "simple doll",
+            "furthest_4_seed_77"
+          ],
+          [
+            "simple doll",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "vespa_HP",
+            "furthest_14_seed_77"
+          ],
+          [
+            "vespa_HP",
+            "trajectory_2_seed_77"
+          ]
+        ]
+      },
+      "actions": {
+        "train": 2040,
+        "validation": 680,
+        "test": 680
+      },
+      "contexts": {
+        "train": 204,
+        "validation": 68,
+        "test": 68
+      },
+      "test_contexts_shared_with_train": 0,
+      "test_context_images_shared_with_train": 287,
+      "test_context_images": 497,
+      "test_actions_with_experiment_seen_in_train": 680,
+      "test_actions_with_scene_seen_in_train": 680,
+      "test_actions_with_candidate_as_train_context_rgb": 308,
+      "test_actions_with_candidate_as_train_candidate": 179
+    },
+    "contexts_4": {
+      "units": {
+        "train": [
+          [
+            "American Bison Voxel",
+            "furthest_8_seed_77"
+          ],
+          [
+            "American Bison Voxel",
+            "random_15_seed_77"
+          ],
+          [
+            "American Bison Voxel",
+            "random_3_seed_77"
+          ],
+          [
+            "American Bison Voxel",
+            "random_5_seed_77"
+          ],
+          [
+            "American Bison Voxel",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "American Bison Voxel",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "AncientHammer (denisss456)",
+            "furthest_14_seed_77"
+          ],
+          [
+            "AncientHammer (denisss456)",
+            "furthest_8_seed_77"
+          ],
+          [
+            "AncientHammer (denisss456)",
+            "random_10_seed_77"
+          ],
+          [
+            "AncientHammer (denisss456)",
+            "random_3_seed_77"
+          ],
+          [
+            "AncientHammer (denisss456)",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "AncientHammer (denisss456)",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Cabina De Grabacion",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Cabina De Grabacion",
+            "random_10_seed_77"
+          ],
+          [
+            "Cabina De Grabacion",
+            "random_3_seed_77"
+          ],
+          [
+            "Cabina De Grabacion",
+            "random_5_seed_77"
+          ],
+          [
+            "Cabina De Grabacion",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Cabina De Grabacion",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Calimara din ceramica",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Calimara din ceramica",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Calimara din ceramica",
+            "random_10_seed_77"
+          ],
+          [
+            "Calimara din ceramica",
+            "random_15_seed_77"
+          ],
+          [
+            "Calimara din ceramica",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Calimara din ceramica",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Chair",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Chair",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Chair",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Chair",
+            "random_5_seed_77"
+          ],
+          [
+            "Chair",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Chair",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Coke",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Coke",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Coke",
+            "random_10_seed_77"
+          ],
+          [
+            "Coke",
+            "random_15_seed_77"
+          ],
+          [
+            "Coke",
+            "random_5_seed_77"
+          ],
+          [
+            "Coke",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Crate",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Crate",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Crate",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Crate",
+            "random_15_seed_77"
+          ],
+          [
+            "Crate",
+            "random_3_seed_77"
+          ],
+          [
+            "Crate",
+            "random_5_seed_77"
+          ],
+          [
+            "Dice",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Dice",
+            "random_15_seed_77"
+          ],
+          [
+            "Dice",
+            "random_3_seed_77"
+          ],
+          [
+            "Dice",
+            "random_5_seed_77"
+          ],
+          [
+            "Dice",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Dice",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Emo dream pony",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Emo dream pony",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Emo dream pony",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Emo dream pony",
+            "random_10_seed_77"
+          ],
+          [
+            "Emo dream pony",
+            "random_15_seed_77"
+          ],
+          [
+            "Emo dream pony",
+            "random_3_seed_77"
+          ],
+          [
+            "Fire Hydrant",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Fire Hydrant",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Fire Hydrant",
+            "random_10_seed_77"
+          ],
+          [
+            "Fire Hydrant",
+            "random_15_seed_77"
+          ],
+          [
+            "Fire Hydrant",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Fire Hydrant",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Fridge",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Fridge",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Fridge",
+            "random_3_seed_77"
+          ],
+          [
+            "Fridge",
+            "random_5_seed_77"
+          ],
+          [
+            "Fridge",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Fridge",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Gearbox (Planetary)",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Gearbox (Planetary)",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Gearbox (Planetary)",
+            "random_15_seed_77"
+          ],
+          [
+            "Gearbox (Planetary)",
+            "random_3_seed_77"
+          ],
+          [
+            "Gearbox (Planetary)",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Gearbox (Planetary)",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Goldman BEAR",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Goldman BEAR",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Goldman BEAR",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Goldman BEAR",
+            "random_5_seed_77"
+          ],
+          [
+            "Goldman BEAR",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Goldman BEAR",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "HCR2 superbike (rudolf)",
+            "furthest_4_seed_77"
+          ],
+          [
+            "HCR2 superbike (rudolf)",
+            "furthest_8_seed_77"
+          ],
+          [
+            "HCR2 superbike (rudolf)",
+            "random_10_seed_77"
+          ],
+          [
+            "HCR2 superbike (rudolf)",
+            "random_15_seed_77"
+          ],
+          [
+            "HCR2 superbike (rudolf)",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "HCR2 superbike (rudolf)",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "HW 9",
+            "furthest_14_seed_77"
+          ],
+          [
+            "HW 9",
+            "furthest_4_seed_77"
+          ],
+          [
+            "HW 9",
+            "random_10_seed_77"
+          ],
+          [
+            "HW 9",
+            "random_15_seed_77"
+          ],
+          [
+            "HW 9",
+            "random_3_seed_77"
+          ],
+          [
+            "HW 9",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Kyle Broflovski",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Kyle Broflovski",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Kyle Broflovski",
+            "random_10_seed_77"
+          ],
+          [
+            "Kyle Broflovski",
+            "random_5_seed_77"
+          ],
+          [
+            "Kyle Broflovski",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Kyle Broflovski",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Military Crate",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Military Crate",
+            "random_10_seed_77"
+          ],
+          [
+            "Military Crate",
+            "random_15_seed_77"
+          ],
+          [
+            "Military Crate",
+            "random_3_seed_77"
+          ],
+          [
+            "Military Crate",
+            "random_5_seed_77"
+          ],
+          [
+            "Military Crate",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "My (Hopefully) Future Fightstick",
+            "furthest_4_seed_77"
+          ],
+          [
+            "My (Hopefully) Future Fightstick",
+            "random_10_seed_77"
+          ],
+          [
+            "My (Hopefully) Future Fightstick",
+            "random_15_seed_77"
+          ],
+          [
+            "My (Hopefully) Future Fightstick",
+            "random_3_seed_77"
+          ],
+          [
+            "My (Hopefully) Future Fightstick",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "My (Hopefully) Future Fightstick",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "PC Computer - Garfield 2 Tale of Two Kitties - G",
+            "furthest_14_seed_77"
+          ],
+          [
+            "PC Computer - Garfield 2 Tale of Two Kitties - G",
+            "furthest_4_seed_77"
+          ],
+          [
+            "PC Computer - Garfield 2 Tale of Two Kitties - G",
+            "random_10_seed_77"
+          ],
+          [
+            "PC Computer - Garfield 2 Tale of Two Kitties - G",
+            "random_3_seed_77"
+          ],
+          [
+            "PC Computer - Garfield 2 Tale of Two Kitties - G",
+            "random_5_seed_77"
+          ],
+          [
+            "PC Computer - Garfield 2 Tale of Two Kitties - G",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Peanut alien gun",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Peanut alien gun",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Peanut alien gun",
+            "random_15_seed_77"
+          ],
+          [
+            "Peanut alien gun",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Peanut alien gun",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Peanut alien gun",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Po-Tato",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Po-Tato",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Po-Tato",
+            "random_15_seed_77"
+          ],
+          [
+            "Po-Tato",
+            "random_5_seed_77"
+          ],
+          [
+            "Po-Tato",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Po-Tato",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+            "random_15_seed_77"
+          ],
+          [
+            "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+            "random_3_seed_77"
+          ],
+          [
+            "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Scarab",
+            "random_10_seed_77"
+          ],
+          [
+            "Scarab",
+            "random_15_seed_77"
+          ],
+          [
+            "Scarab",
+            "random_3_seed_77"
+          ],
+          [
+            "Scarab",
+            "random_5_seed_77"
+          ],
+          [
+            "Scarab",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Scarab",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Sci-fi _ Retro Future Car",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Sci-fi _ Retro Future Car",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Sci-fi _ Retro Future Car",
+            "random_5_seed_77"
+          ],
+          [
+            "Sci-fi _ Retro Future Car",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Sci-fi _ Retro Future Car",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Sci-fi _ Retro Future Car",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Segozancia Sp Male Crab - RapidCompact",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Segozancia Sp Male Crab - RapidCompact",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Segozancia Sp Male Crab - RapidCompact",
+            "random_3_seed_77"
+          ],
+          [
+            "Segozancia Sp Male Crab - RapidCompact",
+            "random_5_seed_77"
+          ],
+          [
+            "Segozancia Sp Male Crab - RapidCompact",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Segozancia Sp Male Crab - RapidCompact",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Sentient Sci-Fi Ninja",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Sentient Sci-Fi Ninja",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Sentient Sci-Fi Ninja",
+            "random_15_seed_77"
+          ],
+          [
+            "Sentient Sci-Fi Ninja",
+            "random_5_seed_77"
+          ],
+          [
+            "Sentient Sci-Fi Ninja",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Sentient Sci-Fi Ninja",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Sony PlayStation 5",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Sony PlayStation 5",
+            "random_10_seed_77"
+          ],
+          [
+            "Sony PlayStation 5",
+            "random_15_seed_77"
+          ],
+          [
+            "Sony PlayStation 5",
+            "random_5_seed_77"
+          ],
+          [
+            "Sony PlayStation 5",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Sony PlayStation 5",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Wood Box",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Wood Box",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Wood Box",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Wood Box",
+            "random_10_seed_77"
+          ],
+          [
+            "Wood Box",
+            "random_5_seed_77"
+          ],
+          [
+            "Wood Box",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "lathe",
+            "furthest_8_seed_77"
+          ],
+          [
+            "lathe",
+            "random_10_seed_77"
+          ],
+          [
+            "lathe",
+            "random_15_seed_77"
+          ],
+          [
+            "lathe",
+            "random_5_seed_77"
+          ],
+          [
+            "lathe",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "lathe",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "personaje_vr",
+            "furthest_4_seed_77"
+          ],
+          [
+            "personaje_vr",
+            "furthest_8_seed_77"
+          ],
+          [
+            "personaje_vr",
+            "random_15_seed_77"
+          ],
+          [
+            "personaje_vr",
+            "random_5_seed_77"
+          ],
+          [
+            "personaje_vr",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "personaje_vr",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "phenom cap",
+            "furthest_14_seed_77"
+          ],
+          [
+            "phenom cap",
+            "random_10_seed_77"
+          ],
+          [
+            "phenom cap",
+            "random_15_seed_77"
+          ],
+          [
+            "phenom cap",
+            "random_3_seed_77"
+          ],
+          [
+            "phenom cap",
+            "random_5_seed_77"
+          ],
+          [
+            "phenom cap",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "radioactive barrel",
+            "furthest_14_seed_77"
+          ],
+          [
+            "radioactive barrel",
+            "furthest_4_seed_77"
+          ],
+          [
+            "radioactive barrel",
+            "random_10_seed_77"
+          ],
+          [
+            "radioactive barrel",
+            "random_15_seed_77"
+          ],
+          [
+            "radioactive barrel",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "radioactive barrel",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "simple doll",
+            "furthest_14_seed_77"
+          ],
+          [
+            "simple doll",
+            "furthest_4_seed_77"
+          ],
+          [
+            "simple doll",
+            "random_10_seed_77"
+          ],
+          [
+            "simple doll",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "simple doll",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "simple doll",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "vespa_HP",
+            "furthest_14_seed_77"
+          ],
+          [
+            "vespa_HP",
+            "furthest_8_seed_77"
+          ],
+          [
+            "vespa_HP",
+            "random_10_seed_77"
+          ],
+          [
+            "vespa_HP",
+            "random_3_seed_77"
+          ],
+          [
+            "vespa_HP",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "vespa_HP",
+            "trajectory_2_seed_77"
+          ]
+        ],
+        "validation": [
+          [
+            "American Bison Voxel",
+            "furthest_14_seed_77"
+          ],
+          [
+            "American Bison Voxel",
+            "random_10_seed_77"
+          ],
+          [
+            "AncientHammer (denisss456)",
+            "random_15_seed_77"
+          ],
+          [
+            "AncientHammer (denisss456)",
+            "random_5_seed_77"
+          ],
+          [
+            "Cabina De Grabacion",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Cabina De Grabacion",
+            "random_15_seed_77"
+          ],
+          [
+            "Calimara din ceramica",
+            "random_3_seed_77"
+          ],
+          [
+            "Calimara din ceramica",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Chair",
+            "random_10_seed_77"
+          ],
+          [
+            "Chair",
+            "random_15_seed_77"
+          ],
+          [
+            "Coke",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Coke",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Crate",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Crate",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Dice",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Dice",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Emo dream pony",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Emo dream pony",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Fire Hydrant",
+            "random_5_seed_77"
+          ],
+          [
+            "Fire Hydrant",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Fridge",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Fridge",
+            "random_15_seed_77"
+          ],
+          [
+            "Gearbox (Planetary)",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Gearbox (Planetary)",
+            "random_10_seed_77"
+          ],
+          [
+            "Goldman BEAR",
+            "random_10_seed_77"
+          ],
+          [
+            "Goldman BEAR",
+            "random_3_seed_77"
+          ],
+          [
+            "HCR2 superbike (rudolf)",
+            "random_5_seed_77"
+          ],
+          [
+            "HCR2 superbike (rudolf)",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "HW 9",
+            "random_5_seed_77"
+          ],
+          [
+            "HW 9",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Kyle Broflovski",
+            "random_15_seed_77"
+          ],
+          [
+            "Kyle Broflovski",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Military Crate",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Military Crate",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "My (Hopefully) Future Fightstick",
+            "furthest_14_seed_77"
+          ],
+          [
+            "My (Hopefully) Future Fightstick",
+            "furthest_8_seed_77"
+          ],
+          [
+            "PC Computer - Garfield 2 Tale of Two Kitties - G",
+            "random_15_seed_77"
+          ],
+          [
+            "PC Computer - Garfield 2 Tale of Two Kitties - G",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Peanut alien gun",
+            "random_10_seed_77"
+          ],
+          [
+            "Peanut alien gun",
+            "random_5_seed_77"
+          ],
+          [
+            "Po-Tato",
+            "random_10_seed_77"
+          ],
+          [
+            "Po-Tato",
+            "random_3_seed_77"
+          ],
+          [
+            "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+            "random_5_seed_77"
+          ],
+          [
+            "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Scarab",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Scarab",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Sci-fi _ Retro Future Car",
+            "random_15_seed_77"
+          ],
+          [
+            "Sci-fi _ Retro Future Car",
+            "random_3_seed_77"
+          ],
+          [
+            "Segozancia Sp Male Crab - RapidCompact",
+            "random_10_seed_77"
+          ],
+          [
+            "Segozancia Sp Male Crab - RapidCompact",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Sentient Sci-Fi Ninja",
+            "random_3_seed_77"
+          ],
+          [
+            "Sentient Sci-Fi Ninja",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Sony PlayStation 5",
+            "random_3_seed_77"
+          ],
+          [
+            "Sony PlayStation 5",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Wood Box",
+            "random_3_seed_77"
+          ],
+          [
+            "Wood Box",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "lathe",
+            "furthest_4_seed_77"
+          ],
+          [
+            "lathe",
+            "random_3_seed_77"
+          ],
+          [
+            "personaje_vr",
+            "random_3_seed_77"
+          ],
+          [
+            "personaje_vr",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "phenom cap",
+            "furthest_4_seed_77"
+          ],
+          [
+            "phenom cap",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "radioactive barrel",
+            "furthest_8_seed_77"
+          ],
+          [
+            "radioactive barrel",
+            "random_3_seed_77"
+          ],
+          [
+            "simple doll",
+            "furthest_8_seed_77"
+          ],
+          [
+            "simple doll",
+            "random_3_seed_77"
+          ],
+          [
+            "vespa_HP",
+            "furthest_4_seed_77"
+          ],
+          [
+            "vespa_HP",
+            "random_5_seed_77"
+          ]
+        ],
+        "test": [
+          [
+            "American Bison Voxel",
+            "furthest_4_seed_77"
+          ],
+          [
+            "American Bison Voxel",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "AncientHammer (denisss456)",
+            "furthest_4_seed_77"
+          ],
+          [
+            "AncientHammer (denisss456)",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Cabina De Grabacion",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Cabina De Grabacion",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Calimara din ceramica",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Calimara din ceramica",
+            "random_5_seed_77"
+          ],
+          [
+            "Chair",
+            "random_3_seed_77"
+          ],
+          [
+            "Chair",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Coke",
+            "random_3_seed_77"
+          ],
+          [
+            "Coke",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Crate",
+            "random_10_seed_77"
+          ],
+          [
+            "Crate",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Dice",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Dice",
+            "random_10_seed_77"
+          ],
+          [
+            "Emo dream pony",
+            "random_5_seed_77"
+          ],
+          [
+            "Emo dream pony",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Fire Hydrant",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Fire Hydrant",
+            "random_3_seed_77"
+          ],
+          [
+            "Fridge",
+            "random_10_seed_77"
+          ],
+          [
+            "Fridge",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Gearbox (Planetary)",
+            "random_5_seed_77"
+          ],
+          [
+            "Gearbox (Planetary)",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "Goldman BEAR",
+            "random_15_seed_77"
+          ],
+          [
+            "Goldman BEAR",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "HCR2 superbike (rudolf)",
+            "furthest_14_seed_77"
+          ],
+          [
+            "HCR2 superbike (rudolf)",
+            "random_3_seed_77"
+          ],
+          [
+            "HW 9",
+            "furthest_8_seed_77"
+          ],
+          [
+            "HW 9",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Kyle Broflovski",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Kyle Broflovski",
+            "random_3_seed_77"
+          ],
+          [
+            "Military Crate",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Military Crate",
+            "furthest_8_seed_77"
+          ],
+          [
+            "My (Hopefully) Future Fightstick",
+            "random_5_seed_77"
+          ],
+          [
+            "My (Hopefully) Future Fightstick",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "PC Computer - Garfield 2 Tale of Two Kitties - G",
+            "furthest_8_seed_77"
+          ],
+          [
+            "PC Computer - Garfield 2 Tale of Two Kitties - G",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "Peanut alien gun",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Peanut alien gun",
+            "random_3_seed_77"
+          ],
+          [
+            "Po-Tato",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Po-Tato",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+            "random_10_seed_77"
+          ],
+          [
+            "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "Scarab",
+            "furthest_14_seed_77"
+          ],
+          [
+            "Scarab",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Sci-fi _ Retro Future Car",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Sci-fi _ Retro Future Car",
+            "random_10_seed_77"
+          ],
+          [
+            "Segozancia Sp Male Crab - RapidCompact",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Segozancia Sp Male Crab - RapidCompact",
+            "random_15_seed_77"
+          ],
+          [
+            "Sentient Sci-Fi Ninja",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Sentient Sci-Fi Ninja",
+            "random_10_seed_77"
+          ],
+          [
+            "Sony PlayStation 5",
+            "furthest_4_seed_77"
+          ],
+          [
+            "Sony PlayStation 5",
+            "furthest_8_seed_77"
+          ],
+          [
+            "Wood Box",
+            "random_15_seed_77"
+          ],
+          [
+            "Wood Box",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "lathe",
+            "furthest_14_seed_77"
+          ],
+          [
+            "lathe",
+            "trajectory_6_seed_77"
+          ],
+          [
+            "personaje_vr",
+            "furthest_14_seed_77"
+          ],
+          [
+            "personaje_vr",
+            "random_10_seed_77"
+          ],
+          [
+            "phenom cap",
+            "furthest_8_seed_77"
+          ],
+          [
+            "phenom cap",
+            "trajectory_12_seed_77"
+          ],
+          [
+            "radioactive barrel",
+            "random_5_seed_77"
+          ],
+          [
+            "radioactive barrel",
+            "trajectory_2_seed_77"
+          ],
+          [
+            "simple doll",
+            "random_15_seed_77"
+          ],
+          [
+            "simple doll",
+            "random_5_seed_77"
+          ],
+          [
+            "vespa_HP",
+            "random_15_seed_77"
+          ],
+          [
+            "vespa_HP",
+            "trajectory_6_seed_77"
+          ]
+        ]
+      },
+      "actions": {
+        "train": 2040,
+        "validation": 680,
+        "test": 680
+      },
+      "contexts": {
+        "train": 204,
+        "validation": 68,
+        "test": 68
+      },
+      "test_contexts_shared_with_train": 0,
+      "test_context_images_shared_with_train": 348,
+      "test_context_images": 490,
+      "test_actions_with_experiment_seen_in_train": 680,
+      "test_actions_with_scene_seen_in_train": 680,
+      "test_actions_with_candidate_as_train_context_rgb": 326,
+      "test_actions_with_candidate_as_train_candidate": 168
+    }
+  },
+  "view_assignment": {
+    "1": 4,
+    "4": 3,
+    "6": 2,
+    "9": 1,
+    "10": 2,
+    "11": 0,
+    "12": 1,
+    "13": 4,
+    "14": 2,
+    "15": 3,
+    "16": 2,
+    "17": 2,
+    "18": 4,
+    "19": 4,
+    "21": 3,
+    "22": 4,
+    "23": 0,
+    "24": 1,
+    "25": 0,
+    "26": 0,
+    "27": 1,
+    "28": 0,
+    "29": 3,
+    "30": 0,
+    "31": 3,
+    "32": 2,
+    "33": 1,
+    "34": 2,
+    "35": 3,
+    "36": 2,
+    "37": 1,
+    "38": 0,
+    "39": 2,
+    "40": 3,
+    "41": 0,
+    "42": 4,
+    "43": 4,
+    "44": 0,
+    "45": 1,
+    "46": 2,
+    "47": 2,
+    "48": 4,
+    "49": 1,
+    "50": 2,
+    "51": 3,
+    "52": 3,
+    "53": 0,
+    "54": 4,
+    "55": 2,
+    "56": 1,
+    "57": 4,
+    "58": 2,
+    "59": 1,
+    "60": 3,
+    "61": 0,
+    "62": 4,
+    "63": 1,
+    "64": 1,
+    "65": 1,
+    "66": 1,
+    "68": 0,
+    "69": 0,
+    "70": 2,
+    "71": 4,
+    "72": 3,
+    "73": 0,
+    "74": 1,
+    "75": 3,
+    "76": 0,
+    "77": 0,
+    "78": 4,
+    "80": 4,
+    "81": 3,
+    "89": 3,
+    "90": 3,
+    "91": 2,
+    "96": 3,
+    "97": 1,
+    "99": 4
+  }
+}

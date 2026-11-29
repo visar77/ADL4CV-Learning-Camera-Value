@@ -1,0 +1,6 @@
+{
+  "fold_checkpoints": 160,
+  "held_out_gains": 101600,
+  "single_candidate_replays": 160,
+  "maximum_gain_difference_db": 0.0
+}

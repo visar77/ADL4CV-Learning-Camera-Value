@@ -1,0 +1,7 @@
+{
+  "elapsed_seconds": 33.00049226899864,
+  "folds": 10,
+  "train_subsets": 90,
+  "model_fits": 630,
+  "test_predictions": 409500
+}

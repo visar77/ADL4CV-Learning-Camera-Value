@@ -1,0 +1,46 @@
+{
+  "seed": 77,
+  "nested_repeats": 3,
+  "nine_object_repeats": 8,
+  "model_order": [
+    "mean",
+    "geometry_ridge",
+    "geometry_pose",
+    "lvsm_ridge",
+    "lvsm_mlp",
+    "lvsm_pose",
+    "lvsm_context_residual"
+  ],
+  "ridge_grid": [
+    0.01,
+    0.1,
+    1.0,
+    10.0
+  ],
+  "neural_grid": [
+    {
+      "width": 32,
+      "lr": 0.003,
+      "dropout": 0.0,
+      "weight_decay": 0.01
+    },
+    {
+      "width": 64,
+      "lr": 0.001,
+      "dropout": 0.1,
+      "weight_decay": 0.01
+    },
+    {
+      "width": 32,
+      "lr": 0.003,
+      "dropout": 0.2,
+      "weight_decay": 0.1
+    }
+  ],
+  "max_epochs": 140,
+  "patience": 20,
+  "validation_selection": "MSE in dB squared",
+  "workers": 5,
+  "torch": "2.12.1+cu130",
+  "numpy": "2.4.6"
+}

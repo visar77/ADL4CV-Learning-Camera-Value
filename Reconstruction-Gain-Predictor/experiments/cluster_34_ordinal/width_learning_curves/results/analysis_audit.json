@@ -1,0 +1,7 @@
+{
+  "model_fits_checked": 200,
+  "held_out_predictions_checked": 136000,
+  "unique_test_actions": 3400,
+  "objects": 34,
+  "training_only_calibrations_checked": 5
+}

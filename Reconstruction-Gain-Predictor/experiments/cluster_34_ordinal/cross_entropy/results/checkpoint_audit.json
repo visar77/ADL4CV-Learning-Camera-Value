@@ -1,0 +1,7 @@
+{
+  "new_checkpoints_replayed": 360,
+  "new_held_out_predictions": 244800,
+  "old_bce_checkpoints_replayed": 120,
+  "old_held_out_predictions": 81600,
+  "maximum_new_gain_error_db": 0.0
+}

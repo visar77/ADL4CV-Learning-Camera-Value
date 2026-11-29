@@ -1,0 +1,124 @@
+all_objects_1 size=4 repeat=0 trained 7 heads in 3.1s
+all_objects_3 size=4 repeat=0 trained 7 heads in 3.4s
+all_objects_2 size=4 repeat=0 trained 7 heads in 3.9s
+all_objects_4 size=4 repeat=0 trained 7 heads in 3.9s
+all_objects_0 size=4 repeat=0 trained 7 heads in 4.0s
+all_objects_1 size=9 repeat=0 trained 7 heads in 3.4s
+all_objects_2 size=9 repeat=0 trained 7 heads in 3.8s
+all_objects_4 size=9 repeat=0 trained 7 heads in 5.2s
+all_objects_3 size=9 repeat=0 trained 7 heads in 6.7s
+all_objects_0 size=9 repeat=0 trained 7 heads in 6.4s
+all_objects_2 size=14 repeat=0 trained 7 heads in 8.7s
+all_objects_1 size=14 repeat=0 trained 7 heads in 10.6s
+all_objects_4 size=14 repeat=0 trained 7 heads in 8.5s
+all_objects_2 size=4 repeat=1 trained 7 heads in 2.3s
+all_objects_4 size=4 repeat=1 trained 7 heads in 2.5s
+all_objects_0 size=14 repeat=0 trained 7 heads in 9.8s
+all_objects_1 size=4 repeat=1 trained 7 heads in 4.4s
+all_objects_3 size=14 repeat=0 trained 7 heads in 11.7s
+all_objects_0 size=4 repeat=1 trained 7 heads in 3.5s
+all_objects_3 size=4 repeat=1 trained 7 heads in 3.1s
+all_objects_2 size=9 repeat=1 trained 7 heads in 6.3s
+all_objects_4 size=9 repeat=1 trained 7 heads in 5.4s
+all_objects_1 size=9 repeat=1 trained 7 heads in 6.5s
+all_objects_0 size=9 repeat=1 trained 7 heads in 5.8s
+all_objects_3 size=9 repeat=1 trained 7 heads in 5.2s
+all_objects_2 size=14 repeat=1 trained 7 heads in 5.6s
+all_objects_4 size=14 repeat=1 trained 7 heads in 6.7s
+all_objects_2 size=4 repeat=2 trained 7 heads in 3.1s
+all_objects_1 size=14 repeat=1 trained 7 heads in 6.1s
+all_objects_4 size=4 repeat=2 trained 7 heads in 2.6s
+all_objects_1 size=4 repeat=2 trained 7 heads in 3.4s
+all_objects_2 size=9 repeat=2 trained 7 heads in 5.6s
+all_objects_4 size=9 repeat=2 trained 7 heads in 4.8s
+all_objects_0 size=14 repeat=1 trained 7 heads in 10.4s
+all_objects_3 size=14 repeat=1 trained 7 heads in 11.8s
+all_objects_1 size=9 repeat=2 trained 7 heads in 6.4s
+all_objects_0 size=4 repeat=2 trained 7 heads in 4.5s
+all_objects_3 size=4 repeat=2 trained 7 heads in 2.8s
+all_objects_4 size=14 repeat=2 trained 7 heads in 6.5s
+all_objects_2 size=14 repeat=2 trained 7 heads in 6.8s
+all_objects_3 size=9 repeat=2 trained 7 heads in 5.5s
+all_objects_0 size=9 repeat=2 trained 7 heads in 6.2s
+all_objects_2 size=9 repeat=3 trained 7 heads in 5.5s
+all_objects_4 size=9 repeat=3 trained 7 heads in 5.9s
+all_objects_1 size=14 repeat=2 trained 7 heads in 10.7s
+all_objects_2 size=9 repeat=4 trained 7 heads in 4.7s
+all_objects_4 size=9 repeat=4 trained 7 heads in 5.2s
+all_objects_0 size=14 repeat=2 trained 7 heads in 7.5s
+all_objects_2 size=9 repeat=5 trained 7 heads in 4.1s
+all_objects_1 size=9 repeat=3 trained 7 heads in 6.2s
+all_objects_4 size=9 repeat=5 trained 7 heads in 4.1s
+all_objects_3 size=14 repeat=2 trained 7 heads in 11.3s
+all_objects_0 size=9 repeat=3 trained 7 heads in 6.5s
+all_objects_4 size=9 repeat=6 trained 7 heads in 4.5s
+all_objects_1 size=9 repeat=4 trained 7 heads in 6.4s
+all_objects_3 size=9 repeat=3 trained 7 heads in 5.9s
+all_objects_2 size=9 repeat=6 trained 7 heads in 7.8s
+all_objects_4 size=9 repeat=7 trained 7 heads in 5.6s
+all_objects_3 size=9 repeat=4 trained 7 heads in 5.0s
+all_objects_0 size=9 repeat=4 trained 7 heads in 8.5s
+all_objects_2 size=9 repeat=7 trained 7 heads in 5.1s
+all_objects_1 size=9 repeat=5 trained 7 heads in 6.4s
+all_objects_1 size=9 repeat=6 trained 7 heads in 6.8s
+all_objects_3 size=9 repeat=5 trained 7 heads in 8.4s
+all_objects_0 size=9 repeat=5 trained 7 heads in 8.0s
+all_objects_4 size=full repeat=0 trained 7 heads in 10.3s
+all_objects_2 size=full repeat=0 trained 7 heads in 10.4s
+all_objects_0 size=9 repeat=6 trained 7 heads in 5.5s
+all_objects_1 size=9 repeat=7 trained 7 heads in 7.2s
+all_objects_3 size=9 repeat=6 trained 7 heads in 8.1s
+all_objects_3 size=9 repeat=7 trained 7 heads in 4.2s
+all_objects_0 size=9 repeat=7 trained 7 heads in 6.7s
+all_objects_1 size=full repeat=0 trained 7 heads in 11.1s
+all_objects_0 size=full repeat=0 trained 7 heads in 11.2s
+all_objects_3 size=full repeat=0 trained 7 heads in 14.0s
+concurrent.futures.process._RemoteTraceback: 
+"""
+Traceback (most recent call last):
+  File "/home/niklas/anaconda3/envs/i2dl/lib/python3.11/concurrent/futures/process.py", line 261, in _process_worker
+    r = call_item.fn(*call_item.args, **call_item.kwargs)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/niklas/ADL4CV-Learning-Camera-Value/Reconstruction-Gain-Predictor/experiments/cluster_34_heads/train_study.py", line 119, in run_fold
+    torch.set_num_interop_threads(1)
+RuntimeError: Error: cannot set number of interop threads after parallel work has started or set_num_interop_threads called
+"""
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/home/niklas/ADL4CV-Learning-Camera-Value/Reconstruction-Gain-Predictor/experiments/cluster_34_heads/train_study.py", line 245, in <module>
+    main()
+  File "/home/niklas/ADL4CV-Learning-Camera-Value/Reconstruction-Gain-Predictor/experiments/cluster_34_heads/train_study.py", line 232, in main
+    results = [future.result() for future in futures]
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/niklas/ADL4CV-Learning-Camera-Value/Reconstruction-Gain-Predictor/experiments/cluster_34_heads/train_study.py", line 232, in <listcomp>
+    results = [future.result() for future in futures]
+               ^^^^^^^^^^^^^^^
+  File "/home/niklas/anaconda3/envs/i2dl/lib/python3.11/concurrent/futures/_base.py", line 449, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "/home/niklas/anaconda3/envs/i2dl/lib/python3.11/concurrent/futures/_base.py", line 401, in __get_result
+    raise self._exception
+RuntimeError: Error: cannot set number of interop threads after parallel work has started or set_num_interop_threads called
+Reusing completed fold all_objects_0
+Reusing completed fold all_objects_1
+Reusing completed fold all_objects_2
+Reusing completed fold all_objects_3
+Reusing completed fold all_objects_4
+historical_nine_3 size=9 repeat=0 trained 7 heads in 5.7s
+historical_nine_4 size=9 repeat=0 trained 7 heads in 5.7s
+historical_nine_2 size=9 repeat=0 trained 7 heads in 6.3s
+historical_nine_1 size=9 repeat=0 trained 7 heads in 7.2s
+historical_nine_0 size=9 repeat=0 trained 7 heads in 9.2s
+historical_nine_3 size=14 repeat=0 trained 7 heads in 7.4s
+historical_nine_4 size=14 repeat=0 trained 7 heads in 7.5s
+historical_nine_1 size=14 repeat=0 trained 7 heads in 6.3s
+historical_nine_2 size=14 repeat=0 trained 7 heads in 10.5s
+historical_nine_0 size=14 repeat=0 trained 7 heads in 8.6s
+historical_nine_1 size=full repeat=0 trained 7 heads in 9.3s
+historical_nine_4 size=full repeat=0 trained 7 heads in 11.9s
+historical_nine_2 size=full repeat=0 trained 7 heads in 10.7s
+historical_nine_3 size=full repeat=0 trained 7 heads in 17.6s
+historical_nine_0 size=full repeat=0 trained 7 heads in 13.2s
+Saved 630 fitted model evaluations to /home/niklas/ADL4CV-Learning-Camera-Value/Reconstruction-Gain-Predictor/experiments/cluster_34_heads/results

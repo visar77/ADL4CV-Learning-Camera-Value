@@ -1,0 +1,3219 @@
+[
+  {
+    "protocol": "all_objects",
+    "fold": 0,
+    "size": "4",
+    "repeat": 0,
+    "train": [
+      "American Bison Voxel",
+      "Peanut alien gun",
+      "Sony PlayStation 5",
+      "radioactive barrel"
+    ],
+    "validation": [
+      "AncientHammer (denisss456)",
+      "Chair",
+      "Fire Hydrant",
+      "Goldman BEAR",
+      "PC Computer - Garfield 2 Tale of Two Kitties - G",
+      "Sci-fi _ Retro Future Car",
+      "simple doll"
+    ],
+    "test": [
+      "Dice",
+      "Fridge",
+      "Kyle Broflovski",
+      "Scarab",
+      "Segozancia Sp Male Crab - RapidCompact",
+      "Sentient Sci-Fi Ninja",
+      "personaje_vr"
+    ]
+  },
+  {
+    "protocol": "all_objects",
+    "fold": 0,
+    "size": "9",
+    "repeat": 0,
+    "train": [
+      "American Bison Voxel",
+      "Calimara din ceramica",
+      "Coke",
+      "Emo dream pony",
+      "Peanut alien gun",
+      "Po-Tato",
+      "Sony PlayStation 5",
+      "Wood Box",
+      "radioactive barrel"
+    ],
+    "validation": [
+      "AncientHammer (denisss456)",
+      "Chair",
+      "Fire Hydrant",
+      "Goldman BEAR",
+      "PC Computer - Garfield 2 Tale of Two Kitties - G",
+      "Sci-fi _ Retro Future Car",
+      "simple doll"
+    ],
+    "test": [
+      "Dice",
+      "Fridge",
+      "Kyle Broflovski",
+      "Scarab",
+      "Segozancia Sp Male Crab - RapidCompact",
+      "Sentient Sci-Fi Ninja",
+      "personaje_vr"
+    ]
+  },
+  {
+    "protocol": "all_objects",
+    "fold": 0,
+    "size": "14",
+    "repeat": 0,
+    "train": [
+      "American Bison Voxel",
+      "Cabina De Grabacion",
+      "Calimara din ceramica",
+      "Coke",
+      "Crate",
+      "Emo dream pony",
+      "Military Crate",
+      "Peanut alien gun",
+      "Po-Tato",
+      "Sony PlayStation 5",
+      "Wood Box",
+      "lathe",
+      "radioactive barrel",
+      "vespa_HP"
+    ],
+    "validation": [
+      "AncientHammer (denisss456)",
+      "Chair",
+      "Fire Hydrant",
+      "Goldman BEAR",
+      "PC Computer - Garfield 2 Tale of Two Kitties - G",
+      "Sci-fi _ Retro Future Car",
+      "simple doll"
+    ],
+    "test": [
+      "Dice",
+      "Fridge",
+      "Kyle Broflovski",
+      "Scarab",
+      "Segozancia Sp Male Crab - RapidCompact",
+      "Sentient Sci-Fi Ninja",
+      "personaje_vr"
+    ]
+  },
+  {
+    "protocol": "all_objects",
+    "fold": 0,
+    "size": "4",
+    "repeat": 1,
+    "train": [
+      "Military Crate",
+      "Sony PlayStation 5",
+      "phenom cap",
+      "radioactive barrel"
+    ],
+    "validation": [
+      "AncientHammer (denisss456)",
+      "Chair",
+      "Fire Hydrant",
+      "Goldman BEAR",
+      "PC Computer - Garfield 2 Tale of Two Kitties - G",
+      "Sci-fi _ Retro Future Car",
+      "simple doll"
+    ],
+    "test": [
+      "Dice",
+      "Fridge",
+      "Kyle Broflovski",
+      "Scarab",
+      "Segozancia Sp Male Crab - RapidCompact",
+      "Sentient Sci-Fi Ninja",
+      "personaje_vr"
+    ]
+  },
+  {
+    "protocol": "all_objects",
+    "fold": 0,
+    "size": "9",
+    "repeat": 1,
+    "train": [
+      "American Bison Voxel",
+      "Crate",
+      "HW 9",
+      "Military Crate",
+      "Po-Tato",
+      "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+      "Sony PlayStation 5",
+      "phenom cap",
+      "radioactive barrel"
+    ],
+    "validation": [
+      "AncientHammer (denisss456)",
+      "Chair",
+      "Fire Hydrant",
+      "Goldman BEAR",
+      "PC Computer - Garfield 2 Tale of Two Kitties - G",
+      "Sci-fi _ Retro Future Car",
+      "simple doll"
+    ],
+    "test": [
+      "Dice",
+      "Fridge",
+      "Kyle Broflovski",
+      "Scarab",
+      "Segozancia Sp Male Crab - RapidCompact",
+      "Sentient Sci-Fi Ninja",
+      "personaje_vr"
+    ]
+  },
+  {
+    "protocol": "all_objects",
+    "fold": 0,
+    "size": "14",
+    "repeat": 1,
+    "train": [
+      "American Bison Voxel",
+      "Cabina De Grabacion",
+      "Crate",
+      "HCR2 superbike (rudolf)",
+      "HW 9",
+      "Military Crate",
+      "Po-Tato",
+      "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+      "Sony PlayStation 5",
+      "Wood Box",
+      "lathe",
+      "phenom cap",
+      "radioactive barrel",
+      "vespa_HP"
+    ],
+    "validation": [
+      "AncientHammer (denisss456)",
+      "Chair",
+      "Fire Hydrant",
+      "Goldman BEAR",
+      "PC Computer - Garfield 2 Tale of Two Kitties - G",
+      "Sci-fi _ Retro Future Car",
+      "simple doll"
+    ],
+    "test": [
+      "Dice",
+      "Fridge",
+      "Kyle Broflovski",
+      "Scarab",
+      "Segozancia Sp Male Crab - RapidCompact",
+      "Sentient Sci-Fi Ninja",
+      "personaje_vr"
+    ]
+  },
+  {
+    "protocol": "all_objects",
+    "fold": 0,
+    "size": "4",
+    "repeat": 2,
+    "train": [
+      "Coke",
+      "Emo dream pony",
+      "Peanut alien gun",
+      "Porsche 911 993 RWB GT2 (RAUH_Welt)"
+    ],
+    "validation": [
+      "AncientHammer (denisss456)",
+      "Chair",
+      "Fire Hydrant",
+      "Goldman BEAR",
+      "PC Computer - Garfield 2 Tale of Two Kitties - G",
+      "Sci-fi _ Retro Future Car",
+      "simple doll"
+    ],
+    "test": [
+      "Dice",
+      "Fridge",
+      "Kyle Broflovski",
+      "Scarab",
+      "Segozancia Sp Male Crab - RapidCompact",
+      "Sentient Sci-Fi Ninja",
+      "personaje_vr"
+    ]
+  },
+  {
+    "protocol": "all_objects",
+    "fold": 0,
+    "size": "9",
+    "repeat": 2,
+    "train": [
+      "American Bison Voxel",
+      "Coke",
+      "Crate",
+      "Emo dream pony",
+      "My (Hopefully) Future Fightstick",
+      "Peanut alien gun",
+      "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+      "Sony PlayStation 5",
+      "vespa_HP"
+    ],
+    "validation": [
+      "AncientHammer (denisss456)",
+      "Chair",
+      "Fire Hydrant",
+      "Goldman BEAR",
+      "PC Computer - Garfield 2 Tale of Two Kitties - G",
+      "Sci-fi _ Retro Future Car",
+      "simple doll"
+    ],
+    "test": [
+      "Dice",
+      "Fridge",
+      "Kyle Broflovski",
+      "Scarab",
+      "Segozancia Sp Male Crab - RapidCompact",
+      "Sentient Sci-Fi Ninja",
+      "personaje_vr"
+    ]
+  },
+  {
+    "protocol": "all_objects",
+    "fold": 0,
+    "size": "14",
+    "repeat": 2,
+    "train": [
+      "American Bison Voxel",
+      "Coke",
+      "Crate",
+      "Emo dream pony",
+      "My (Hopefully) Future Fightstick",
+      "Peanut alien gun",
+      "Po-Tato",
+      "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+      "Sony PlayStation 5",
+      "Wood Box",
+      "lathe",
+      "phenom cap",
+      "radioactive barrel",
+      "vespa_HP"
+    ],
+    "validation": [
+      "AncientHammer (denisss456)",
+      "Chair",
+      "Fire Hydrant",
+      "Goldman BEAR",
+      "PC Computer - Garfield 2 Tale of Two Kitties - G",
+      "Sci-fi _ Retro Future Car",
+      "simple doll"
+    ],
+    "test": [
+      "Dice",
+      "Fridge",
+      "Kyle Broflovski",
+      "Scarab",
+      "Segozancia Sp Male Crab - RapidCompact",
+      "Sentient Sci-Fi Ninja",
+      "personaje_vr"
+    ]
+  },
+  {
+    "protocol": "all_objects",
+    "fold": 0,
+    "size": "9",
+    "repeat": 3,
+    "train": [
+      "Cabina De Grabacion",
+      "Calimara din ceramica",
+      "Coke",
+      "Crate",
+      "Emo dream pony",
+      "Gearbox (Planetary)",
+      "Po-Tato",
+      "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+      "vespa_HP"
+    ],
+    "validation": [
+      "AncientHammer (denisss456)",
+      "Chair",
+      "Fire Hydrant",
+      "Goldman BEAR",
+      "PC Computer - Garfield 2 Tale of Two Kitties - G",
+      "Sci-fi _ Retro Future Car",
+      "simple doll"
+    ],
+    "test": [
+      "Dice",
+      "Fridge",
+      "Kyle Broflovski",
+      "Scarab",
+      "Segozancia Sp Male Crab - RapidCompact",
+      "Sentient Sci-Fi Ninja",
+      "personaje_vr"
+    ]
+  },
+  {
+    "protocol": "all_objects",
+    "fold": 0,
+    "size": "9",
+    "repeat": 4,
+    "train": [
+      "American Bison Voxel",
+      "Emo dream pony",
+      "HW 9",
+      "Military Crate",
+      "My (Hopefully) Future Fightstick",
+      "Wood Box",
+      "phenom cap",
+      "radioactive barrel",
+      "vespa_HP"
+    ],
+    "validation": [
+      "AncientHammer (denisss456)",
+      "Chair",
+      "Fire Hydrant",
+      "Goldman BEAR",
+      "PC Computer - Garfield 2 Tale of Two Kitties - G",
+      "Sci-fi _ Retro Future Car",
+      "simple doll"
+    ],
+    "test": [
+      "Dice",
+      "Fridge",
+      "Kyle Broflovski",
+      "Scarab",
+      "Segozancia Sp Male Crab - RapidCompact",
+      "Sentient Sci-Fi Ninja",
+      "personaje_vr"
+    ]
+  },
+  {
+    "protocol": "all_objects",
+    "fold": 0,
+    "size": "9",
+    "repeat": 5,
+    "train": [
+      "American Bison Voxel",
+      "Cabina De Grabacion",
+      "Coke",
+      "HCR2 superbike (rudolf)",
+      "My (Hopefully) Future Fightstick",
+      "Peanut alien gun",
+      "Po-Tato",
+      "phenom cap",
+      "radioactive barrel"
+    ],
+    "validation": [
+      "AncientHammer (denisss456)",
+      "Chair",
+      "Fire Hydrant",
+      "Goldman BEAR",
+      "PC Computer - Garfield 2 Tale of Two Kitties - G",
+      "Sci-fi _ Retro Future Car",
+      "simple doll"
+    ],
+    "test": [
+      "Dice",
+      "Fridge",
+      "Kyle Broflovski",
+      "Scarab",
+      "Segozancia Sp Male Crab - RapidCompact",
+      "Sentient Sci-Fi Ninja",
+      "personaje_vr"
+    ]
+  },
+  {
+    "protocol": "all_objects",
+    "fold": 0,
+    "size": "9",
+    "repeat": 6,
+    "train": [
+      "Cabina De Grabacion",
+      "Gearbox (Planetary)",
+      "HCR2 superbike (rudolf)",
+      "HW 9",
+      "Peanut alien gun",
+      "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+      "Sony PlayStation 5",
+      "Wood Box",
+      "phenom cap"
+    ],
+    "validation": [
+      "AncientHammer (denisss456)",
+      "Chair",
+      "Fire Hydrant",
+      "Goldman BEAR",
+      "PC Computer - Garfield 2 Tale of Two Kitties - G",
+      "Sci-fi _ Retro Future Car",
+      "simple doll"
+    ],
+    "test": [
+      "Dice",
+      "Fridge",
+      "Kyle Broflovski",
+      "Scarab",
+      "Segozancia Sp Male Crab - RapidCompact",
+      "Sentient Sci-Fi Ninja",
+      "personaje_vr"
+    ]
+  },
+  {
+    "protocol": "all_objects",
+    "fold": 0,
+    "size": "9",
+    "repeat": 7,
+    "train": [
+      "Emo dream pony",
+      "Gearbox (Planetary)",
+      "HW 9",
+      "Military Crate",
+      "Peanut alien gun",
+      "Sony PlayStation 5",
+      "phenom cap",
+      "radioactive barrel",
+      "vespa_HP"
+    ],
+    "validation": [
+      "AncientHammer (denisss456)",
+      "Chair",
+      "Fire Hydrant",
+      "Goldman BEAR",
+      "PC Computer - Garfield 2 Tale of Two Kitties - G",
+      "Sci-fi _ Retro Future Car",
+      "simple doll"
+    ],
+    "test": [
+      "Dice",
+      "Fridge",
+      "Kyle Broflovski",
+      "Scarab",
+      "Segozancia Sp Male Crab - RapidCompact",
+      "Sentient Sci-Fi Ninja",
+      "personaje_vr"
+    ]
+  },
+  {
+    "protocol": "all_objects",
+    "fold": 0,
+    "size": "full",
+    "repeat": 0,
+    "train": [
+      "American Bison Voxel",
+      "Cabina De Grabacion",
+      "Calimara din ceramica",
+      "Coke",
+      "Crate",
+      "Emo dream pony",
+      "Gearbox (Planetary)",
+      "HCR2 superbike (rudolf)",
+      "HW 9",
+      "Military Crate",
+      "My (Hopefully) Future Fightstick",
+      "Peanut alien gun",
+      "Po-Tato",
+      "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+      "Sony PlayStation 5",
+      "Wood Box",
+      "lathe",
+      "phenom cap",
+      "radioactive barrel",
+      "vespa_HP"
+    ],
+    "validation": [
+      "AncientHammer (denisss456)",
+      "Chair",
+      "Fire Hydrant",
+      "Goldman BEAR",
+      "PC Computer - Garfield 2 Tale of Two Kitties - G",
+      "Sci-fi _ Retro Future Car",
+      "simple doll"
+    ],
+    "test": [
+      "Dice",
+      "Fridge",
+      "Kyle Broflovski",
+      "Scarab",
+      "Segozancia Sp Male Crab - RapidCompact",
+      "Sentient Sci-Fi Ninja",
+      "personaje_vr"
+    ]
+  },
+  {
+    "protocol": "all_objects",
+    "fold": 1,
+    "size": "4",
+    "repeat": 0,
+    "train": [
+      "HW 9",
+      "Segozancia Sp Male Crab - RapidCompact",
+      "personaje_vr",
+      "vespa_HP"
+    ],
+    "validation": [
+      "Calimara din ceramica",
+      "Emo dream pony",
+      "Gearbox (Planetary)",
+      "HCR2 superbike (rudolf)",
+      "Po-Tato",
+      "Wood Box",
+      "phenom cap"
+    ],
+    "test": [
+      "AncientHammer (denisss456)",
+      "Chair",
+      "Fire Hydrant",
+      "Goldman BEAR",
+      "PC Computer - Garfield 2 Tale of Two Kitties - G",
+      "Sci-fi _ Retro Future Car",
+      "simple doll"
+    ]
+  },
+  {
+    "protocol": "all_objects",
+    "fold": 1,
+    "size": "9",
+    "repeat": 0,
+    "train": [
+      "American Bison Voxel",
+      "Cabina De Grabacion",
+      "Coke",
+      "HW 9",
+      "Kyle Broflovski",
+      "Military Crate",
+      "Segozancia Sp Male Crab - RapidCompact",
+      "personaje_vr",
+      "vespa_HP"
+    ],
+    "validation": [
+      "Calimara din ceramica",
+      "Emo dream pony",
+      "Gearbox (Planetary)",
+      "HCR2 superbike (rudolf)",
+      "Po-Tato",
+      "Wood Box",
+      "phenom cap"
+    ],
+    "test": [
+      "AncientHammer (denisss456)",
+      "Chair",
+      "Fire Hydrant",
+      "Goldman BEAR",
+      "PC Computer - Garfield 2 Tale of Two Kitties - G",
+      "Sci-fi _ Retro Future Car",
+      "simple doll"
+    ]
+  },
+  {
+    "protocol": "all_objects",
+    "fold": 1,
+    "size": "14",
+    "repeat": 0,
+    "train": [
+      "American Bison Voxel",
+      "Cabina De Grabacion",
+      "Coke",
+      "Crate",
+      "Dice",
+      "HW 9",
+      "Kyle Broflovski",
+      "Military Crate",
+      "My (Hopefully) Future Fightstick",
+      "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+      "Segozancia Sp Male Crab - RapidCompact",
+      "lathe",
+      "personaje_vr",
+      "vespa_HP"
+    ],
+    "validation": [
+      "Calimara din ceramica",
+      "Emo dream pony",
+      "Gearbox (Planetary)",
+      "HCR2 superbike (rudolf)",
+      "Po-Tato",
+      "Wood Box",
+      "phenom cap"
+    ],
+    "test": [
+      "AncientHammer (denisss456)",
+      "Chair",
+      "Fire Hydrant",
+      "Goldman BEAR",
+      "PC Computer - Garfield 2 Tale of Two Kitties - G",
+      "Sci-fi _ Retro Future Car",
+      "simple doll"
+    ]
+  },
+  {
+    "protocol": "all_objects",
+    "fold": 1,
+    "size": "4",
+    "repeat": 1,
+    "train": [
+      "Fridge",
+      "Military Crate",
+      "Scarab",
+      "personaje_vr"
+    ],
+    "validation": [
+      "Calimara din ceramica",
+      "Emo dream pony",
+      "Gearbox (Planetary)",
+      "HCR2 superbike (rudolf)",
+      "Po-Tato",
+      "Wood Box",
+      "phenom cap"
+    ],
+    "test": [
+      "AncientHammer (denisss456)",
+      "Chair",
+      "Fire Hydrant",
+      "Goldman BEAR",
+      "PC Computer - Garfield 2 Tale of Two Kitties - G",
+      "Sci-fi _ Retro Future Car",
+      "simple doll"
+    ]
+  },
+  {
+    "protocol": "all_objects",
+    "fold": 1,
+    "size": "9",
+    "repeat": 1,
+    "train": [
+      "Fridge",
+      "Military Crate",
+      "Peanut alien gun",
+      "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+      "Scarab",
+      "Sentient Sci-Fi Ninja",
+      "Sony PlayStation 5",
+      "personaje_vr",
+      "radioactive barrel"
+    ],
+    "validation": [
+      "Calimara din ceramica",
+      "Emo dream pony",
+      "Gearbox (Planetary)",
+      "HCR2 superbike (rudolf)",
+      "Po-Tato",
+      "Wood Box",
+      "phenom cap"
+    ],
+    "test": [
+      "AncientHammer (denisss456)",
+      "Chair",
+      "Fire Hydrant",
+      "Goldman BEAR",
+      "PC Computer - Garfield 2 Tale of Two Kitties - G",
+      "Sci-fi _ Retro Future Car",
+      "simple doll"
+    ]
+  },
+  {
+    "protocol": "all_objects",
+    "fold": 1,
+    "size": "14",
+    "repeat": 1,
+    "train": [
+      "American Bison Voxel",
+      "Cabina De Grabacion",
+      "Crate",
+      "Dice",
+      "Fridge",
+      "Military Crate",
+      "My (Hopefully) Future Fightstick",
+      "Peanut alien gun",
+      "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+      "Scarab",
+      "Sentient Sci-Fi Ninja",
+      "Sony PlayStation 5",
+      "personaje_vr",
+      "radioactive barrel"
+    ],
+    "validation": [
+      "Calimara din ceramica",
+      "Emo dream pony",
+      "Gearbox (Planetary)",
+      "HCR2 superbike (rudolf)",
+      "Po-Tato",
+      "Wood Box",
+      "phenom cap"
+    ],
+    "test": [
+      "AncientHammer (denisss456)",
+      "Chair",
+      "Fire Hydrant",
+      "Goldman BEAR",
+      "PC Computer - Garfield 2 Tale of Two Kitties - G",
+      "Sci-fi _ Retro Future Car",
+      "simple doll"
+    ]
+  },
+  {
+    "protocol": "all_objects",
+    "fold": 1,
+    "size": "4",
+    "repeat": 2,
+    "train": [
+      "Cabina De Grabacion",
+      "Crate",
+      "Dice",
+      "Sentient Sci-Fi Ninja"
+    ],
+    "validation": [
+      "Calimara din ceramica",
+      "Emo dream pony",
+      "Gearbox (Planetary)",
+      "HCR2 superbike (rudolf)",
+      "Po-Tato",
+      "Wood Box",
+      "phenom cap"
+    ],
+    "test": [
+      "AncientHammer (denisss456)",
+      "Chair",
+      "Fire Hydrant",
+      "Goldman BEAR",
+      "PC Computer - Garfield 2 Tale of Two Kitties - G",
+      "Sci-fi _ Retro Future Car",
+      "simple doll"
+    ]
+  },
+  {
+    "protocol": "all_objects",
+    "fold": 1,
+    "size": "9",
+    "repeat": 2,
+    "train": [
+      "American Bison Voxel",
+      "Cabina De Grabacion",
+      "Crate",
+      "Dice",
+      "Fridge",
+      "HW 9",
+      "My (Hopefully) Future Fightstick",
+      "Sentient Sci-Fi Ninja",
+      "Sony PlayStation 5"
+    ],
+    "validation": [
+      "Calimara din ceramica",
+      "Emo dream pony",
+      "Gearbox (Planetary)",
+      "HCR2 superbike (rudolf)",
+      "Po-Tato",
+      "Wood Box",
+      "phenom cap"
+    ],
+    "test": [
+      "AncientHammer (denisss456)",
+      "Chair",
+      "Fire Hydrant",
+      "Goldman BEAR",
+      "PC Computer - Garfield 2 Tale of Two Kitties - G",
+      "Sci-fi _ Retro Future Car",
+      "simple doll"
+    ]
+  },
+  {
+    "protocol": "all_objects",
+    "fold": 1,
+    "size": "14",
+    "repeat": 2,
+    "train": [
+      "American Bison Voxel",
+      "Cabina De Grabacion",
+      "Coke",
+      "Crate",
+      "Dice",
+      "Fridge",
+      "HW 9",
+      "My (Hopefully) Future Fightstick",
+      "Peanut alien gun",
+      "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+      "Scarab",
+      "Segozancia Sp Male Crab - RapidCompact",
+      "Sentient Sci-Fi Ninja",
+      "Sony PlayStation 5"
+    ],
+    "validation": [
+      "Calimara din ceramica",
+      "Emo dream pony",
+      "Gearbox (Planetary)",
+      "HCR2 superbike (rudolf)",
+      "Po-Tato",
+      "Wood Box",
+      "phenom cap"
+    ],
+    "test": [
+      "AncientHammer (denisss456)",
+      "Chair",
+      "Fire Hydrant",
+      "Goldman BEAR",
+      "PC Computer - Garfield 2 Tale of Two Kitties - G",
+      "Sci-fi _ Retro Future Car",
+      "simple doll"
+    ]
+  },
+  {
+    "protocol": "all_objects",
+    "fold": 1,
+    "size": "9",
+    "repeat": 3,
+    "train": [
+      "Cabina De Grabacion",
+      "Crate",
+      "Dice",
+      "Kyle Broflovski",
+      "Segozancia Sp Male Crab - RapidCompact",
+      "Sentient Sci-Fi Ninja",
+      "Sony PlayStation 5",
+      "lathe",
+      "personaje_vr"
+    ],
+    "validation": [
+      "Calimara din ceramica",
+      "Emo dream pony",
+      "Gearbox (Planetary)",
+      "HCR2 superbike (rudolf)",
+      "Po-Tato",
+      "Wood Box",
+      "phenom cap"
+    ],
+    "test": [
+      "AncientHammer (denisss456)",
+      "Chair",
+      "Fire Hydrant",
+      "Goldman BEAR",
+      "PC Computer - Garfield 2 Tale of Two Kitties - G",
+      "Sci-fi _ Retro Future Car",
+      "simple doll"
+    ]
+  },
+  {
+    "protocol": "all_objects",
+    "fold": 1,
+    "size": "9",
+    "repeat": 4,
+    "train": [
+      "Cabina De Grabacion",
+      "Dice",
+      "Kyle Broflovski",
+      "My (Hopefully) Future Fightstick",
+      "Peanut alien gun",
+      "Segozancia Sp Male Crab - RapidCompact",
+      "Sentient Sci-Fi Ninja",
+      "lathe",
+      "vespa_HP"
+    ],
+    "validation": [
+      "Calimara din ceramica",
+      "Emo dream pony",
+      "Gearbox (Planetary)",
+      "HCR2 superbike (rudolf)",
+      "Po-Tato",
+      "Wood Box",
+      "phenom cap"
+    ],
+    "test": [
+      "AncientHammer (denisss456)",
+      "Chair",
+      "Fire Hydrant",
+      "Goldman BEAR",
+      "PC Computer - Garfield 2 Tale of Two Kitties - G",
+      "Sci-fi _ Retro Future Car",
+      "simple doll"
+    ]
+  },
+  {
+    "protocol": "all_objects",
+    "fold": 1,
+    "size": "9",
+    "repeat": 5,
+    "train": [
+      "Dice",
+      "HW 9",
+      "Kyle Broflovski",
+      "Scarab",
+      "Segozancia Sp Male Crab - RapidCompact",
+      "Sentient Sci-Fi Ninja",
+      "Sony PlayStation 5",
+      "personaje_vr",
+      "vespa_HP"
+    ],
+    "validation": [
+      "Calimara din ceramica",
+      "Emo dream pony",
+      "Gearbox (Planetary)",
+      "HCR2 superbike (rudolf)",
+      "Po-Tato",
+      "Wood Box",
+      "phenom cap"
+    ],
+    "test": [
+      "AncientHammer (denisss456)",
+      "Chair",
+      "Fire Hydrant",
+      "Goldman BEAR",
+      "PC Computer - Garfield 2 Tale of Two Kitties - G",
+      "Sci-fi _ Retro Future Car",
+      "simple doll"
+    ]
+  },
+  {
+    "protocol": "all_objects",
+    "fold": 1,
+    "size": "9",
+    "repeat": 6,
+    "train": [
+      "Cabina De Grabacion",
+      "Fridge",
+      "Kyle Broflovski",
+      "Military Crate",
+      "My (Hopefully) Future Fightstick",
+      "Peanut alien gun",
+      "Segozancia Sp Male Crab - RapidCompact",
+      "personaje_vr",
+      "vespa_HP"
+    ],
+    "validation": [
+      "Calimara din ceramica",
+      "Emo dream pony",
+      "Gearbox (Planetary)",
+      "HCR2 superbike (rudolf)",
+      "Po-Tato",
+      "Wood Box",
+      "phenom cap"
+    ],
+    "test": [
+      "AncientHammer (denisss456)",
+      "Chair",
+      "Fire Hydrant",
+      "Goldman BEAR",
+      "PC Computer - Garfield 2 Tale of Two Kitties - G",
+      "Sci-fi _ Retro Future Car",
+      "simple doll"
+    ]
+  },
+  {
+    "protocol": "all_objects",
+    "fold": 1,
+    "size": "9",
+    "repeat": 7,
+    "train": [
+      "American Bison Voxel",
+      "Cabina De Grabacion",
+      "HW 9",
+      "Kyle Broflovski",
+      "Scarab",
+      "Segozancia Sp Male Crab - RapidCompact",
+      "Sony PlayStation 5",
+      "personaje_vr",
+      "radioactive barrel"
+    ],
+    "validation": [
+      "Calimara din ceramica",
+      "Emo dream pony",
+      "Gearbox (Planetary)",
+      "HCR2 superbike (rudolf)",
+      "Po-Tato",
+      "Wood Box",
+      "phenom cap"
+    ],
+    "test": [
+      "AncientHammer (denisss456)",
+      "Chair",
+      "Fire Hydrant",
+      "Goldman BEAR",
+      "PC Computer - Garfield 2 Tale of Two Kitties - G",
+      "Sci-fi _ Retro Future Car",
+      "simple doll"
+    ]
+  },
+  {
+    "protocol": "all_objects",
+    "fold": 1,
+    "size": "full",
+    "repeat": 0,
+    "train": [
+      "American Bison Voxel",
+      "Cabina De Grabacion",
+      "Coke",
+      "Crate",
+      "Dice",
+      "Fridge",
+      "HW 9",
+      "Kyle Broflovski",
+      "Military Crate",
+      "My (Hopefully) Future Fightstick",
+      "Peanut alien gun",
+      "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+      "Scarab",
+      "Segozancia Sp Male Crab - RapidCompact",
+      "Sentient Sci-Fi Ninja",
+      "Sony PlayStation 5",
+      "lathe",
+      "personaje_vr",
+      "radioactive barrel",
+      "vespa_HP"
+    ],
+    "validation": [
+      "Calimara din ceramica",
+      "Emo dream pony",
+      "Gearbox (Planetary)",
+      "HCR2 superbike (rudolf)",
+      "Po-Tato",
+      "Wood Box",
+      "phenom cap"
+    ],
+    "test": [
+      "AncientHammer (denisss456)",
+      "Chair",
+      "Fire Hydrant",
+      "Goldman BEAR",
+      "PC Computer - Garfield 2 Tale of Two Kitties - G",
+      "Sci-fi _ Retro Future Car",
+      "simple doll"
+    ]
+  },
+  {
+    "protocol": "all_objects",
+    "fold": 2,
+    "size": "4",
+    "repeat": 0,
+    "train": [
+      "AncientHammer (denisss456)",
+      "Chair",
+      "Sci-fi _ Retro Future Car",
+      "vespa_HP"
+    ],
+    "validation": [
+      "American Bison Voxel",
+      "Coke",
+      "Military Crate",
+      "Peanut alien gun",
+      "Sony PlayStation 5",
+      "lathe",
+      "radioactive barrel"
+    ],
+    "test": [
+      "Calimara din ceramica",
+      "Emo dream pony",
+      "Gearbox (Planetary)",
+      "HCR2 superbike (rudolf)",
+      "Po-Tato",
+      "Wood Box",
+      "phenom cap"
+    ]
+  },
+  {
+    "protocol": "all_objects",
+    "fold": 2,
+    "size": "9",
+    "repeat": 0,
+    "train": [
+      "AncientHammer (denisss456)",
+      "Chair",
+      "Crate",
+      "Dice",
+      "Goldman BEAR",
+      "Kyle Broflovski",
+      "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+      "Sci-fi _ Retro Future Car",
+      "vespa_HP"
+    ],
+    "validation": [
+      "American Bison Voxel",
+      "Coke",
+      "Military Crate",
+      "Peanut alien gun",
+      "Sony PlayStation 5",
+      "lathe",
+      "radioactive barrel"
+    ],
+    "test": [
+      "Calimara din ceramica",
+      "Emo dream pony",
+      "Gearbox (Planetary)",
+      "HCR2 superbike (rudolf)",
+      "Po-Tato",
+      "Wood Box",
+      "phenom cap"
+    ]
+  },
+  {
+    "protocol": "all_objects",
+    "fold": 2,
+    "size": "14",
+    "repeat": 0,
+    "train": [
+      "AncientHammer (denisss456)",
+      "Chair",
+      "Crate",
+      "Dice",
+      "Goldman BEAR",
+      "Kyle Broflovski",
+      "My (Hopefully) Future Fightstick",
+      "PC Computer - Garfield 2 Tale of Two Kitties - G",
+      "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+      "Scarab",
+      "Sci-fi _ Retro Future Car",
+      "Sentient Sci-Fi Ninja",
+      "simple doll",
+      "vespa_HP"
+    ],
+    "validation": [
+      "American Bison Voxel",
+      "Coke",
+      "Military Crate",
+      "Peanut alien gun",
+      "Sony PlayStation 5",
+      "lathe",
+      "radioactive barrel"
+    ],
+    "test": [
+      "Calimara din ceramica",
+      "Emo dream pony",
+      "Gearbox (Planetary)",
+      "HCR2 superbike (rudolf)",
+      "Po-Tato",
+      "Wood Box",
+      "phenom cap"
+    ]
+  },
+  {
+    "protocol": "all_objects",
+    "fold": 2,
+    "size": "4",
+    "repeat": 1,
+    "train": [
+      "HW 9",
+      "Kyle Broflovski",
+      "PC Computer - Garfield 2 Tale of Two Kitties - G",
+      "Sentient Sci-Fi Ninja"
+    ],
+    "validation": [
+      "American Bison Voxel",
+      "Coke",
+      "Military Crate",
+      "Peanut alien gun",
+      "Sony PlayStation 5",
+      "lathe",
+      "radioactive barrel"
+    ],
+    "test": [
+      "Calimara din ceramica",
+      "Emo dream pony",
+      "Gearbox (Planetary)",
+      "HCR2 superbike (rudolf)",
+      "Po-Tato",
+      "Wood Box",
+      "phenom cap"
+    ]
+  },
+  {
+    "protocol": "all_objects",
+    "fold": 2,
+    "size": "9",
+    "repeat": 1,
+    "train": [
+      "Dice",
+      "Fire Hydrant",
+      "Goldman BEAR",
+      "HW 9",
+      "Kyle Broflovski",
+      "PC Computer - Garfield 2 Tale of Two Kitties - G",
+      "Scarab",
+      "Segozancia Sp Male Crab - RapidCompact",
+      "Sentient Sci-Fi Ninja"
+    ],
+    "validation": [
+      "American Bison Voxel",
+      "Coke",
+      "Military Crate",
+      "Peanut alien gun",
+      "Sony PlayStation 5",
+      "lathe",
+      "radioactive barrel"
+    ],
+    "test": [
+      "Calimara din ceramica",
+      "Emo dream pony",
+      "Gearbox (Planetary)",
+      "HCR2 superbike (rudolf)",
+      "Po-Tato",
+      "Wood Box",
+      "phenom cap"
+    ]
+  },
+  {
+    "protocol": "all_objects",
+    "fold": 2,
+    "size": "14",
+    "repeat": 1,
+    "train": [
+      "Cabina De Grabacion",
+      "Chair",
+      "Dice",
+      "Fire Hydrant",
+      "Goldman BEAR",
+      "HW 9",
+      "Kyle Broflovski",
+      "My (Hopefully) Future Fightstick",
+      "PC Computer - Garfield 2 Tale of Two Kitties - G",
+      "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+      "Scarab",
+      "Segozancia Sp Male Crab - RapidCompact",
+      "Sentient Sci-Fi Ninja",
+      "vespa_HP"
+    ],
+    "validation": [
+      "American Bison Voxel",
+      "Coke",
+      "Military Crate",
+      "Peanut alien gun",
+      "Sony PlayStation 5",
+      "lathe",
+      "radioactive barrel"
+    ],
+    "test": [
+      "Calimara din ceramica",
+      "Emo dream pony",
+      "Gearbox (Planetary)",
+      "HCR2 superbike (rudolf)",
+      "Po-Tato",
+      "Wood Box",
+      "phenom cap"
+    ]
+  },
+  {
+    "protocol": "all_objects",
+    "fold": 2,
+    "size": "4",
+    "repeat": 2,
+    "train": [
+      "My (Hopefully) Future Fightstick",
+      "Sci-fi _ Retro Future Car",
+      "personaje_vr",
+      "vespa_HP"
+    ],
+    "validation": [
+      "American Bison Voxel",
+      "Coke",
+      "Military Crate",
+      "Peanut alien gun",
+      "Sony PlayStation 5",
+      "lathe",
+      "radioactive barrel"
+    ],
+    "test": [
+      "Calimara din ceramica",
+      "Emo dream pony",
+      "Gearbox (Planetary)",
+      "HCR2 superbike (rudolf)",
+      "Po-Tato",
+      "Wood Box",
+      "phenom cap"
+    ]
+  },
+  {
+    "protocol": "all_objects",
+    "fold": 2,
+    "size": "9",
+    "repeat": 2,
+    "train": [
+      "Dice",
+      "Fire Hydrant",
+      "My (Hopefully) Future Fightstick",
+      "Scarab",
+      "Sci-fi _ Retro Future Car",
+      "Sentient Sci-Fi Ninja",
+      "personaje_vr",
+      "simple doll",
+      "vespa_HP"
+    ],
+    "validation": [
+      "American Bison Voxel",
+      "Coke",
+      "Military Crate",
+      "Peanut alien gun",
+      "Sony PlayStation 5",
+      "lathe",
+      "radioactive barrel"
+    ],
+    "test": [
+      "Calimara din ceramica",
+      "Emo dream pony",
+      "Gearbox (Planetary)",
+      "HCR2 superbike (rudolf)",
+      "Po-Tato",
+      "Wood Box",
+      "phenom cap"
+    ]
+  },
+  {
+    "protocol": "all_objects",
+    "fold": 2,
+    "size": "14",
+    "repeat": 2,
+    "train": [
+      "AncientHammer (denisss456)",
+      "Cabina De Grabacion",
+      "Chair",
+      "Dice",
+      "Fire Hydrant",
+      "Fridge",
+      "Kyle Broflovski",
+      "My (Hopefully) Future Fightstick",
+      "Scarab",
+      "Sci-fi _ Retro Future Car",
+      "Sentient Sci-Fi Ninja",
+      "personaje_vr",
+      "simple doll",
+      "vespa_HP"
+    ],
+    "validation": [
+      "American Bison Voxel",
+      "Coke",
+      "Military Crate",
+      "Peanut alien gun",
+      "Sony PlayStation 5",
+      "lathe",
+      "radioactive barrel"
+    ],
+    "test": [
+      "Calimara din ceramica",
+      "Emo dream pony",
+      "Gearbox (Planetary)",
+      "HCR2 superbike (rudolf)",
+      "Po-Tato",
+      "Wood Box",
+      "phenom cap"
+    ]
+  },
+  {
+    "protocol": "all_objects",
+    "fold": 2,
+    "size": "9",
+    "repeat": 3,
+    "train": [
+      "Cabina De Grabacion",
+      "Chair",
+      "Crate",
+      "My (Hopefully) Future Fightstick",
+      "PC Computer - Garfield 2 Tale of Two Kitties - G",
+      "Sentient Sci-Fi Ninja",
+      "personaje_vr",
+      "simple doll",
+      "vespa_HP"
+    ],
+    "validation": [
+      "American Bison Voxel",
+      "Coke",
+      "Military Crate",
+      "Peanut alien gun",
+      "Sony PlayStation 5",
+      "lathe",
+      "radioactive barrel"
+    ],
+    "test": [
+      "Calimara din ceramica",
+      "Emo dream pony",
+      "Gearbox (Planetary)",
+      "HCR2 superbike (rudolf)",
+      "Po-Tato",
+      "Wood Box",
+      "phenom cap"
+    ]
+  },
+  {
+    "protocol": "all_objects",
+    "fold": 2,
+    "size": "9",
+    "repeat": 4,
+    "train": [
+      "Cabina De Grabacion",
+      "Crate",
+      "Dice",
+      "Fire Hydrant",
+      "Fridge",
+      "Kyle Broflovski",
+      "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+      "Scarab",
+      "Sci-fi _ Retro Future Car"
+    ],
+    "validation": [
+      "American Bison Voxel",
+      "Coke",
+      "Military Crate",
+      "Peanut alien gun",
+      "Sony PlayStation 5",
+      "lathe",
+      "radioactive barrel"
+    ],
+    "test": [
+      "Calimara din ceramica",
+      "Emo dream pony",
+      "Gearbox (Planetary)",
+      "HCR2 superbike (rudolf)",
+      "Po-Tato",
+      "Wood Box",
+      "phenom cap"
+    ]
+  },
+  {
+    "protocol": "all_objects",
+    "fold": 2,
+    "size": "9",
+    "repeat": 5,
+    "train": [
+      "Cabina De Grabacion",
+      "Chair",
+      "Fire Hydrant",
+      "Goldman BEAR",
+      "HW 9",
+      "Kyle Broflovski",
+      "PC Computer - Garfield 2 Tale of Two Kitties - G",
+      "Scarab",
+      "Segozancia Sp Male Crab - RapidCompact"
+    ],
+    "validation": [
+      "American Bison Voxel",
+      "Coke",
+      "Military Crate",
+      "Peanut alien gun",
+      "Sony PlayStation 5",
+      "lathe",
+      "radioactive barrel"
+    ],
+    "test": [
+      "Calimara din ceramica",
+      "Emo dream pony",
+      "Gearbox (Planetary)",
+      "HCR2 superbike (rudolf)",
+      "Po-Tato",
+      "Wood Box",
+      "phenom cap"
+    ]
+  },
+  {
+    "protocol": "all_objects",
+    "fold": 2,
+    "size": "9",
+    "repeat": 6,
+    "train": [
+      "Cabina De Grabacion",
+      "Chair",
+      "Dice",
+      "Fridge",
+      "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+      "Scarab",
+      "Sentient Sci-Fi Ninja",
+      "personaje_vr",
+      "vespa_HP"
+    ],
+    "validation": [
+      "American Bison Voxel",
+      "Coke",
+      "Military Crate",
+      "Peanut alien gun",
+      "Sony PlayStation 5",
+      "lathe",
+      "radioactive barrel"
+    ],
+    "test": [
+      "Calimara din ceramica",
+      "Emo dream pony",
+      "Gearbox (Planetary)",
+      "HCR2 superbike (rudolf)",
+      "Po-Tato",
+      "Wood Box",
+      "phenom cap"
+    ]
+  },
+  {
+    "protocol": "all_objects",
+    "fold": 2,
+    "size": "9",
+    "repeat": 7,
+    "train": [
+      "Cabina De Grabacion",
+      "Crate",
+      "Fridge",
+      "Kyle Broflovski",
+      "My (Hopefully) Future Fightstick",
+      "Scarab",
+      "Segozancia Sp Male Crab - RapidCompact",
+      "personaje_vr",
+      "vespa_HP"
+    ],
+    "validation": [
+      "American Bison Voxel",
+      "Coke",
+      "Military Crate",
+      "Peanut alien gun",
+      "Sony PlayStation 5",
+      "lathe",
+      "radioactive barrel"
+    ],
+    "test": [
+      "Calimara din ceramica",
+      "Emo dream pony",
+      "Gearbox (Planetary)",
+      "HCR2 superbike (rudolf)",
+      "Po-Tato",
+      "Wood Box",
+      "phenom cap"
+    ]
+  },
+  {
+    "protocol": "all_objects",
+    "fold": 2,
+    "size": "full",
+    "repeat": 0,
+    "train": [
+      "AncientHammer (denisss456)",
+      "Cabina De Grabacion",
+      "Chair",
+      "Crate",
+      "Dice",
+      "Fire Hydrant",
+      "Fridge",
+      "Goldman BEAR",
+      "HW 9",
+      "Kyle Broflovski",
+      "My (Hopefully) Future Fightstick",
+      "PC Computer - Garfield 2 Tale of Two Kitties - G",
+      "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+      "Scarab",
+      "Sci-fi _ Retro Future Car",
+      "Segozancia Sp Male Crab - RapidCompact",
+      "Sentient Sci-Fi Ninja",
+      "personaje_vr",
+      "simple doll",
+      "vespa_HP"
+    ],
+    "validation": [
+      "American Bison Voxel",
+      "Coke",
+      "Military Crate",
+      "Peanut alien gun",
+      "Sony PlayStation 5",
+      "lathe",
+      "radioactive barrel"
+    ],
+    "test": [
+      "Calimara din ceramica",
+      "Emo dream pony",
+      "Gearbox (Planetary)",
+      "HCR2 superbike (rudolf)",
+      "Po-Tato",
+      "Wood Box",
+      "phenom cap"
+    ]
+  },
+  {
+    "protocol": "all_objects",
+    "fold": 3,
+    "size": "4",
+    "repeat": 0,
+    "train": [
+      "AncientHammer (denisss456)",
+      "Gearbox (Planetary)",
+      "Scarab",
+      "personaje_vr"
+    ],
+    "validation": [
+      "Cabina De Grabacion",
+      "Crate",
+      "HW 9",
+      "My (Hopefully) Future Fightstick",
+      "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+      "vespa_HP"
+    ],
+    "test": [
+      "American Bison Voxel",
+      "Coke",
+      "Military Crate",
+      "Peanut alien gun",
+      "Sony PlayStation 5",
+      "lathe",
+      "radioactive barrel"
+    ]
+  },
+  {
+    "protocol": "all_objects",
+    "fold": 3,
+    "size": "9",
+    "repeat": 0,
+    "train": [
+      "AncientHammer (denisss456)",
+      "Calimara din ceramica",
+      "Chair",
+      "Fire Hydrant",
+      "Fridge",
+      "Gearbox (Planetary)",
+      "Scarab",
+      "Sentient Sci-Fi Ninja",
+      "personaje_vr"
+    ],
+    "validation": [
+      "Cabina De Grabacion",
+      "Crate",
+      "HW 9",
+      "My (Hopefully) Future Fightstick",
+      "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+      "vespa_HP"
+    ],
+    "test": [
+      "American Bison Voxel",
+      "Coke",
+      "Military Crate",
+      "Peanut alien gun",
+      "Sony PlayStation 5",
+      "lathe",
+      "radioactive barrel"
+    ]
+  },
+  {
+    "protocol": "all_objects",
+    "fold": 3,
+    "size": "14",
+    "repeat": 0,
+    "train": [
+      "AncientHammer (denisss456)",
+      "Calimara din ceramica",
+      "Chair",
+      "Emo dream pony",
+      "Fire Hydrant",
+      "Fridge",
+      "Gearbox (Planetary)",
+      "Goldman BEAR",
+      "Kyle Broflovski",
+      "Scarab",
+      "Sentient Sci-Fi Ninja",
+      "Wood Box",
+      "personaje_vr",
+      "phenom cap"
+    ],
+    "validation": [
+      "Cabina De Grabacion",
+      "Crate",
+      "HW 9",
+      "My (Hopefully) Future Fightstick",
+      "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+      "vespa_HP"
+    ],
+    "test": [
+      "American Bison Voxel",
+      "Coke",
+      "Military Crate",
+      "Peanut alien gun",
+      "Sony PlayStation 5",
+      "lathe",
+      "radioactive barrel"
+    ]
+  },
+  {
+    "protocol": "all_objects",
+    "fold": 3,
+    "size": "4",
+    "repeat": 1,
+    "train": [
+      "Dice",
+      "HCR2 superbike (rudolf)",
+      "Segozancia Sp Male Crab - RapidCompact",
+      "personaje_vr"
+    ],
+    "validation": [
+      "Cabina De Grabacion",
+      "Crate",
+      "HW 9",
+      "My (Hopefully) Future Fightstick",
+      "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+      "vespa_HP"
+    ],
+    "test": [
+      "American Bison Voxel",
+      "Coke",
+      "Military Crate",
+      "Peanut alien gun",
+      "Sony PlayStation 5",
+      "lathe",
+      "radioactive barrel"
+    ]
+  },
+  {
+    "protocol": "all_objects",
+    "fold": 3,
+    "size": "9",
+    "repeat": 1,
+    "train": [
+      "Dice",
+      "Fridge",
+      "Gearbox (Planetary)",
+      "Goldman BEAR",
+      "HCR2 superbike (rudolf)",
+      "Kyle Broflovski",
+      "Segozancia Sp Male Crab - RapidCompact",
+      "Sentient Sci-Fi Ninja",
+      "personaje_vr"
+    ],
+    "validation": [
+      "Cabina De Grabacion",
+      "Crate",
+      "HW 9",
+      "My (Hopefully) Future Fightstick",
+      "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+      "vespa_HP"
+    ],
+    "test": [
+      "American Bison Voxel",
+      "Coke",
+      "Military Crate",
+      "Peanut alien gun",
+      "Sony PlayStation 5",
+      "lathe",
+      "radioactive barrel"
+    ]
+  },
+  {
+    "protocol": "all_objects",
+    "fold": 3,
+    "size": "14",
+    "repeat": 1,
+    "train": [
+      "AncientHammer (denisss456)",
+      "Dice",
+      "Fridge",
+      "Gearbox (Planetary)",
+      "Goldman BEAR",
+      "HCR2 superbike (rudolf)",
+      "Kyle Broflovski",
+      "Scarab",
+      "Sci-fi _ Retro Future Car",
+      "Segozancia Sp Male Crab - RapidCompact",
+      "Sentient Sci-Fi Ninja",
+      "personaje_vr",
+      "phenom cap",
+      "simple doll"
+    ],
+    "validation": [
+      "Cabina De Grabacion",
+      "Crate",
+      "HW 9",
+      "My (Hopefully) Future Fightstick",
+      "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+      "vespa_HP"
+    ],
+    "test": [
+      "American Bison Voxel",
+      "Coke",
+      "Military Crate",
+      "Peanut alien gun",
+      "Sony PlayStation 5",
+      "lathe",
+      "radioactive barrel"
+    ]
+  },
+  {
+    "protocol": "all_objects",
+    "fold": 3,
+    "size": "4",
+    "repeat": 2,
+    "train": [
+      "Emo dream pony",
+      "Fire Hydrant",
+      "Scarab",
+      "Sci-fi _ Retro Future Car"
+    ],
+    "validation": [
+      "Cabina De Grabacion",
+      "Crate",
+      "HW 9",
+      "My (Hopefully) Future Fightstick",
+      "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+      "vespa_HP"
+    ],
+    "test": [
+      "American Bison Voxel",
+      "Coke",
+      "Military Crate",
+      "Peanut alien gun",
+      "Sony PlayStation 5",
+      "lathe",
+      "radioactive barrel"
+    ]
+  },
+  {
+    "protocol": "all_objects",
+    "fold": 3,
+    "size": "9",
+    "repeat": 2,
+    "train": [
+      "Chair",
+      "Emo dream pony",
+      "Fire Hydrant",
+      "Kyle Broflovski",
+      "Scarab",
+      "Sci-fi _ Retro Future Car",
+      "Segozancia Sp Male Crab - RapidCompact",
+      "Wood Box",
+      "simple doll"
+    ],
+    "validation": [
+      "Cabina De Grabacion",
+      "Crate",
+      "HW 9",
+      "My (Hopefully) Future Fightstick",
+      "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+      "vespa_HP"
+    ],
+    "test": [
+      "American Bison Voxel",
+      "Coke",
+      "Military Crate",
+      "Peanut alien gun",
+      "Sony PlayStation 5",
+      "lathe",
+      "radioactive barrel"
+    ]
+  },
+  {
+    "protocol": "all_objects",
+    "fold": 3,
+    "size": "14",
+    "repeat": 2,
+    "train": [
+      "Chair",
+      "Emo dream pony",
+      "Fire Hydrant",
+      "Fridge",
+      "Gearbox (Planetary)",
+      "HCR2 superbike (rudolf)",
+      "Kyle Broflovski",
+      "Scarab",
+      "Sci-fi _ Retro Future Car",
+      "Segozancia Sp Male Crab - RapidCompact",
+      "Sentient Sci-Fi Ninja",
+      "Wood Box",
+      "phenom cap",
+      "simple doll"
+    ],
+    "validation": [
+      "Cabina De Grabacion",
+      "Crate",
+      "HW 9",
+      "My (Hopefully) Future Fightstick",
+      "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+      "vespa_HP"
+    ],
+    "test": [
+      "American Bison Voxel",
+      "Coke",
+      "Military Crate",
+      "Peanut alien gun",
+      "Sony PlayStation 5",
+      "lathe",
+      "radioactive barrel"
+    ]
+  },
+  {
+    "protocol": "all_objects",
+    "fold": 3,
+    "size": "9",
+    "repeat": 3,
+    "train": [
+      "AncientHammer (denisss456)",
+      "Calimara din ceramica",
+      "Chair",
+      "Fire Hydrant",
+      "Gearbox (Planetary)",
+      "Kyle Broflovski",
+      "Segozancia Sp Male Crab - RapidCompact",
+      "Sentient Sci-Fi Ninja",
+      "simple doll"
+    ],
+    "validation": [
+      "Cabina De Grabacion",
+      "Crate",
+      "HW 9",
+      "My (Hopefully) Future Fightstick",
+      "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+      "vespa_HP"
+    ],
+    "test": [
+      "American Bison Voxel",
+      "Coke",
+      "Military Crate",
+      "Peanut alien gun",
+      "Sony PlayStation 5",
+      "lathe",
+      "radioactive barrel"
+    ]
+  },
+  {
+    "protocol": "all_objects",
+    "fold": 3,
+    "size": "9",
+    "repeat": 4,
+    "train": [
+      "Emo dream pony",
+      "Fire Hydrant",
+      "Fridge",
+      "HCR2 superbike (rudolf)",
+      "Kyle Broflovski",
+      "PC Computer - Garfield 2 Tale of Two Kitties - G",
+      "personaje_vr",
+      "phenom cap",
+      "simple doll"
+    ],
+    "validation": [
+      "Cabina De Grabacion",
+      "Crate",
+      "HW 9",
+      "My (Hopefully) Future Fightstick",
+      "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+      "vespa_HP"
+    ],
+    "test": [
+      "American Bison Voxel",
+      "Coke",
+      "Military Crate",
+      "Peanut alien gun",
+      "Sony PlayStation 5",
+      "lathe",
+      "radioactive barrel"
+    ]
+  },
+  {
+    "protocol": "all_objects",
+    "fold": 3,
+    "size": "9",
+    "repeat": 5,
+    "train": [
+      "AncientHammer (denisss456)",
+      "Calimara din ceramica",
+      "Dice",
+      "Fire Hydrant",
+      "Gearbox (Planetary)",
+      "Goldman BEAR",
+      "HCR2 superbike (rudolf)",
+      "Sentient Sci-Fi Ninja",
+      "simple doll"
+    ],
+    "validation": [
+      "Cabina De Grabacion",
+      "Crate",
+      "HW 9",
+      "My (Hopefully) Future Fightstick",
+      "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+      "vespa_HP"
+    ],
+    "test": [
+      "American Bison Voxel",
+      "Coke",
+      "Military Crate",
+      "Peanut alien gun",
+      "Sony PlayStation 5",
+      "lathe",
+      "radioactive barrel"
+    ]
+  },
+  {
+    "protocol": "all_objects",
+    "fold": 3,
+    "size": "9",
+    "repeat": 6,
+    "train": [
+      "Chair",
+      "Fire Hydrant",
+      "Fridge",
+      "HCR2 superbike (rudolf)",
+      "Sci-fi _ Retro Future Car",
+      "Segozancia Sp Male Crab - RapidCompact",
+      "Sentient Sci-Fi Ninja",
+      "personaje_vr",
+      "phenom cap"
+    ],
+    "validation": [
+      "Cabina De Grabacion",
+      "Crate",
+      "HW 9",
+      "My (Hopefully) Future Fightstick",
+      "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+      "vespa_HP"
+    ],
+    "test": [
+      "American Bison Voxel",
+      "Coke",
+      "Military Crate",
+      "Peanut alien gun",
+      "Sony PlayStation 5",
+      "lathe",
+      "radioactive barrel"
+    ]
+  },
+  {
+    "protocol": "all_objects",
+    "fold": 3,
+    "size": "9",
+    "repeat": 7,
+    "train": [
+      "Calimara din ceramica",
+      "Dice",
+      "Gearbox (Planetary)",
+      "HCR2 superbike (rudolf)",
+      "Kyle Broflovski",
+      "Po-Tato",
+      "Sci-fi _ Retro Future Car",
+      "Segozancia Sp Male Crab - RapidCompact",
+      "personaje_vr"
+    ],
+    "validation": [
+      "Cabina De Grabacion",
+      "Crate",
+      "HW 9",
+      "My (Hopefully) Future Fightstick",
+      "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+      "vespa_HP"
+    ],
+    "test": [
+      "American Bison Voxel",
+      "Coke",
+      "Military Crate",
+      "Peanut alien gun",
+      "Sony PlayStation 5",
+      "lathe",
+      "radioactive barrel"
+    ]
+  },
+  {
+    "protocol": "all_objects",
+    "fold": 3,
+    "size": "full",
+    "repeat": 0,
+    "train": [
+      "AncientHammer (denisss456)",
+      "Calimara din ceramica",
+      "Chair",
+      "Dice",
+      "Emo dream pony",
+      "Fire Hydrant",
+      "Fridge",
+      "Gearbox (Planetary)",
+      "Goldman BEAR",
+      "HCR2 superbike (rudolf)",
+      "Kyle Broflovski",
+      "PC Computer - Garfield 2 Tale of Two Kitties - G",
+      "Po-Tato",
+      "Scarab",
+      "Sci-fi _ Retro Future Car",
+      "Segozancia Sp Male Crab - RapidCompact",
+      "Sentient Sci-Fi Ninja",
+      "Wood Box",
+      "personaje_vr",
+      "phenom cap",
+      "simple doll"
+    ],
+    "validation": [
+      "Cabina De Grabacion",
+      "Crate",
+      "HW 9",
+      "My (Hopefully) Future Fightstick",
+      "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+      "vespa_HP"
+    ],
+    "test": [
+      "American Bison Voxel",
+      "Coke",
+      "Military Crate",
+      "Peanut alien gun",
+      "Sony PlayStation 5",
+      "lathe",
+      "radioactive barrel"
+    ]
+  },
+  {
+    "protocol": "all_objects",
+    "fold": 4,
+    "size": "4",
+    "repeat": 0,
+    "train": [
+      "American Bison Voxel",
+      "Sci-fi _ Retro Future Car",
+      "Sony PlayStation 5",
+      "lathe"
+    ],
+    "validation": [
+      "Dice",
+      "Fridge",
+      "Kyle Broflovski",
+      "Scarab",
+      "Segozancia Sp Male Crab - RapidCompact",
+      "Sentient Sci-Fi Ninja",
+      "personaje_vr"
+    ],
+    "test": [
+      "Cabina De Grabacion",
+      "Crate",
+      "HW 9",
+      "My (Hopefully) Future Fightstick",
+      "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+      "vespa_HP"
+    ]
+  },
+  {
+    "protocol": "all_objects",
+    "fold": 4,
+    "size": "9",
+    "repeat": 0,
+    "train": [
+      "American Bison Voxel",
+      "Calimara din ceramica",
+      "Gearbox (Planetary)",
+      "Goldman BEAR",
+      "Military Crate",
+      "Sci-fi _ Retro Future Car",
+      "Sony PlayStation 5",
+      "lathe",
+      "simple doll"
+    ],
+    "validation": [
+      "Dice",
+      "Fridge",
+      "Kyle Broflovski",
+      "Scarab",
+      "Segozancia Sp Male Crab - RapidCompact",
+      "Sentient Sci-Fi Ninja",
+      "personaje_vr"
+    ],
+    "test": [
+      "Cabina De Grabacion",
+      "Crate",
+      "HW 9",
+      "My (Hopefully) Future Fightstick",
+      "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+      "vespa_HP"
+    ]
+  },
+  {
+    "protocol": "all_objects",
+    "fold": 4,
+    "size": "14",
+    "repeat": 0,
+    "train": [
+      "American Bison Voxel",
+      "Calimara din ceramica",
+      "Chair",
+      "Emo dream pony",
+      "Fire Hydrant",
+      "Gearbox (Planetary)",
+      "Goldman BEAR",
+      "Military Crate",
+      "Po-Tato",
+      "Sci-fi _ Retro Future Car",
+      "Sony PlayStation 5",
+      "Wood Box",
+      "lathe",
+      "simple doll"
+    ],
+    "validation": [
+      "Dice",
+      "Fridge",
+      "Kyle Broflovski",
+      "Scarab",
+      "Segozancia Sp Male Crab - RapidCompact",
+      "Sentient Sci-Fi Ninja",
+      "personaje_vr"
+    ],
+    "test": [
+      "Cabina De Grabacion",
+      "Crate",
+      "HW 9",
+      "My (Hopefully) Future Fightstick",
+      "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+      "vespa_HP"
+    ]
+  },
+  {
+    "protocol": "all_objects",
+    "fold": 4,
+    "size": "4",
+    "repeat": 1,
+    "train": [
+      "AncientHammer (denisss456)",
+      "Emo dream pony",
+      "Gearbox (Planetary)",
+      "Po-Tato"
+    ],
+    "validation": [
+      "Dice",
+      "Fridge",
+      "Kyle Broflovski",
+      "Scarab",
+      "Segozancia Sp Male Crab - RapidCompact",
+      "Sentient Sci-Fi Ninja",
+      "personaje_vr"
+    ],
+    "test": [
+      "Cabina De Grabacion",
+      "Crate",
+      "HW 9",
+      "My (Hopefully) Future Fightstick",
+      "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+      "vespa_HP"
+    ]
+  },
+  {
+    "protocol": "all_objects",
+    "fold": 4,
+    "size": "9",
+    "repeat": 1,
+    "train": [
+      "AncientHammer (denisss456)",
+      "Calimara din ceramica",
+      "Emo dream pony",
+      "Gearbox (Planetary)",
+      "HCR2 superbike (rudolf)",
+      "Po-Tato",
+      "Sony PlayStation 5",
+      "lathe",
+      "phenom cap"
+    ],
+    "validation": [
+      "Dice",
+      "Fridge",
+      "Kyle Broflovski",
+      "Scarab",
+      "Segozancia Sp Male Crab - RapidCompact",
+      "Sentient Sci-Fi Ninja",
+      "personaje_vr"
+    ],
+    "test": [
+      "Cabina De Grabacion",
+      "Crate",
+      "HW 9",
+      "My (Hopefully) Future Fightstick",
+      "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+      "vespa_HP"
+    ]
+  },
+  {
+    "protocol": "all_objects",
+    "fold": 4,
+    "size": "14",
+    "repeat": 1,
+    "train": [
+      "American Bison Voxel",
+      "AncientHammer (denisss456)",
+      "Calimara din ceramica",
+      "Emo dream pony",
+      "Gearbox (Planetary)",
+      "HCR2 superbike (rudolf)",
+      "Military Crate",
+      "Po-Tato",
+      "Sci-fi _ Retro Future Car",
+      "Sony PlayStation 5",
+      "Wood Box",
+      "lathe",
+      "phenom cap",
+      "simple doll"
+    ],
+    "validation": [
+      "Dice",
+      "Fridge",
+      "Kyle Broflovski",
+      "Scarab",
+      "Segozancia Sp Male Crab - RapidCompact",
+      "Sentient Sci-Fi Ninja",
+      "personaje_vr"
+    ],
+    "test": [
+      "Cabina De Grabacion",
+      "Crate",
+      "HW 9",
+      "My (Hopefully) Future Fightstick",
+      "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+      "vespa_HP"
+    ]
+  },
+  {
+    "protocol": "all_objects",
+    "fold": 4,
+    "size": "4",
+    "repeat": 2,
+    "train": [
+      "AncientHammer (denisss456)",
+      "HCR2 superbike (rudolf)",
+      "Military Crate",
+      "phenom cap"
+    ],
+    "validation": [
+      "Dice",
+      "Fridge",
+      "Kyle Broflovski",
+      "Scarab",
+      "Segozancia Sp Male Crab - RapidCompact",
+      "Sentient Sci-Fi Ninja",
+      "personaje_vr"
+    ],
+    "test": [
+      "Cabina De Grabacion",
+      "Crate",
+      "HW 9",
+      "My (Hopefully) Future Fightstick",
+      "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+      "vespa_HP"
+    ]
+  },
+  {
+    "protocol": "all_objects",
+    "fold": 4,
+    "size": "9",
+    "repeat": 2,
+    "train": [
+      "AncientHammer (denisss456)",
+      "Calimara din ceramica",
+      "Gearbox (Planetary)",
+      "Goldman BEAR",
+      "HCR2 superbike (rudolf)",
+      "Military Crate",
+      "PC Computer - Garfield 2 Tale of Two Kitties - G",
+      "Sci-fi _ Retro Future Car",
+      "phenom cap"
+    ],
+    "validation": [
+      "Dice",
+      "Fridge",
+      "Kyle Broflovski",
+      "Scarab",
+      "Segozancia Sp Male Crab - RapidCompact",
+      "Sentient Sci-Fi Ninja",
+      "personaje_vr"
+    ],
+    "test": [
+      "Cabina De Grabacion",
+      "Crate",
+      "HW 9",
+      "My (Hopefully) Future Fightstick",
+      "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+      "vespa_HP"
+    ]
+  },
+  {
+    "protocol": "all_objects",
+    "fold": 4,
+    "size": "14",
+    "repeat": 2,
+    "train": [
+      "AncientHammer (denisss456)",
+      "Calimara din ceramica",
+      "Coke",
+      "Fire Hydrant",
+      "Gearbox (Planetary)",
+      "Goldman BEAR",
+      "HCR2 superbike (rudolf)",
+      "Military Crate",
+      "PC Computer - Garfield 2 Tale of Two Kitties - G",
+      "Sci-fi _ Retro Future Car",
+      "Sony PlayStation 5",
+      "Wood Box",
+      "phenom cap",
+      "radioactive barrel"
+    ],
+    "validation": [
+      "Dice",
+      "Fridge",
+      "Kyle Broflovski",
+      "Scarab",
+      "Segozancia Sp Male Crab - RapidCompact",
+      "Sentient Sci-Fi Ninja",
+      "personaje_vr"
+    ],
+    "test": [
+      "Cabina De Grabacion",
+      "Crate",
+      "HW 9",
+      "My (Hopefully) Future Fightstick",
+      "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+      "vespa_HP"
+    ]
+  },
+  {
+    "protocol": "all_objects",
+    "fold": 4,
+    "size": "9",
+    "repeat": 3,
+    "train": [
+      "American Bison Voxel",
+      "Emo dream pony",
+      "Fire Hydrant",
+      "HCR2 superbike (rudolf)",
+      "Military Crate",
+      "Peanut alien gun",
+      "Wood Box",
+      "phenom cap",
+      "simple doll"
+    ],
+    "validation": [
+      "Dice",
+      "Fridge",
+      "Kyle Broflovski",
+      "Scarab",
+      "Segozancia Sp Male Crab - RapidCompact",
+      "Sentient Sci-Fi Ninja",
+      "personaje_vr"
+    ],
+    "test": [
+      "Cabina De Grabacion",
+      "Crate",
+      "HW 9",
+      "My (Hopefully) Future Fightstick",
+      "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+      "vespa_HP"
+    ]
+  },
+  {
+    "protocol": "all_objects",
+    "fold": 4,
+    "size": "9",
+    "repeat": 4,
+    "train": [
+      "American Bison Voxel",
+      "AncientHammer (denisss456)",
+      "Calimara din ceramica",
+      "Coke",
+      "HCR2 superbike (rudolf)",
+      "Sony PlayStation 5",
+      "lathe",
+      "phenom cap",
+      "radioactive barrel"
+    ],
+    "validation": [
+      "Dice",
+      "Fridge",
+      "Kyle Broflovski",
+      "Scarab",
+      "Segozancia Sp Male Crab - RapidCompact",
+      "Sentient Sci-Fi Ninja",
+      "personaje_vr"
+    ],
+    "test": [
+      "Cabina De Grabacion",
+      "Crate",
+      "HW 9",
+      "My (Hopefully) Future Fightstick",
+      "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+      "vespa_HP"
+    ]
+  },
+  {
+    "protocol": "all_objects",
+    "fold": 4,
+    "size": "9",
+    "repeat": 5,
+    "train": [
+      "American Bison Voxel",
+      "Calimara din ceramica",
+      "Chair",
+      "Fire Hydrant",
+      "PC Computer - Garfield 2 Tale of Two Kitties - G",
+      "Peanut alien gun",
+      "Po-Tato",
+      "lathe",
+      "simple doll"
+    ],
+    "validation": [
+      "Dice",
+      "Fridge",
+      "Kyle Broflovski",
+      "Scarab",
+      "Segozancia Sp Male Crab - RapidCompact",
+      "Sentient Sci-Fi Ninja",
+      "personaje_vr"
+    ],
+    "test": [
+      "Cabina De Grabacion",
+      "Crate",
+      "HW 9",
+      "My (Hopefully) Future Fightstick",
+      "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+      "vespa_HP"
+    ]
+  },
+  {
+    "protocol": "all_objects",
+    "fold": 4,
+    "size": "9",
+    "repeat": 6,
+    "train": [
+      "American Bison Voxel",
+      "AncientHammer (denisss456)",
+      "Emo dream pony",
+      "Fire Hydrant",
+      "Military Crate",
+      "Peanut alien gun",
+      "Sony PlayStation 5",
+      "lathe",
+      "simple doll"
+    ],
+    "validation": [
+      "Dice",
+      "Fridge",
+      "Kyle Broflovski",
+      "Scarab",
+      "Segozancia Sp Male Crab - RapidCompact",
+      "Sentient Sci-Fi Ninja",
+      "personaje_vr"
+    ],
+    "test": [
+      "Cabina De Grabacion",
+      "Crate",
+      "HW 9",
+      "My (Hopefully) Future Fightstick",
+      "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+      "vespa_HP"
+    ]
+  },
+  {
+    "protocol": "all_objects",
+    "fold": 4,
+    "size": "9",
+    "repeat": 7,
+    "train": [
+      "Chair",
+      "Fire Hydrant",
+      "Goldman BEAR",
+      "HCR2 superbike (rudolf)",
+      "Military Crate",
+      "Sci-fi _ Retro Future Car",
+      "Sony PlayStation 5",
+      "Wood Box",
+      "radioactive barrel"
+    ],
+    "validation": [
+      "Dice",
+      "Fridge",
+      "Kyle Broflovski",
+      "Scarab",
+      "Segozancia Sp Male Crab - RapidCompact",
+      "Sentient Sci-Fi Ninja",
+      "personaje_vr"
+    ],
+    "test": [
+      "Cabina De Grabacion",
+      "Crate",
+      "HW 9",
+      "My (Hopefully) Future Fightstick",
+      "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+      "vespa_HP"
+    ]
+  },
+  {
+    "protocol": "all_objects",
+    "fold": 4,
+    "size": "full",
+    "repeat": 0,
+    "train": [
+      "American Bison Voxel",
+      "AncientHammer (denisss456)",
+      "Calimara din ceramica",
+      "Chair",
+      "Coke",
+      "Emo dream pony",
+      "Fire Hydrant",
+      "Gearbox (Planetary)",
+      "Goldman BEAR",
+      "HCR2 superbike (rudolf)",
+      "Military Crate",
+      "PC Computer - Garfield 2 Tale of Two Kitties - G",
+      "Peanut alien gun",
+      "Po-Tato",
+      "Sci-fi _ Retro Future Car",
+      "Sony PlayStation 5",
+      "Wood Box",
+      "lathe",
+      "phenom cap",
+      "radioactive barrel",
+      "simple doll"
+    ],
+    "validation": [
+      "Dice",
+      "Fridge",
+      "Kyle Broflovski",
+      "Scarab",
+      "Segozancia Sp Male Crab - RapidCompact",
+      "Sentient Sci-Fi Ninja",
+      "personaje_vr"
+    ],
+    "test": [
+      "Cabina De Grabacion",
+      "Crate",
+      "HW 9",
+      "My (Hopefully) Future Fightstick",
+      "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+      "vespa_HP"
+    ]
+  },
+  {
+    "protocol": "historical_nine",
+    "fold": 0,
+    "size": "9",
+    "repeat": 0,
+    "train": [
+      "Crate",
+      "Emo dream pony",
+      "Goldman BEAR",
+      "HW 9",
+      "Scarab",
+      "Sci-fi _ Retro Future Car",
+      "Wood Box",
+      "personaje_vr",
+      "vespa_HP"
+    ],
+    "validation": [
+      "AncientHammer (denisss456)",
+      "Coke",
+      "Fire Hydrant",
+      "PC Computer - Garfield 2 Tale of Two Kitties - G",
+      "lathe"
+    ],
+    "test": [
+      "American Bison Voxel",
+      "Cabina De Grabacion",
+      "Chair",
+      "Sony PlayStation 5",
+      "phenom cap"
+    ]
+  },
+  {
+    "protocol": "historical_nine",
+    "fold": 0,
+    "size": "14",
+    "repeat": 0,
+    "train": [
+      "Calimara din ceramica",
+      "Crate",
+      "Emo dream pony",
+      "Fridge",
+      "Goldman BEAR",
+      "HW 9",
+      "Military Crate",
+      "Peanut alien gun",
+      "Scarab",
+      "Sci-fi _ Retro Future Car",
+      "Wood Box",
+      "personaje_vr",
+      "simple doll",
+      "vespa_HP"
+    ],
+    "validation": [
+      "AncientHammer (denisss456)",
+      "Coke",
+      "Fire Hydrant",
+      "PC Computer - Garfield 2 Tale of Two Kitties - G",
+      "lathe"
+    ],
+    "test": [
+      "American Bison Voxel",
+      "Cabina De Grabacion",
+      "Chair",
+      "Sony PlayStation 5",
+      "phenom cap"
+    ]
+  },
+  {
+    "protocol": "historical_nine",
+    "fold": 0,
+    "size": "full",
+    "repeat": 0,
+    "train": [
+      "Calimara din ceramica",
+      "Crate",
+      "Dice",
+      "Emo dream pony",
+      "Fridge",
+      "Gearbox (Planetary)",
+      "Goldman BEAR",
+      "HCR2 superbike (rudolf)",
+      "HW 9",
+      "Kyle Broflovski",
+      "Military Crate",
+      "My (Hopefully) Future Fightstick",
+      "Peanut alien gun",
+      "Po-Tato",
+      "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+      "Scarab",
+      "Sci-fi _ Retro Future Car",
+      "Segozancia Sp Male Crab - RapidCompact",
+      "Sentient Sci-Fi Ninja",
+      "Wood Box",
+      "personaje_vr",
+      "radioactive barrel",
+      "simple doll",
+      "vespa_HP"
+    ],
+    "validation": [
+      "AncientHammer (denisss456)",
+      "Coke",
+      "Fire Hydrant",
+      "PC Computer - Garfield 2 Tale of Two Kitties - G",
+      "lathe"
+    ],
+    "test": [
+      "American Bison Voxel",
+      "Cabina De Grabacion",
+      "Chair",
+      "Sony PlayStation 5",
+      "phenom cap"
+    ]
+  },
+  {
+    "protocol": "historical_nine",
+    "fold": 1,
+    "size": "9",
+    "repeat": 0,
+    "train": [
+      "Crate",
+      "Emo dream pony",
+      "Goldman BEAR",
+      "HW 9",
+      "Scarab",
+      "Sci-fi _ Retro Future Car",
+      "Wood Box",
+      "personaje_vr",
+      "vespa_HP"
+    ],
+    "validation": [
+      "Dice",
+      "Kyle Broflovski",
+      "My (Hopefully) Future Fightstick",
+      "Peanut alien gun",
+      "Po-Tato"
+    ],
+    "test": [
+      "AncientHammer (denisss456)",
+      "Coke",
+      "Fire Hydrant",
+      "PC Computer - Garfield 2 Tale of Two Kitties - G",
+      "lathe"
+    ]
+  },
+  {
+    "protocol": "historical_nine",
+    "fold": 1,
+    "size": "14",
+    "repeat": 0,
+    "train": [
+      "American Bison Voxel",
+      "Cabina De Grabacion",
+      "Chair",
+      "Crate",
+      "Emo dream pony",
+      "Goldman BEAR",
+      "HW 9",
+      "Scarab",
+      "Sci-fi _ Retro Future Car",
+      "Sony PlayStation 5",
+      "Wood Box",
+      "personaje_vr",
+      "phenom cap",
+      "vespa_HP"
+    ],
+    "validation": [
+      "Dice",
+      "Kyle Broflovski",
+      "My (Hopefully) Future Fightstick",
+      "Peanut alien gun",
+      "Po-Tato"
+    ],
+    "test": [
+      "AncientHammer (denisss456)",
+      "Coke",
+      "Fire Hydrant",
+      "PC Computer - Garfield 2 Tale of Two Kitties - G",
+      "lathe"
+    ]
+  },
+  {
+    "protocol": "historical_nine",
+    "fold": 1,
+    "size": "full",
+    "repeat": 0,
+    "train": [
+      "American Bison Voxel",
+      "Cabina De Grabacion",
+      "Calimara din ceramica",
+      "Chair",
+      "Crate",
+      "Emo dream pony",
+      "Fridge",
+      "Gearbox (Planetary)",
+      "Goldman BEAR",
+      "HCR2 superbike (rudolf)",
+      "HW 9",
+      "Military Crate",
+      "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+      "Scarab",
+      "Sci-fi _ Retro Future Car",
+      "Segozancia Sp Male Crab - RapidCompact",
+      "Sentient Sci-Fi Ninja",
+      "Sony PlayStation 5",
+      "Wood Box",
+      "personaje_vr",
+      "phenom cap",
+      "radioactive barrel",
+      "simple doll",
+      "vespa_HP"
+    ],
+    "validation": [
+      "Dice",
+      "Kyle Broflovski",
+      "My (Hopefully) Future Fightstick",
+      "Peanut alien gun",
+      "Po-Tato"
+    ],
+    "test": [
+      "AncientHammer (denisss456)",
+      "Coke",
+      "Fire Hydrant",
+      "PC Computer - Garfield 2 Tale of Two Kitties - G",
+      "lathe"
+    ]
+  },
+  {
+    "protocol": "historical_nine",
+    "fold": 2,
+    "size": "9",
+    "repeat": 0,
+    "train": [
+      "Crate",
+      "Emo dream pony",
+      "Goldman BEAR",
+      "HW 9",
+      "Scarab",
+      "Sci-fi _ Retro Future Car",
+      "Wood Box",
+      "personaje_vr",
+      "vespa_HP"
+    ],
+    "validation": [
+      "Gearbox (Planetary)",
+      "HCR2 superbike (rudolf)",
+      "Military Crate",
+      "Sentient Sci-Fi Ninja",
+      "radioactive barrel"
+    ],
+    "test": [
+      "Dice",
+      "Kyle Broflovski",
+      "My (Hopefully) Future Fightstick",
+      "Peanut alien gun",
+      "Po-Tato"
+    ]
+  },
+  {
+    "protocol": "historical_nine",
+    "fold": 2,
+    "size": "14",
+    "repeat": 0,
+    "train": [
+      "American Bison Voxel",
+      "Crate",
+      "Emo dream pony",
+      "Fire Hydrant",
+      "Goldman BEAR",
+      "HW 9",
+      "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+      "Scarab",
+      "Sci-fi _ Retro Future Car",
+      "Segozancia Sp Male Crab - RapidCompact",
+      "Wood Box",
+      "lathe",
+      "personaje_vr",
+      "vespa_HP"
+    ],
+    "validation": [
+      "Gearbox (Planetary)",
+      "HCR2 superbike (rudolf)",
+      "Military Crate",
+      "Sentient Sci-Fi Ninja",
+      "radioactive barrel"
+    ],
+    "test": [
+      "Dice",
+      "Kyle Broflovski",
+      "My (Hopefully) Future Fightstick",
+      "Peanut alien gun",
+      "Po-Tato"
+    ]
+  },
+  {
+    "protocol": "historical_nine",
+    "fold": 2,
+    "size": "full",
+    "repeat": 0,
+    "train": [
+      "American Bison Voxel",
+      "AncientHammer (denisss456)",
+      "Cabina De Grabacion",
+      "Calimara din ceramica",
+      "Chair",
+      "Coke",
+      "Crate",
+      "Emo dream pony",
+      "Fire Hydrant",
+      "Fridge",
+      "Goldman BEAR",
+      "HW 9",
+      "PC Computer - Garfield 2 Tale of Two Kitties - G",
+      "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+      "Scarab",
+      "Sci-fi _ Retro Future Car",
+      "Segozancia Sp Male Crab - RapidCompact",
+      "Sony PlayStation 5",
+      "Wood Box",
+      "lathe",
+      "personaje_vr",
+      "phenom cap",
+      "simple doll",
+      "vespa_HP"
+    ],
+    "validation": [
+      "Gearbox (Planetary)",
+      "HCR2 superbike (rudolf)",
+      "Military Crate",
+      "Sentient Sci-Fi Ninja",
+      "radioactive barrel"
+    ],
+    "test": [
+      "Dice",
+      "Kyle Broflovski",
+      "My (Hopefully) Future Fightstick",
+      "Peanut alien gun",
+      "Po-Tato"
+    ]
+  },
+  {
+    "protocol": "historical_nine",
+    "fold": 3,
+    "size": "9",
+    "repeat": 0,
+    "train": [
+      "Crate",
+      "Emo dream pony",
+      "Goldman BEAR",
+      "HW 9",
+      "Scarab",
+      "Sci-fi _ Retro Future Car",
+      "Wood Box",
+      "personaje_vr",
+      "vespa_HP"
+    ],
+    "validation": [
+      "Calimara din ceramica",
+      "Fridge",
+      "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+      "Segozancia Sp Male Crab - RapidCompact",
+      "simple doll"
+    ],
+    "test": [
+      "Gearbox (Planetary)",
+      "HCR2 superbike (rudolf)",
+      "Military Crate",
+      "Sentient Sci-Fi Ninja",
+      "radioactive barrel"
+    ]
+  },
+  {
+    "protocol": "historical_nine",
+    "fold": 3,
+    "size": "14",
+    "repeat": 0,
+    "train": [
+      "American Bison Voxel",
+      "Cabina De Grabacion",
+      "Chair",
+      "Crate",
+      "Emo dream pony",
+      "Goldman BEAR",
+      "HW 9",
+      "My (Hopefully) Future Fightstick",
+      "PC Computer - Garfield 2 Tale of Two Kitties - G",
+      "Scarab",
+      "Sci-fi _ Retro Future Car",
+      "Wood Box",
+      "personaje_vr",
+      "vespa_HP"
+    ],
+    "validation": [
+      "Calimara din ceramica",
+      "Fridge",
+      "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+      "Segozancia Sp Male Crab - RapidCompact",
+      "simple doll"
+    ],
+    "test": [
+      "Gearbox (Planetary)",
+      "HCR2 superbike (rudolf)",
+      "Military Crate",
+      "Sentient Sci-Fi Ninja",
+      "radioactive barrel"
+    ]
+  },
+  {
+    "protocol": "historical_nine",
+    "fold": 3,
+    "size": "full",
+    "repeat": 0,
+    "train": [
+      "American Bison Voxel",
+      "AncientHammer (denisss456)",
+      "Cabina De Grabacion",
+      "Chair",
+      "Coke",
+      "Crate",
+      "Dice",
+      "Emo dream pony",
+      "Fire Hydrant",
+      "Goldman BEAR",
+      "HW 9",
+      "Kyle Broflovski",
+      "My (Hopefully) Future Fightstick",
+      "PC Computer - Garfield 2 Tale of Two Kitties - G",
+      "Peanut alien gun",
+      "Po-Tato",
+      "Scarab",
+      "Sci-fi _ Retro Future Car",
+      "Sony PlayStation 5",
+      "Wood Box",
+      "lathe",
+      "personaje_vr",
+      "phenom cap",
+      "vespa_HP"
+    ],
+    "validation": [
+      "Calimara din ceramica",
+      "Fridge",
+      "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+      "Segozancia Sp Male Crab - RapidCompact",
+      "simple doll"
+    ],
+    "test": [
+      "Gearbox (Planetary)",
+      "HCR2 superbike (rudolf)",
+      "Military Crate",
+      "Sentient Sci-Fi Ninja",
+      "radioactive barrel"
+    ]
+  },
+  {
+    "protocol": "historical_nine",
+    "fold": 4,
+    "size": "9",
+    "repeat": 0,
+    "train": [
+      "Crate",
+      "Emo dream pony",
+      "Goldman BEAR",
+      "HW 9",
+      "Scarab",
+      "Sci-fi _ Retro Future Car",
+      "Wood Box",
+      "personaje_vr",
+      "vespa_HP"
+    ],
+    "validation": [
+      "American Bison Voxel",
+      "Cabina De Grabacion",
+      "Chair",
+      "Sony PlayStation 5",
+      "phenom cap"
+    ],
+    "test": [
+      "Calimara din ceramica",
+      "Fridge",
+      "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+      "Segozancia Sp Male Crab - RapidCompact",
+      "simple doll"
+    ]
+  },
+  {
+    "protocol": "historical_nine",
+    "fold": 4,
+    "size": "14",
+    "repeat": 0,
+    "train": [
+      "Crate",
+      "Emo dream pony",
+      "Goldman BEAR",
+      "HCR2 superbike (rudolf)",
+      "HW 9",
+      "Military Crate",
+      "My (Hopefully) Future Fightstick",
+      "Scarab",
+      "Sci-fi _ Retro Future Car",
+      "Wood Box",
+      "lathe",
+      "personaje_vr",
+      "radioactive barrel",
+      "vespa_HP"
+    ],
+    "validation": [
+      "American Bison Voxel",
+      "Cabina De Grabacion",
+      "Chair",
+      "Sony PlayStation 5",
+      "phenom cap"
+    ],
+    "test": [
+      "Calimara din ceramica",
+      "Fridge",
+      "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+      "Segozancia Sp Male Crab - RapidCompact",
+      "simple doll"
+    ]
+  },
+  {
+    "protocol": "historical_nine",
+    "fold": 4,
+    "size": "full",
+    "repeat": 0,
+    "train": [
+      "AncientHammer (denisss456)",
+      "Coke",
+      "Crate",
+      "Dice",
+      "Emo dream pony",
+      "Fire Hydrant",
+      "Gearbox (Planetary)",
+      "Goldman BEAR",
+      "HCR2 superbike (rudolf)",
+      "HW 9",
+      "Kyle Broflovski",
+      "Military Crate",
+      "My (Hopefully) Future Fightstick",
+      "PC Computer - Garfield 2 Tale of Two Kitties - G",
+      "Peanut alien gun",
+      "Po-Tato",
+      "Scarab",
+      "Sci-fi _ Retro Future Car",
+      "Sentient Sci-Fi Ninja",
+      "Wood Box",
+      "lathe",
+      "personaje_vr",
+      "radioactive barrel",
+      "vespa_HP"
+    ],
+    "validation": [
+      "American Bison Voxel",
+      "Cabina De Grabacion",
+      "Chair",
+      "Sony PlayStation 5",
+      "phenom cap"
+    ],
+    "test": [
+      "Calimara din ceramica",
+      "Fridge",
+      "Porsche 911 993 RWB GT2 (RAUH_Welt)",
+      "Segozancia Sp Male Crab - RapidCompact",
+      "simple doll"
+    ]
+  }
+]

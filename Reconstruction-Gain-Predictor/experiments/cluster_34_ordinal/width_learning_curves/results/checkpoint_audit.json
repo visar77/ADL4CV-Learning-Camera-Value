@@ -1,0 +1,9 @@
+{
+  "checkpoints_replayed": 20,
+  "probability_vectors_replayed": 13600,
+  "trainable_parameters_by_width": {
+    "32": 26550,
+    "128": 104598
+  },
+  "corpus_actions": 3400
+}

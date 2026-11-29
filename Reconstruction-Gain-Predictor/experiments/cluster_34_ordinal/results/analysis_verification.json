@@ -1,0 +1,7 @@
+{
+  "held_out_predictions_checked": 1113500,
+  "model_evaluations": 1705,
+  "ordinal_fits": 800,
+  "training_subsets": 100,
+  "calibrations_checked": 40
+}

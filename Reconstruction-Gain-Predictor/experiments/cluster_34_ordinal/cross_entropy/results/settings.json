@@ -1,0 +1,39 @@
+{
+  "source_data_sha256": {
+    "manifest": "086ddd1d795e1975681468528544f0bd2fe96be2c4b20e1673cfd04ac1aedc81",
+    "cache": "afee4eb3141960d09b71a0d97edb46fd8b6dd38d0a3fd62eb95bcfc9eebbcab8",
+    "actions": "04e381987156e3e65353b1e3fcc62950836f1f7dd614d5e9bd7379953f6e8eb8"
+  },
+  "prior_splits_sha256": "50c999cf2b2270decb79d77f3f0f9fc27d147f9ad2b561bb001c925f398e0014",
+  "action_index_sha256": "3b047c4e3a3d50f12b7f33a8eb96c830998723ac1dd0728e7a77c10308055a7b",
+  "training_objectives": [
+    "ordinal_bce",
+    "ordered_ce",
+    "softmax_ce"
+  ],
+  "validation_objective": "ranked probability score",
+  "max_epochs": 140,
+  "patience": 20,
+  "neural_grid": [
+    {
+      "width": 32,
+      "lr": 0.003,
+      "dropout": 0.0,
+      "weight_decay": 0.01
+    },
+    {
+      "width": 64,
+      "lr": 0.001,
+      "dropout": 0.1,
+      "weight_decay": 0.01
+    },
+    {
+      "width": 32,
+      "lr": 0.003,
+      "dropout": 0.2,
+      "weight_decay": 0.1
+    }
+  ],
+  "seed": 77,
+  "torch": "2.12.1+cu130"
+}

@@ -1,0 +1,45 @@
+{
+  "scales": [
+    5,
+    10
+  ],
+  "heads": [
+    "geometry_pose",
+    "lvsm_mlp",
+    "lvsm_pose",
+    "lvsm_context_additive"
+  ],
+  "ordinary_heads_grid": [
+    {
+      "width": 32,
+      "lr": 0.003,
+      "dropout": 0.0,
+      "weight_decay": 0.01
+    },
+    {
+      "width": 64,
+      "lr": 0.001,
+      "dropout": 0.1,
+      "weight_decay": 0.01
+    },
+    {
+      "width": 32,
+      "lr": 0.003,
+      "dropout": 0.2,
+      "weight_decay": 0.1
+    }
+  ],
+  "linear_ordinal_grid_weight_decay": [
+    0.01,
+    0.1,
+    1.0
+  ],
+  "max_epochs": 140,
+  "patience": 20,
+  "seed": 77,
+  "calibration": "Unweighted empirical positive gain deciles from the full outer training pool only.",
+  "variant_selection": "Validation MSE for regression, ordered threshold BCE for ordinal training.",
+  "torch": "2.12.1+cu130",
+  "numpy": "2.4.6",
+  "derived_inputs_sha256": "a27242a0c12b4862cea064ba4cada54f2b06e0b5a7bf3ba7d27d67753e65a1fc"
+}
