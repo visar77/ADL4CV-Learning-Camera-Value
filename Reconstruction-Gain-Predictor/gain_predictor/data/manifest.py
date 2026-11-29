@@ -52,7 +52,7 @@ def build_manifest(results_root: Path, views_root: Path, output: Path, *, limit=
             f"No results.json files found under {results_root.resolve()}. "
             "This rebuild reads reconstruction results, not an existing JSONL manifest. "
             "To add calibration to an existing dataset without rebuilding its labels, use "
-            "python prepare_data.py --upgrade <existing-manifest.jsonl>. "
+            "python dataset.py --upgrade <existing-manifest.jsonl>. "
             "Otherwise specify --results-root and --views-root for your existing renderer outputs."
         )
     for results_path in result_files:

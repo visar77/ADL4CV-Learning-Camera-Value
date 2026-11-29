@@ -28,7 +28,7 @@ Add `--head pose` to the cached training command. Compare it with a width-matche
 
 Filter with `--scene-id`, `--experiment-id`, and `--num-samples` (a deterministic prefix per scene after duplicate handling). Use `overfit` for a single-context subset. Default splits are **80/10/10 by context/scene**, rounded for small datasets; the current Table data gives 8/1/1 contexts. Override fractions or supply `--split-file`; `--test-fraction 0` disables testing.
 
-`compare.py` calls the same trainer for each requested model, verifies identical splits, and combines their reports. To include LVSM, add `cached` to `--models` and pass `--features`.
+`baselines.py` calls the same trainer for each requested model, verifies identical splits, and combines their reports. To include LVSM, add `cached` to `--models` and pass `--features`.
 
 Common controls are `--epochs`, `--batch-size`, `--learning-rate`, `--scheduler`, and `--early-stopping-patience`; each script's `--help` lists the remaining options. Default dropout/weight decay are zero for overfitting experiments.
 

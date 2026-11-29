@@ -7,7 +7,7 @@ For cached-backbone training, encodes each distinct context once, decodes its ca
 Production LVSM extraction on a CUDA machine, followed by head training:
 
 ```bash
-python cache_features.py --dataset data/processed/table.jsonl \
+python lvsm_features.py --dataset data/processed/table.jsonl \
   --output data/features/lvsm512 --image-size 512 --lvsm-latent-tokens 3072 \
   --device cuda --precision bf16
 
@@ -19,8 +19,8 @@ The **frozen backbone** turns context RGB/cameras and candidate cameras into a 7
 
 | Phase | Does LVSM run? |
 |---|---|
-| `prepare_data.py` | No; assembles metadata/labels only. |
-| First `cache_features.py` run | Yes: one encoding per unique context, then candidate decoding. |
+| `dataset.py` | No. It assembles metadata and labels. |
+| First `lvsm_features.py` run | Yes. It encodes each unique context once, then decodes its candidates. |
 | Repeat extraction with complete cache | No; reuses cached embeddings, even if backbone weights are absent. |
 | Cached-head training, including rolling validation | No; uses embeddings already loaded in memory. |
 | Direct inference on new images/cameras | Yes; loads weights once and shares context encoding across candidates. |
@@ -33,7 +33,7 @@ The official `lvsm_scene_encoder_decoder_res512.pt` weights download if missing.
 For a **CPU integration/overfitting smoke test**:
 
 ```bash
-python cache_features.py --dataset data/processed/table.jsonl --num-samples 8 \
+python lvsm_features.py --dataset data/processed/table.jsonl --num-samples 8 \
   --output data/features/lvsm_smoke --image-size 16 --lvsm-latent-tokens 4 --device cpu
 
 python train.py --dataset data/processed/table.jsonl --num-samples 8 \

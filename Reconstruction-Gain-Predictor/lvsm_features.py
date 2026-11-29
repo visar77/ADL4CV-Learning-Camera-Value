@@ -1,4 +1,4 @@
-"""Cache frozen backbone embeddings for later gain-head training."""
+"""Cache frozen LVSM embeddings for later gain-head training."""
 from __future__ import annotations
 
 from pathlib import Path

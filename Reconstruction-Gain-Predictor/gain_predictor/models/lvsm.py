@@ -198,7 +198,7 @@ class LVSMFeatureBackbone(FeatureBackbone):
 
     def encode_context(self, images, context_poses, mask, context_intrinsics):
         if context_intrinsics is None:
-            raise ValueError("Missing intrinsics. Regenerate the manifest with prepare_data.py.")
+            raise ValueError("Missing intrinsics. Regenerate the manifest with dataset.py.")
         with torch.no_grad():
             return self.encoder.encode_context(prepare_images(images, self.image_size),
                                                context_poses, mask, context_intrinsics)

@@ -8,19 +8,19 @@ The six scripts at the top level are commands. The `gain_predictor/` package con
 
 | Command | Reads | Produces |
 | --- | --- | --- |
-| `prepare_data.py` | Renderer scores and camera/image metadata | Labelled `manifest.jsonl` and audit |
-| `cache_features.py` | Manifest and frozen LVSM weights | Reusable image/camera embeddings |
+| `dataset.py` | Renderer scores and camera/image metadata | Labelled `manifest.jsonl` and audit |
+| `lvsm_features.py` | Manifest and frozen LVSM weights | Reusable image/camera embeddings |
 | `train.py` | Manifest, plus embeddings for LVSM | Trained gain model and report |
-| `compare.py` | Same inputs as training | Several models evaluated on identical splits |
+| `baselines.py` | Same inputs as training | Several models evaluated on identical splits |
 | `evaluate.py` | Trained model and its saved data split | Regression and camera-selection metrics |
 | `predict.py` | Trained model and new images/cameras (or a manifest) | Candidate gains and ranking |
 
 **Preparing data** joins existing measurements into training records. **Caching features** runs a frozen neural network on the context images and cameras. Baselines and the small CNN skip caching. At prediction time, new images are encoded internally.
 
 ```text
-renderer results + camera metadata → prepare_data.py → manifest
+renderer results + camera metadata → dataset.py → manifest
   ├─ baselines / CNN ────────────────────────→ train.py → model + report
-  └─ context images + frozen LVSM → cache_features.py ──↗
+  └─ context images + frozen LVSM → lvsm_features.py ──↗
 
 new images + cameras + trained model → predict.py → candidate gains
 ```
@@ -33,7 +33,7 @@ run `python3 -m venv .venv` and `source .venv/bin/activate` first.
 
 ```bash
 # Build labels from existing renderer outputs; adjust paths to your corpus.
-python prepare_data.py \
+python dataset.py \
   --results-root ../ObjaverseRenderer/results/Crate \
   --views-root ../ObjaverseRenderer/views \
   --output data/processed/crate.jsonl
@@ -64,7 +64,7 @@ Overfitting checks the pipeline; its scores do not establish generalization.
 For LVSM, cache embeddings once and train a small head on them:
 
 ```bash
-python cache_features.py --dataset data/processed/crate.jsonl \
+python lvsm_features.py --dataset data/processed/crate.jsonl \
   --output data/features/crate --device cuda --precision bf16
 
 python train.py --dataset data/processed/crate.jsonl --model cached \
@@ -118,7 +118,7 @@ python predict.py --checkpoint checkpoints/crate_lvsm/model.pt \
 To repair an **existing** old manifest, without reconstruction results or retraining:
 
 ```bash
-python prepare_data.py --upgrade data/processed/old.jsonl
+python dataset.py --upgrade data/processed/old.jsonl
 # If camera metadata is stored separately, add --views-root /path/to/views.
 ```
 
@@ -128,12 +128,14 @@ Upgrade recovers calibration from existing camera transforms, preserves labels a
 
 | Before | Now |
 | --- | --- |
-| `preprocess.py` | `prepare_data.py` |
-| `features.py` | `cache_features.py`; cache implementation in `gain_predictor/feature_cache.py` |
+| `preprocess.py`, `prepare_data.py` | `dataset.py` command |
+| `features.py`, `cache_features.py` | `lvsm_features.py` command |
+| `compare.py` | `baselines.py` |
 | `inference.py` command | `predict.py` |
 | `from predictor import GainEstimator` | `from gain_predictor import GainEstimator` |
 | `model.py` | Separate networks in `gain_predictor/models/` |
-| `dataset.py`, `experiments.py` | `gain_predictor/data/` and `metrics.py` |
+| Original `dataset.py` import API | `gain_predictor/data/` |
+| `experiments.py` | `gain_predictor/metrics.py` |
 | `runtime.py` | `checkpoints.py` and `scoring.py` inside the package |
 | `debug_train.py` | Explicit `train.py` smoke-test command above |
 | `verify_lvsm.py` | `python -m tests.verify_lvsm` |

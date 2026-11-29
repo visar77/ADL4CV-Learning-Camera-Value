@@ -43,7 +43,7 @@ def main(argv=None) -> None:
             missing = sum(not s.context_intrinsics or s.candidate_intrinsics is None for s in samples)
             if missing:
                 print(f"{missing} records still lack intrinsics. Paths-only migration does not add calibration. "
-                      f"Run: python prepare_data.py --upgrade {target}")
+                      f"Run: python dataset.py --upgrade {target}")
         return
     if args.limit is not None and args.limit < 1:
         parser.error("--limit must be positive")

@@ -1,4 +1,4 @@
-"""Run cheap baselines and optional cached LVSM on exactly the same split."""
+"""Run baselines and optional cached LVSM on the same data split."""
 from __future__ import annotations
 
 from pathlib import Path

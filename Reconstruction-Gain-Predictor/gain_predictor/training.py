@@ -107,7 +107,7 @@ def train(args):
     matrices = {}
     if args.model in {"cached", "lvsm"}:
         if not args.features:
-            raise ValueError("Cached head training requires --features. Run cache_features.py once first.")
+            raise ValueError("Cached head training requires --features. Run lvsm_features.py once first.")
         store = FeatureStore(args.features)
         # Hash source images and materialize features once, never inside the epoch loop.
         embeddings = store.matrix(samples)

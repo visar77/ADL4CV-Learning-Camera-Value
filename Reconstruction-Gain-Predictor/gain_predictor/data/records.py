@@ -111,7 +111,7 @@ def require_calibration(samples, manifest=None):
         name = str(manifest) if manifest is not None else "<existing-manifest.jsonl>"
         raise ValueError(
             f"{missing}/{len(samples)} records lack calibrated intrinsics. "
-            f"Upgrade the existing manifest with: python prepare_data.py --upgrade {name}. "
+            f"Upgrade the existing manifest with: python dataset.py --upgrade {name}. "
             "This uses the camera metadata beside its existing images and preserves labels; "
             "--relativize only changes paths. Use --views-root to specify another existing camera-metadata root."
         )
