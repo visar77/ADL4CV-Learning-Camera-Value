@@ -11,24 +11,30 @@ import sys
 NORMALIZATION_METHOD = "unit_bounding_radius_v1"
 
 
-def check_output_frame(object_dir, normalize_scene):
-    """Keep renders and FastGS inputs from different coordinate frames apart."""
+def check_output_frame(object_dir, normalize_scene, bounding_box_init=None):
+    """Keep incompatible coordinate frames and seed protocols apart."""
     directory = Path(object_dir)
     metadata_path = directory / "metadata.json"
+    metadata = {}
     if metadata_path.is_file():
         metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
-        method = metadata.get("scene_normalization", {}).get("method")
-    elif any((directory / name).exists() for name in (
+    elif not any((directory / name).exists() for name in (
         "images", "global_transforms", "points3d.ply", "sparse",
         "transforms_train.json", "transforms_test.json", "rendered_scene.blend",
     )):
-        method = None
-    else:
         return
 
+    method = metadata.get("scene_normalization", {}).get("method")
     expected = NORMALIZATION_METHOD if normalize_scene else None
     if method != expected:
         raise ValueError(f"{directory} uses a different scene normalization. Use a separate output root.")
+    if bounding_box_init is not None:
+        from bounding_box_initialization import BOUNDING_BOX_INITIALIZATION
+
+        method = metadata.get("point_cloud_initialization", {}).get("method")
+        expected = BOUNDING_BOX_INITIALIZATION["method"] if bounding_box_init else None
+        if method != expected:
+            raise ValueError(f"{directory} uses a different point-cloud initializer. Use a separate output root.")
 
 
 def get_config_path():
@@ -294,6 +300,7 @@ def main():
 
     import bpy
     from mathutils import Vector
+    from bounding_box_initialization import BOUNDING_BOX_INITIALIZATION, write_bounding_box_points
     from sampling import fibonacci_lattice, test_view_directions
 
     config = load_config()
@@ -307,7 +314,8 @@ def main():
         raise FileNotFoundError(f"GLB file not found: {glb_path}")
 
     normalize_scene = config.get("normalize_scene", False)
-    check_output_frame(object_dir, normalize_scene)
+    bounding_box_init = normalize_scene and config.get("bounding_box_init", False)
+    check_output_frame(object_dir, normalize_scene, bounding_box_init)
     os.makedirs(object_dir, exist_ok=True)
     scene = bpy.context.scene
     center, bounding_radius = import_model(glb_path)
@@ -343,12 +351,20 @@ def main():
     }
     if normalization is not None:
         metadata["scene_normalization"] = normalization
+    if bounding_box_init:
+        metadata["point_cloud_initialization"] = {
+            **BOUNDING_BOX_INITIALIZATION,
+            "center": list(center),
+            "bounding_radius": bounding_radius,
+        }
 
     # Record the coordinate frame before any output that a retry could reuse.
     metadata_path = Path(object_dir) / "metadata.json"
     temporary = metadata_path.with_suffix(".json.tmp")
     temporary.write_text(json.dumps(metadata, indent=2), encoding="utf-8")
     temporary.replace(metadata_path)
+    if bounding_box_init:
+        write_bounding_box_points(Path(object_dir) / "points3d.ply", center, bounding_radius)
     os.makedirs(image_train_dir, exist_ok=True)
     os.makedirs(image_test_dir, exist_ok=True)
 

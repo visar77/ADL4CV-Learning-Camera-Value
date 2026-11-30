@@ -90,18 +90,24 @@ New renders center the imported object's world-space bounding box at the
 origin and apply a uniform scale so its half-diagonal is one. Blender applies
 the transform to the entire imported hierarchy before placing cameras. All
 train and test poses share that normalized frame, with the same camera
-directions, FOV, and framing relative to object size. FastGS's default
-origin-centered random seed cube then encloses the normalized object's bounds.
+directions, FOV, and framing relative to object size. The renderer writes a
+`points3d.ply` using the demo's bounding-box initializer. It samples 100,000
+gray points uniformly in a cube centered on the object, with a half-width of
+1.5 times its bounding radius and RNG seed 77. In normalized coordinates the
+cube is `[-1.5, 1.5]^3`. FastGS uses it for scratch reconstruction, and
+base-cloud candidates start from the trained base Gaussians.
 
 For an object you already rendered, choose a separate corpus root, for example
 `python renderer.py --object-id gamecube --output-root views_normalized`.
 Use a new run root in `orchestrator_config.json` for a full reconstruction
 batch so its views, seed clouds, reconstructions, and results stay together.
-A new prepared run records the normalization setting in `run_manifest.json`.
-Earlier prepared runs keep using source GLB coordinates, including when
-rendering missing objects. To render explicitly in source coordinates outside
-a prepared run, pass `--no-normalize-scene` to the renderer or orchestrator.
-An existing object directory can only be rendered in its recorded frame.
+A prepared run records its normalization and seed settings in
+`run_manifest.json`. Earlier prepared runs keep their original protocol,
+including when rendering missing objects. To render explicitly in source
+coordinates outside a prepared run, pass `--no-normalize-scene` to the renderer
+or orchestrator. To render an earlier normalized corpus with the previous
+FastGS initialization, pass `--no-bounding-box-init` to the renderer.
+An existing object directory can only be rendered with its recorded protocol.
 
 ```text
 views/<object>/
@@ -110,6 +116,7 @@ views/<object>/
   global_transforms/transforms_train.json
   global_transforms/transforms_test.json
   metadata.json
+  points3d.ply
   _worker_config.json
   rendered_scene.blend
 ```
@@ -117,7 +124,9 @@ views/<object>/
 `rendered_scene.blend` is optional (`save_blend_file`). `metadata.json` records
 the object, lattice size, trajectory elevation, lighting mode, light energies,
 and, for normalized scenes, the method, source center, source radius, and
-applied scale. Global manifests contain `camera_angle_x` and `frames`. Each
+applied scale. For a bounding-box seed it also records the initialization
+parameters. The orchestrator uses these to regenerate a missing seed for
+scratch training. Global manifests contain `camera_angle_x` and `frames`. Each
 frame has a relative `file_path` without `.png` and a 4×4 camera-to-world
 `transform_matrix`. All experiments on an object reuse these images/cameras.
 

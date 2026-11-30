@@ -193,7 +193,7 @@ config_files = [Path('ObjaverseRenderer/training_config.json'), Path('ObjaverseR
 config_files.extend(sorted(orchestrator.CONFIG['experiments_dir'].glob('*.json')))
 configs = {str(path): orchestrator.load_json(path) for path in config_files}
 configs[str(config_path)] = orchestrator.config_snapshot()
-normalize_scene = orchestrator.prepared_scene_normalization(root)
+normalize_scene, bounding_box_init = orchestrator.prepared_render_modes(root)
 manifest = {
     'source_ids': select_objects(load_index(
         Path('ObjaverseRenderer/objects/unflagged20_20261113.json')), count=20, seed=77),
@@ -201,6 +201,7 @@ manifest = {
     'objects': objects,
     'experiments': experiments_ids,
     'normalize_scene': normalize_scene is not False,
+    'bounding_box_init': bounding_box_init is not False,
     'configs': configs,
 }
 orchestrator.save_json(manifest_path, manifest)

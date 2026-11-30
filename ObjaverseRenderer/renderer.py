@@ -60,6 +60,12 @@ def main(argv=None):
         action="store_false",
         help="Keep the source GLB coordinates for a legacy corpus.",
     )
+    parser.add_argument(
+        "--no-bounding-box-init",
+        dest="bounding_box_init",
+        action="store_false",
+        help="Use the original FastGS initializer for an earlier normalized corpus.",
+    )
     args = parser.parse_args(argv)
 
     glb_path = os.path.abspath(
@@ -75,7 +81,8 @@ def main(argv=None):
     if object_id in (".", "..") or os.path.basename(object_id) != object_id:
         parser.error("Object ID must be a single directory name")
     object_dir = os.path.abspath(os.path.join(args.output_root, object_id))
-    check_output_frame(object_dir, args.normalize_scene)
+    bounding_box_init = args.normalize_scene and args.bounding_box_init
+    check_output_frame(object_dir, args.normalize_scene, bounding_box_init)
     os.makedirs(object_dir, exist_ok=True)
     config_dir = os.path.abspath(object_dir)
 
@@ -92,6 +99,7 @@ def main(argv=None):
         "use_gpu": CONFIG["use_gpu"],
         "lattice_size": CONFIG["lattice_size"],
         "normalize_scene": args.normalize_scene,
+        "bounding_box_init": bounding_box_init,
     }
 
     config_path = os.path.join(object_dir, "_worker_config.json")

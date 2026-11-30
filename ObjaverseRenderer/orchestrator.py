@@ -12,6 +12,7 @@ import sys
 import traceback
 
 from blender_worker import check_output_frame
+from bounding_box_initialization import restore_bounding_box_points
 from object_skips import ObjectSkips
 from sampling import (
     candidate_configurations,
@@ -156,11 +157,12 @@ def load_json(path):
         return json.load(file)
 
 
-def prepared_scene_normalization(run_root):
+def prepared_render_modes(run_root):
     manifest_path = run_root / "run_manifest.json"
     if manifest_path.is_file():
-        return load_json(manifest_path).get("normalize_scene", False)
-    return None
+        manifest = load_json(manifest_path)
+        return manifest.get("normalize_scene", False), manifest.get("bounding_box_init", False)
+    return None, None
 
 
 def check_prepared_run(extra_objects=()):
@@ -185,10 +187,10 @@ def save_json(path, value):
     temporary.replace(path)
 
 
-def ensure_views(object_id, rerender, normalize_scene=None):
+def ensure_views(object_id, rerender, normalize_scene=None, bounding_box_init=None):
     object_dir = CONFIG["views_root"] / object_id
     if normalize_scene is not None:
-        check_output_frame(object_dir, normalize_scene)
+        check_output_frame(object_dir, normalize_scene, bounding_box_init)
     global_dir = object_dir / "global_transforms"
     train_manifest = global_dir / "transforms_train.json"
     test_manifest = global_dir / "transforms_test.json"
@@ -208,6 +210,8 @@ def ensure_views(object_id, rerender, normalize_scene=None):
         ]
         if normalize_scene is False:
             command.append("--no-normalize-scene")
+        elif bounding_box_init is False:
+            command.append("--no-bounding-box-init")
         subprocess.run(command, check=True)
     if not (train_manifest.is_file() and test_manifest.is_file()):
         raise FileNotFoundError(f"Rendered train/test manifests not found: {global_dir}")
@@ -266,6 +270,8 @@ def run_training(object_dir, model_dir, indices, iterations, init_ply, retrain):
     expected = checkpoint_path(model_dir, iterations)
     if expected.is_file() and not retrain:
         return expected
+    if init_ply is None:
+        restore_bounding_box_points(object_dir)
 
     if model_dir.exists():
         safely_remove_output(model_dir)
@@ -677,7 +683,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.retries < 0:
         parser.error("--retries must be non-negative")
-    normalize_scene = prepared_scene_normalization(CONFIG["run_root"])
+    normalize_scene, bounding_box_init = prepared_render_modes(CONFIG["run_root"])
     if normalize_scene is None:
         normalize_scene = args.normalize_scene
     elif normalize_scene and args.normalize_scene is False:
@@ -696,7 +702,9 @@ def main(argv=None):
         if skips.should_skip(object_id):
             continue
         try:
-            object_dir, global_train = ensure_views(object_id, args.rerender, normalize_scene)
+            object_dir, global_train = ensure_views(
+                object_id, args.rerender, normalize_scene, bounding_box_init
+            )
             plans = plan_candidates(object_id, object_dir, global_train, experiments)
         except Exception as error:
             if not (args.continue_on_error or args.skip_failed_object):
