@@ -81,9 +81,27 @@ viewer uses the configured output root, lattice size, and trajectory elevation
 512 × 512 RGBA PNGs and 100 Fibonacci-lattice training cameras, with 50°
 horizontal field of view, trajectory elevation 20°, and camera-distance scale
 1.15. The test set consists of **eight fixed cube-corner directions**,
-independent of the training lattice. The camera points toward the object's
-bounding-box center and uses a distance based on its bounding radius. Cycles
-uses CUDA when available and otherwise falls back to CPU.
+independent of the training lattice. Cycles uses CUDA when available and
+otherwise falls back to CPU.
+
+### Scene coordinates
+
+New renders center the imported object's world-space bounding box at the
+origin and apply a uniform scale so its half-diagonal is one. Blender applies
+the transform to the entire imported hierarchy before placing cameras. All
+train and test poses share that normalized frame, with the same camera
+directions, FOV, and framing relative to object size. FastGS's default
+origin-centered random seed cube then encloses the normalized object's bounds.
+
+For an object you already rendered, choose a separate corpus root, for example
+`python renderer.py --object-id gamecube --output-root views_normalized`.
+Use a new run root in `orchestrator_config.json` for a full reconstruction
+batch so its views, seed clouds, reconstructions, and results stay together.
+A new prepared run records the normalization setting in `run_manifest.json`.
+Earlier prepared runs keep using source GLB coordinates, including when
+rendering missing objects. To render explicitly in source coordinates outside
+a prepared run, pass `--no-normalize-scene` to the renderer or orchestrator.
+An existing object directory can only be rendered in its recorded frame.
 
 ```text
 views/<object>/
@@ -96,10 +114,11 @@ views/<object>/
   rendered_scene.blend
 ```
 
-`rendered_scene.blend` is optional (`SAVE_BLEND_FILE`). `metadata.json` records
-the object, lattice size, trajectory elevation, lighting mode, and light
-energies. Global manifests contain `camera_angle_x` and `frames`; each frame
-has a relative `file_path` without `.png` and a 4×4 camera-to-world
+`rendered_scene.blend` is optional (`save_blend_file`). `metadata.json` records
+the object, lattice size, trajectory elevation, lighting mode, light energies,
+and, for normalized scenes, the method, source center, source radius, and
+applied scale. Global manifests contain `camera_angle_x` and `frames`. Each
+frame has a relative `file_path` without `.png` and a 4×4 camera-to-world
 `transform_matrix`. All experiments on an object reuse these images/cameras.
 
 ### Lighting and regeneration

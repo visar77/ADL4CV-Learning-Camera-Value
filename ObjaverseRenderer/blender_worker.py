@@ -3,8 +3,32 @@
 import json
 import math
 import os
+from pathlib import Path
 import random
 import sys
+
+
+NORMALIZATION_METHOD = "unit_bounding_radius_v1"
+
+
+def check_output_frame(object_dir, normalize_scene):
+    """Keep renders and FastGS inputs from different coordinate frames apart."""
+    directory = Path(object_dir)
+    metadata_path = directory / "metadata.json"
+    if metadata_path.is_file():
+        metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+        method = metadata.get("scene_normalization", {}).get("method")
+    elif any((directory / name).exists() for name in (
+        "images", "global_transforms", "points3d.ply", "sparse",
+        "transforms_train.json", "transforms_test.json", "rendered_scene.blend",
+    )):
+        method = None
+    else:
+        return
+
+    expected = NORMALIZATION_METHOD if normalize_scene else None
+    if method != expected:
+        raise ValueError(f"{directory} uses a different scene normalization. Use a separate output root.")
 
 
 def get_config_path():
@@ -57,6 +81,9 @@ def import_model(glb_path):
         for corner in obj.bound_box
     ]
 
+    if any(not math.isfinite(value) for point in corners for value in point):
+        raise ValueError("Imported object has non-finite bounds")
+
     minimum = Vector(
         (
             min(point.x for point in corners),
@@ -77,6 +104,28 @@ def import_model(glb_path):
     if not math.isfinite(bounding_radius) or bounding_radius <= 0:
         raise ValueError("Imported object has empty or invalid bounds")
     return center, bounding_radius
+
+
+def normalize_model(scene, center, bounding_radius):
+    """Apply one uniform transform to the imported hierarchy."""
+    import bpy
+
+    scale = 1.0 / bounding_radius
+    roots = [obj for obj in scene.objects if obj.parent is None]
+    parent = bpy.data.objects.new("SceneNormalization", None)
+    scene.collection.objects.link(parent)
+    for obj in roots:
+        obj.parent = parent
+    parent.location = -center * scale
+    parent.scale = (scale,) * 3
+    bpy.context.view_layer.update()
+    return {
+        "method": NORMALIZATION_METHOD,
+        "source_center": list(center),
+        "source_bounding_radius": bounding_radius,
+        "scale": scale,
+        "target_bounding_radius": 1.0,
+    }
 
 
 def _create_light(
@@ -244,6 +293,7 @@ def main():
         sys.path.insert(0, worker_dir)
 
     import bpy
+    from mathutils import Vector
     from sampling import fibonacci_lattice, test_view_directions
 
     config = load_config()
@@ -256,9 +306,16 @@ def main():
     if not os.path.isfile(glb_path):
         raise FileNotFoundError(f"GLB file not found: {glb_path}")
 
+    normalize_scene = config.get("normalize_scene", False)
+    check_output_frame(object_dir, normalize_scene)
     os.makedirs(object_dir, exist_ok=True)
     scene = bpy.context.scene
     center, bounding_radius = import_model(glb_path)
+    normalization = None
+    if normalize_scene:
+        normalization = normalize_model(scene, center, bounding_radius)
+        center = Vector((0.0, 0.0, 0.0))
+        bounding_radius = 1.0
 
     lights = randomize_lighting()
     camera, distance, horizontal_fov = configure_camera(
@@ -275,8 +332,6 @@ def main():
 
     image_train_dir = os.path.join(object_dir, "images", "train")
     image_test_dir = os.path.join(object_dir, "images", "test")
-    os.makedirs(image_train_dir, exist_ok=True)
-    os.makedirs(image_test_dir, exist_ok=True)
 
     metadata = {
         "object_id": object_id,
@@ -286,6 +341,16 @@ def main():
         "lattice_size": lattice_size,
         "trajectory_elevation_deg": trajectory_elevation,
     }
+    if normalization is not None:
+        metadata["scene_normalization"] = normalization
+
+    # Record the coordinate frame before any output that a retry could reuse.
+    metadata_path = Path(object_dir) / "metadata.json"
+    temporary = metadata_path.with_suffix(".json.tmp")
+    temporary.write_text(json.dumps(metadata, indent=2), encoding="utf-8")
+    temporary.replace(metadata_path)
+    os.makedirs(image_train_dir, exist_ok=True)
+    os.makedirs(image_test_dir, exist_ok=True)
 
     # Render every lattice direction exactly once. Subset manifests below
     # reference these shared images instead of copying or rerendering them.
@@ -343,13 +408,6 @@ def main():
         horizontal_fov,
         test_frames,
     )
-
-    with open(
-        os.path.join(object_dir, "metadata.json"),
-        "w",
-        encoding="utf-8",
-    ) as file:
-        json.dump(metadata, file, indent=2)
 
     if config.get("save_blend_file", False):
         blend_path = os.path.join(object_dir, "rendered_scene.blend")

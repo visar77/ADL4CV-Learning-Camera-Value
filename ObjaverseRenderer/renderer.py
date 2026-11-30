@@ -4,6 +4,8 @@ import os
 import shutil
 import subprocess
 
+from blender_worker import check_output_frame
+
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 
@@ -52,6 +54,12 @@ def main(argv=None):
         default=CONFIG["output_root"],
         help="Corpus root directory (defaults to config.json).",
     )
+    parser.add_argument(
+        "--no-normalize-scene",
+        dest="normalize_scene",
+        action="store_false",
+        help="Keep the source GLB coordinates for a legacy corpus.",
+    )
     args = parser.parse_args(argv)
 
     glb_path = os.path.abspath(
@@ -67,6 +75,7 @@ def main(argv=None):
     if object_id in (".", "..") or os.path.basename(object_id) != object_id:
         parser.error("Object ID must be a single directory name")
     object_dir = os.path.abspath(os.path.join(args.output_root, object_id))
+    check_output_frame(object_dir, args.normalize_scene)
     os.makedirs(object_dir, exist_ok=True)
     config_dir = os.path.abspath(object_dir)
 
@@ -82,6 +91,7 @@ def main(argv=None):
         "save_blend_file": CONFIG["save_blend_file"],
         "use_gpu": CONFIG["use_gpu"],
         "lattice_size": CONFIG["lattice_size"],
+        "normalize_scene": args.normalize_scene,
     }
 
     config_path = os.path.join(object_dir, "_worker_config.json")
