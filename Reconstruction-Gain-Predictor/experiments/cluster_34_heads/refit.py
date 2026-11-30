@@ -9,9 +9,9 @@ from statistics import median
 import torch
 from torch import nn
 
-from gain_predictor.artifacts import atomic_save
-from gain_predictor.models import create_model
-from gain_predictor.scoring import normalize_matrix
+from src.utils.file_io import atomic_save
+from experiments.regressor.models import create_model
+from experiments.regressor.scoring import normalize_matrix
 
 from fit import Fit
 from inputs import HERE, prepare

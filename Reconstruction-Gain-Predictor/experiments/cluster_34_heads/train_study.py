@@ -15,7 +15,7 @@ import time
 import numpy as np
 import torch
 
-from gain_predictor.artifacts import atomic_save
+from src.utils.file_io import atomic_save
 from fit import Fit, MAX_EPOCHS, NEURAL_GRID, PATIENCE, RIDGE_GRID, fit_head
 from prediction_metrics import summarize_predictions
 from prepare import write_json

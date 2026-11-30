@@ -7,7 +7,7 @@ from pathlib import Path
 
 import torch
 
-from gain_predictor.scoring import normalize_matrix
+from experiments.regressor.scoring import normalize_matrix
 from ordinal_models import build_classifier
 from run_study import HERE, OBJECTIVES, WIDTHS
 

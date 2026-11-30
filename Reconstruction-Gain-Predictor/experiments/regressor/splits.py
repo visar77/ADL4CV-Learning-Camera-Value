@@ -6,8 +6,8 @@ from pathlib import Path
 import json
 import random
 
-from .records import context_key, deduplicate_samples, digest, sample_key
-from gain_predictor.artifacts import image_hashes
+from src.data.records import context_key, deduplicate_samples, digest, sample_key
+from src.data.splits import observation_signatures
 
 
 def select_samples(samples, count=None, scene_id=None, experiment_id=None, duplicates="mean"):
@@ -77,20 +77,6 @@ def make_splits(samples, mode="context", seed=42, validation_fraction=.1,
     metadata = {"mode": mode, "units": assignments,
                 "sample_ids": {name: [sample_key(s) for s in group] for name, group in groups.items()}}
     return groups, metadata
-
-
-def observation_signatures(samples):
-    """Validate observations and image contents without binding them to a machine path."""
-    hashes = image_hashes(samples)
-    signatures = {}
-    for sample in samples:
-        record = sample.to_json()
-        record.pop("context_image_paths")
-        record.pop("source_results")
-        record.pop("path_base", None)
-        record["image_contents"] = [hashes[str(p)] for p in sample.image_paths]
-        signatures[sample_key(sample)] = digest(record)
-    return signatures
 
 
 def restored_split(samples, checkpoint, split):

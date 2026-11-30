@@ -10,22 +10,22 @@ import sys
 import tempfile
 import unittest
 
-from gain_predictor import GainEstimator, candidate_utility
-from gain_predictor.artifacts import PROJECT_ROOT
-from gain_predictor.checkpoints import load_frozen_backbone
-from gain_predictor.data.manifest import load_manifest
-from gain_predictor.feature_cache import implementation_identity
-from gain_predictor.geometry import CAMERA_VERSION
-from gain_predictor.models.lvsm import LVSM_CHECKPOINT_NAME
+from experiments.regressor import manifest_migration
+from src import GainEstimator
+from src.utils.file_io import PROJECT_ROOT
+from src.utils.checkpoints import load_frozen_backbone
+from src.utils.manifest import load_manifest
+from lvsm_features import implementation_identity
+from src.utils.geometry import CAMERA_VERSION
+from src.models.lvsm import LVSM_CHECKPOINT_NAME
 from tests.test_research_pipeline import TinyBackbone, example
-import cache_features
-import prepare_data
+import lvsm_features
 
 
 class EntryPointTests(unittest.TestCase):
     def test_commands_work_outside_the_project_directory(self):
         with tempfile.TemporaryDirectory() as directory:
-            for name in ("prepare_data", "cache_features", "train", "compare", "evaluate", "predict"):
+            for name in ("dataset", "lvsm_features", "train", "evaluate", "predict"):
                 with self.subTest(command=name):
                     result = subprocess.run(
                         [sys.executable, str(PROJECT_ROOT / f"{name}.py"), "--help"],
@@ -34,7 +34,6 @@ class EntryPointTests(unittest.TestCase):
                     self.assertEqual(result.returncode, 0, result.stderr)
                     self.assertIn("usage:", result.stdout)
         self.assertTrue(callable(GainEstimator))
-        self.assertTrue(callable(candidate_utility))
 
     def test_legacy_image_paths_still_resolve_from_project_root(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -51,11 +50,11 @@ class EntryPointTests(unittest.TestCase):
     def test_default_backbone_weights_remain_at_project_root(self):
         expected_path = PROJECT_ROOT / LVSM_CHECKPOINT_NAME
         factory = Mock(side_effect=lambda *args: TinyBackbone())
-        spec = {"name": "tiny", "checkpoint_sha256": "test", "image_size": 8,
+        spec = {"name": "lvsm", "checkpoint_sha256": "test", "image_size": 8,
                 "latent_tokens": 4, "precision": "fp32", "camera_version": CAMERA_VERSION,
                 "implementation": implementation_identity()}
-        with patch.dict("gain_predictor.checkpoints.BACKBONES", {"tiny": factory}), \
-                patch("gain_predictor.checkpoints.file_sha256", return_value="test"):
+        with patch("src.utils.checkpoints.LVSMFeatureBackbone", factory), \
+                patch("src.utils.checkpoints.file_sha256", return_value="test"):
             load_frozen_backbone({"backbone_spec": spec}, device="cpu")
         self.assertEqual(factory.call_args.args[0], expected_path)
 
@@ -64,14 +63,14 @@ class EntryPointTests(unittest.TestCase):
             sample = example(root)
             manifest = root / "labels.jsonl"
             manifest.write_text(json.dumps(sample.to_json()) + "\n")
-            with patch.dict(cache_features.BACKBONES, {"tiny": factory}), \
-                    patch.object(cache_features, "file_sha256", return_value="test"), \
-                    patch.object(cache_features, "extract_features", return_value=root / "features.pt") as extract:
-                cache_features.main(["--dataset", str(manifest), "--output", str(root / "cache"),
-                                     "--backbone", "tiny", "--device", "cpu"])
+            with patch.object(lvsm_features, "LVSMFeatureBackbone", factory), \
+                    patch.object(lvsm_features, "file_sha256", return_value="test"), \
+                    patch.object(lvsm_features, "extract_features", return_value=root / "features.pt") as extract:
+                lvsm_features.main(["--dataset", str(manifest), "--output", str(root / "cache"),
+                                    "--device", "cpu"])
             self.assertEqual(extract.call_args.args[-1], expected_path)
 
-    def test_prepare_command_upgrades_calibration_and_preserves_labels(self):
+    def test_dataset_command_upgrades_calibration_and_preserves_labels(self):
         with tempfile.TemporaryDirectory() as directory, contextlib.redirect_stdout(io.StringIO()):
             root = Path(directory)
             sample = replace(example(root, gain=-0.1), context_intrinsics=(), candidate_intrinsics=None)
@@ -83,7 +82,7 @@ class EntryPointTests(unittest.TestCase):
             manifest = root / "legacy.jsonl"
             original = json.dumps(sample.to_json()) + "\n"
             manifest.write_text(original)
-            prepare_data.main(["--upgrade", str(manifest)])
+            manifest_migration.main(["--upgrade", str(manifest)])
             upgraded = load_manifest(manifest)[0]
             self.assertEqual(upgraded.psnr_gain, -0.1)
             self.assertEqual(upgraded.context_poses, sample.context_poses)

@@ -8,10 +8,11 @@ from tempfile import TemporaryDirectory
 
 import torch
 
-from gain_predictor.artifacts import file_sha256, image_hashes, relative_path
-from gain_predictor.data.manifest import load_manifest
-from gain_predictor.data.records import sample_key, target_values
-from gain_predictor.feature_cache import FeatureStore, feature_identity
+from src.utils.file_io import file_sha256, image_hashes, relative_path
+from src.utils.manifest import load_manifest
+from src.data.records import sample_key
+from experiments.regressor.scoring import target_values
+from lvsm_features import FeatureStore, feature_identity
 from refinement_models import context_inputs
 from run import make_matrices
 

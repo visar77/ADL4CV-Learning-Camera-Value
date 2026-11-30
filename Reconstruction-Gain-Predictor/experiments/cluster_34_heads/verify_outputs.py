@@ -5,8 +5,8 @@ import math
 
 import torch
 
-from gain_predictor.models import create_model
-from gain_predictor.scoring import normalize_matrix
+from experiments.regressor.models import create_model
+from experiments.regressor.scoring import normalize_matrix
 
 from inputs import HERE, prepare
 from prepare import write_json

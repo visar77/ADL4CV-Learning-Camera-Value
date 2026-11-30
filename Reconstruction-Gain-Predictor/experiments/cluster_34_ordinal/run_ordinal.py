@@ -14,7 +14,7 @@ import time
 import numpy as np
 import torch
 
-from gain_predictor.artifacts import atomic_save, file_sha256
+from src.utils.file_io import atomic_save, file_sha256
 from fit import MAX_EPOCHS, NEURAL_GRID, PATIENCE
 from inputs import HERE as REGRESSION, prepare
 from models import fit_linear

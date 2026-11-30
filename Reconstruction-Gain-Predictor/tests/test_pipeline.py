@@ -6,10 +6,10 @@ import unittest
 from PIL import Image
 import torch
 
-from gain_predictor.data.batches import collate_gain_samples
-from gain_predictor.data.manifest import load_manifest
-from gain_predictor.models.cnn import ContextPoseCNN
-from gain_predictor.models.lvsm import _normalize_lvsm_rgb
+from src.data.batches import collate_gain_samples
+from src.utils.manifest import load_manifest
+from experiments.regressor.cnn import ContextPoseCNN
+from src.models.lvsm import _normalize_lvsm_rgb
 
 
 class PipelineTests(unittest.TestCase):

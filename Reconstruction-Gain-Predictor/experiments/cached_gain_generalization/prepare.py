@@ -7,10 +7,12 @@ import json
 
 import torch
 
-from gain_predictor.artifacts import file_sha256, image_hashes, relative_path
-from gain_predictor.data.manifest import build_manifest, load_manifest
-from gain_predictor.data.records import deduplicate_samples, sample_key, target_values
-from gain_predictor.feature_cache import FeatureStore, feature_identity
+from dataset import build_manifest
+from src.utils.file_io import file_sha256, image_hashes, relative_path
+from src.utils.manifest import load_manifest
+from src.data.records import deduplicate_samples, sample_key
+from experiments.regressor.scoring import target_values
+from lvsm_features import FeatureStore, feature_identity
 
 
 PROJECT = Path(__file__).resolve().parents[2]
@@ -71,8 +73,7 @@ def index_results(output):
             link = staging.joinpath(*path.parts[-3:])
             link.parent.mkdir(parents=True, exist_ok=True)
             link.symlink_to(path)
-        raw = build_manifest(staging, RENDERER / "views", output / "renderer_manifest.jsonl",
-                             duplicates="keep")
+        raw = build_manifest(staging, RENDERER / "views", output / "renderer_manifest.jsonl")
     captured = [sample for sample in raw if sample.label_kind == "retrained"]
     assert set(cameras) == {sample_key(sample) for sample in captured}
     physical = deduplicate_samples(captured)

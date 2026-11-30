@@ -1,28 +1,26 @@
-# Prediction inputs and outputs
+# Predict gains for new cameras
 
-Run commands from the project directory.
-
-`predict.py --input examples/inference_request.json` is the direct CLI. The example has `context` entries with `image`, `pose`, and `intrinsics`, and `candidates` entries with `id`, `pose`, and `intrinsics`. Image paths are relative to the request file.
-
-Both inference modes report `predicted_gain` for using the candidate and `predicted_utility = max(0, predicted_gain)` for the choice between using it and keeping the base. The conversion happens in the checkpoint's target units after reversing target standardization. For example, a predicted gain of −0.3 dB has utility 0 dB. With `--rank`, equal utilities retain their input order. If all utilities are zero, keeping the base is tied for best. Training labels, regression errors, and the existing forced-capture ranking metrics use signed gains. Measured reconstruction quality can fall when FastGS uses the new view.
-
-New checkpoints default to `target: delta-db`. Their `predicted_gain` and `predicted_delta_db` both report the signed difference `candidate_psnr - base_psnr` in dB, including negative values. Checkpoints trained with `--target relative` report their native relative gain in `predicted_gain`. Offline prediction also reports `ground_truth_relative_gain` and can convert relative predictions to `predicted_delta_db` when the manifest includes the base PSNR.
-
-`gain_predictor` provides the same behavior as a Python API:
-
-```python
-import math
-from gain_predictor import GainEstimator
-
-predictor = GainEstimator("checkpoints/run/model.pt")  # Auto-selects CUDA when available.
-utilities = predictor.predict_utility(
-    context_images=images, context_poses=poses, candidate_poses=candidates,
-    camera_angle_x=math.radians(50), camera_convention="blender",
-)
+```bash
+python predict.py --checkpoint checkpoints/lvsm.pt \
+  --input path/to/request.json --device auto
 ```
 
-Use `predict()` to retrieve signed gains. If you need both outputs, call `candidate_utility(gains)` from `gain_predictor` on that tensor to reuse the same predictions. Both API methods accept image paths, PIL/NumPy RGB images, or PyTorch `[N,3,H,W]` tensors. Floating input is `[0,1]` and uint8 is `[0,255]`. Poses are camera-to-world matrices. Use `opencv` for OpenCV axes. Supply horizontal FOV in radians or context/candidate intrinsics as pixel K or normalized `[fx/W,fy/H,cx/W,cy/H]`. Pixel K refers to original dimensions. Candidate size defaults to the first image.
+The request contains `context` and `candidates` lists. Each entry has a camera-to-world `pose` (or `transform_matrix`). LVSM context entries also have an RGB `image` path, resolved relative to the request. Candidate entries can carry an `id`. Supply a common `camera_angle_x` in radians or per-camera `intrinsics`. Choose `camera_convention` as `blender` (default) or `opencv`. [Example request](../examples/inference_request.json)
 
-Loading/resizing, camera conversion, rays, and scene normalization happen internally. The predictor loads the backbone once and shares one context encoding across candidates per call. `candidate_batch_size` controls decoder memory. Keep the head and matching backbone weights for deployment; their saved relative reference is used automatically, with `--lvsm-checkpoint` / `backbone_checkpoint=` as an override.
+The pose-only control accepts the same pose lists and needs only the camera convention. LVSM loads its matching checkpoint lazily and encodes the context once per request. Pass `--lvsm-checkpoint` if the weight file has moved and `--candidate-batch-size` to control memory.
 
-For offline inspection, `predict.py --dataset ... --scene-id ... --experiment-id ... --rank` instead scores labelled manifest records. That mode can reuse cached features and display ground truth.
+The JSON output is sorted by `expected_tier`. Each row includes `candidate`, 11 `probabilities` in tier order, the most likely `tier`, `expected_tier`, and signed `expected_gain_db`.
+
+## Python
+
+```python
+from src import GainEstimator
+
+model = GainEstimator("checkpoints/lvsm.pt")
+result = model.predict_distribution(
+    context_images, context_poses, candidate_poses, camera_angle_x=0.8,
+)
+gains_db = result.expected_gain_db
+```
+
+Both `predict_distribution()` and `predict()` return CPU tensors in input candidate order. `predict()` returns the expected-dB tensor directly. Context images can be file paths, PIL images, RGB/RGBA NumPy arrays, or RGB/RGBA PyTorch tensors in channel-first form. Floating RGB values use the range [0, 1]. Poses can be 4×4 or flattened. Intrinsics can use pixel K matrices or normalized `[fx/W, fy/H, cx/W, cy/H]`. If candidate image dimensions differ, pass `candidate_image_size=(width, height)` when calibration uses pixel coordinates.

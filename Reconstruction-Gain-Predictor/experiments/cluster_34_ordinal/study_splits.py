@@ -3,7 +3,7 @@ from collections import defaultdict
 from types import SimpleNamespace
 
 
-from gain_predictor.data.records import sample_key
+from src.data.records import sample_key
 from splits import make_folds, view_folds
 from train_study import designs
 

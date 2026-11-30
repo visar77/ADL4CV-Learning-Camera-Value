@@ -10,15 +10,14 @@ from torch import nn
 from torch.utils.data import DataLoader, TensorDataset
 import torch
 
-from gain_predictor.artifacts import atomic_save
-from gain_predictor.checkpoints import load_run
-from gain_predictor.data.splits import make_splits
-from gain_predictor.devices import compute_precision, resolve_device
-from gain_predictor.feature_cache import extract_features
-from gain_predictor.scoring import predict_normalized, score_samples
-from gain_predictor.training import RollingValidation, train
+from src.utils.file_io import atomic_save
+from experiments.regressor.checkpoints import load_run
+from experiments.regressor.splits import make_splits
+from src.utils.devices import compute_precision, resolve_device
+from experiments.regressor.scoring import predict_normalized, score_samples
+from lvsm_features import extract_features
 from tests.test_research_pipeline import TinyBackbone, example
-from train import parse_args
+from experiments.regressor.train import RollingValidation, parse_args, train
 
 
 class RollingValidationTests(unittest.TestCase):
@@ -87,7 +86,7 @@ class RollingValidationTests(unittest.TestCase):
                                '--scheduler','none','--early-stopping-patience','0','--device','cpu',
                                '--output',str(root/'model.pt'),'--log-dir',str(root/'logs')])
             self.assertEqual((args.validation_fraction,args.test_fraction),(.1,.1))
-            with patch('gain_predictor.training.predict_normalized', wraps=predict_normalized) as full_evaluation:
+            with patch('experiments.regressor.train.predict_normalized', wraps=predict_normalized) as full_evaluation:
                 train(args)
                 self.assertEqual(full_evaluation.call_count, 3)  # train/validation/test, once each at end
             report = json.loads(args.output.with_suffix('.report.json').read_text())
@@ -132,7 +131,7 @@ class DeviceTests(unittest.TestCase):
             self.assertEqual(loaded['nested'][0]['b'].device.type,'cpu')
 
     def test_complete_cli_cache_needs_no_backbone_weights(self):
-        import cache_features
+        import lvsm_features
         with tempfile.TemporaryDirectory() as d, contextlib.redirect_stdout(io.StringIO()):
             root = Path(d)
             samples = [example(root,0,q,.1*q) for q in range(3)]
@@ -140,15 +139,15 @@ class DeviceTests(unittest.TestCase):
             manifest.write_text(''.join(json.dumps(s.to_json())+'\n' for s in samples))
             weights = root/'weights.pt'
             weights.write_bytes(b'checkpoint identity only')
-            from gain_predictor.artifacts import file_sha256
+            from src.utils.file_io import file_sha256
             cache = extract_features(samples, root/'cache', TinyBackbone,
-                                     {'name':'tiny','checkpoint_sha256':file_sha256(weights),'latent_tokens':4},
+                                     {'name':'lvsm','checkpoint_sha256':file_sha256(weights),'latent_tokens':4},
                                      image_size=8, device='cpu', backbone_checkpoint=weights)
             weights.unlink()
             def forbidden(*args):
                 raise AssertionError('A complete CLI cache must not initialize/download a backbone')
-            with patch.dict(cache_features.BACKBONES, {'tiny':forbidden}):
-                cache_features.main(['--dataset',str(manifest),'--output',str(root/'cache'),'--backbone','tiny',
+            with patch.object(lvsm_features, 'LVSMFeatureBackbone', forbidden):
+                lvsm_features.main(['--dataset',str(manifest),'--output',str(root/'cache'),
                                '--lvsm-checkpoint',str(weights),'--image-size','8','--lvsm-latent-tokens','4',
                                '--device','cpu'])
             self.assertFalse(weights.exists())

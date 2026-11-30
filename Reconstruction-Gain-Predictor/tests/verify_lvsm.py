@@ -14,8 +14,8 @@ import argparse
 from torch.nn import functional as F
 import torch
 
-from gain_predictor.geometry import apply_frame, context_frame, rays
-from gain_predictor.models.lvsm import LVSMFeatureBackbone
+from src.utils.geometry import apply_frame, context_frame, rays
+from src.models.lvsm import LVSMFeatureBackbone
 
 
 def reference_block(block, x, valid=None):

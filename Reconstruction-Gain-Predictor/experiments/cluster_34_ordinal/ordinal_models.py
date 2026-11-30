@@ -6,8 +6,8 @@ import torch
 from torch import nn
 from torch.nn import functional as F
 
-from gain_predictor.models import create_model
-from gain_predictor.scoring import normalize_matrix
+from experiments.regressor.models import create_model
+from experiments.regressor.scoring import normalize_matrix
 from fit import MAX_EPOCHS, NEURAL_GRID, PATIENCE
 
 

@@ -11,10 +11,7 @@ import json
 import numpy as np
 import torch
 
-from gain_predictor.artifacts import resolve_reference
-
-
-DEFAULT_TARGET = "delta-db"
+from src.utils.file_io import resolve_reference
 
 
 @dataclass(frozen=True)
@@ -87,7 +84,7 @@ def audit_samples(samples: list[GainSample]) -> dict:
             "negative_gains": sum(s.psnr_gain < 0 for s in samples), "duplicates": duplicates}
 
 
-def deduplicate_samples(samples: list[GainSample]) -> list[GainSample]:
+def deduplicate_samples(samples: list[GainSample], *, average_base=False) -> list[GainSample]:
     """Average repeated observations, retaining their labels and provenance."""
     groups = defaultdict(list)
     for sample in samples:
@@ -99,7 +96,10 @@ def deduplicate_samples(samples: list[GainSample]) -> list[GainSample]:
         candidate_values = [s.candidate_psnr for s in group]
         candidate = (sum(candidate_values) / len(candidate_values)
                      if all(v is not None for v in candidate_values) else None)
-        result.append(replace(group[0], psnr_gain=sum(observations) / len(observations),
+        base = group[0].base_psnr
+        if average_base:
+            base = sum(s.base_psnr for s in group) / len(group)
+        result.append(replace(group[0], psnr_gain=sum(observations) / len(observations), base_psnr=base,
                               candidate_psnr=candidate, label_sources=sources,
                               observed_gains=observations))
     return result
@@ -111,28 +111,12 @@ def require_calibration(samples, manifest=None):
         name = str(manifest) if manifest is not None else "<existing-manifest.jsonl>"
         raise ValueError(
             f"{missing}/{len(samples)} records lack calibrated intrinsics. "
-            f"Upgrade the existing manifest with: python dataset.py --upgrade {name}. "
+            f"Upgrade the existing manifest with: python -m experiments.regressor.manifest_migration --upgrade {name}. "
             "This uses the camera metadata beside its existing images and preserves labels; "
             "--relativize only changes paths. Use --views-root to specify another existing camera-metadata root."
         )
 
 
-def target_values(samples, target):
-    if target == "relative":
-        return torch.tensor([[s.psnr_gain] for s in samples], dtype=torch.float32)
-    values = []
-    for sample in samples:
-        base = sample.base_psnr
-        if base is None:
-            raise ValueError(
-                f"Cannot derive a dB gain for {sample.scene_id}/{sample.experiment_id}/{sample.candidate_id}: "
-                "the manifest record has no base_psnr. Use --target relative to train from the "
-                "existing labels, or recover the base PSNR from saved reconstruction results."
-            )
-        if sample.candidate_psnr is None:
-            # Older records can still carry the relative gain and the base score.
-            gain_db = sample.psnr_gain * abs(base)
-        else:
-            gain_db = sample.candidate_psnr - base
-        values.append([gain_db])
-    return torch.tensor(values, dtype=torch.float32)
+def signed_gains(samples):
+    """Measured candidate PSNR minus base PSNR, in dB."""
+    return torch.tensor([s.candidate_psnr - s.base_psnr for s in samples], dtype=torch.float32)

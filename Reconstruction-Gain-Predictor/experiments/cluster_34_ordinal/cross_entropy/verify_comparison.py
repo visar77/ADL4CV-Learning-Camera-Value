@@ -8,7 +8,7 @@ from pathlib import Path
 
 import torch
 
-from gain_predictor.scoring import normalize_matrix
+from experiments.regressor.scoring import normalize_matrix
 from inputs import prepare
 from ordinal_models import Calibration, build_classifier, decode_classifier, feature_matrix
 from prepare import write_json

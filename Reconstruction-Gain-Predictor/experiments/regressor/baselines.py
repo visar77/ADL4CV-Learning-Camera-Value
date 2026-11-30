@@ -5,10 +5,9 @@ from pathlib import Path
 import argparse
 import json
 
-from gain_predictor.artifacts import relative_path
-from gain_predictor.models import MODELS
-from gain_predictor.training import train
-from train import parse_args
+from src.utils.file_io import relative_path
+from experiments.regressor.models import MODELS
+from experiments.regressor.train import parse_args, train
 
 
 def main(argv=None):

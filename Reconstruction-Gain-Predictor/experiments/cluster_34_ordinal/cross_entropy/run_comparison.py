@@ -11,7 +11,7 @@ import time
 
 import torch
 
-from gain_predictor.artifacts import atomic_save, file_sha256
+from src.utils.file_io import atomic_save, file_sha256
 from fit import MAX_EPOCHS, NEURAL_GRID, PATIENCE
 from inputs import prepare
 from ordinal_models import (HEADS, SCALES, calibrate, feature_matrix, fit_head_ordinal)

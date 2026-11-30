@@ -1,0 +1,60 @@
+"""Classifier inputs, probabilities, and held-out metrics."""
+from collections import defaultdict
+
+import numpy as np
+import torch
+
+from src.data.batches import collate_cameras
+from src.data.records import context_key
+from src.models.classifier import Prediction, decode_probabilities, ranked_probability_score
+from src.utils.geometry import relative_camera_poses
+
+
+def classifier_inputs(samples, store=None):
+    if store is not None:
+        return store.matrix(samples)
+    cameras = collate_cameras(samples)
+    return relative_camera_poses(cameras["context_poses"], cameras["candidate_pose"], cameras["mask"]).flatten(1)
+
+
+def classify(model, inputs, checkpoint):
+    if checkpoint["model_kind"] == "lvsm":
+        inputs = (inputs - checkpoint["input_mean"].to(inputs.device)) / checkpoint["input_std"].to(inputs.device)
+    prediction = decode_probabilities(model(inputs), checkpoint["db_representatives"])
+    if not all(torch.isfinite(value).all() for value in prediction):
+        raise ValueError("Classifier returned nonfinite predictions.")
+    return Prediction(*(value.cpu() for value in prediction))
+
+
+def _average_ranks(values):
+    _, inverse, counts = np.unique(values, return_inverse=True, return_counts=True)
+    return (counts.cumsum() - (counts + 1) / 2)[inverse]
+
+
+def classification_metrics(samples, prediction, gains, tiers):
+    error = (prediction.tier - tiers).abs()
+    result = {"samples": len(samples), "accuracy": (error == 0).float().mean().item(),
+              "within_one": (error <= 1).float().mean().item(),
+              "rps": ranked_probability_score(prediction.probabilities, tiers).item()}
+    slates = defaultdict(list)
+    for i, sample in enumerate(samples):
+        slates[context_key(sample)].append(i)
+    by_scene = defaultdict(list)
+    for indices in slates.values():
+        if len(indices) < 2:
+            continue
+        y, scores = gains[indices].numpy(), prediction.expected_tier[indices].numpy()
+        picked = y[np.isclose(scores, scores.max(), rtol=1e-7, atol=1e-9)].mean()
+        actual, predicted = _average_ranks(y), _average_ranks(scores)
+        actual -= actual.mean()
+        predicted -= predicted.mean()
+        norm = np.linalg.norm(actual) * np.linalg.norm(predicted)
+        rho = float(np.clip(actual @ predicted / norm, -1, 1)) if norm else None
+        by_scene[samples[indices[0]].scene_id].append((rho, float(y.max() - picked)))
+
+    def macro(index):
+        scenes = [[row[index] for row in rows if row[index] is not None] for rows in by_scene.values()]
+        scores = [np.mean(values) for values in scenes if values]
+        return float(np.mean(scores)) if scores else None
+
+    return {**result, "within_context_spearman": macro(0), "selection_regret_db": macro(1)}

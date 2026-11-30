@@ -2,7 +2,7 @@
 from torch import Tensor, nn
 import torch
 
-from gain_predictor.data.batches import prepare_images
+from src.data.batches import prepare_images
 
 
 class ContextPoseCNN(nn.Module):

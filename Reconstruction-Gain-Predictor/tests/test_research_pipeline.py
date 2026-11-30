@@ -8,20 +8,19 @@ import unittest
 from PIL import Image
 import torch
 
-from gain_predictor.checkpoints import load_run
-from gain_predictor.data.batches import collate_gain_samples, prepare_images
-from gain_predictor.data.manifest import build_manifest, load_manifest
-from gain_predictor.data.records import GainSample, audit_samples, context_key, deduplicate_samples, target_values
-from gain_predictor.data.splits import make_splits, restored_split
-from gain_predictor.feature_cache import FeatureStore, extract_features
-from gain_predictor.geometry import apply_frame, context_frame, rays, to_opencv
-from gain_predictor.metrics import selection_metrics
-from gain_predictor.models.backbone import FeatureBackbone
-from gain_predictor.models.lvsm import _LVSMSceneEncoder
-from gain_predictor.scoring import score_samples
-from gain_predictor.training import train
+from experiments.regressor.checkpoints import load_run
+from src.data.batches import collate_gain_samples, prepare_images
+from src.utils.manifest import load_manifest
+from src.data.records import GainSample, audit_samples, context_key, deduplicate_samples
+from experiments.regressor.scoring import target_values
+from experiments.regressor.splits import make_splits, restored_split
+from src.utils.geometry import apply_frame, context_frame, rays, to_opencv
+from src.models.lvsm import _LVSMSceneEncoder
+from experiments.regressor.scoring import score_samples, selection_metrics
+from dataset import build_manifest
+from lvsm_features import FeatureStore, extract_features
 from tests.verify_lvsm import reference_forward
-from train import parse_args
+from experiments.regressor.train import parse_args, train
 
 
 def example(root, context=0, candidate=0, gain=.1):
@@ -42,7 +41,7 @@ def tiny_encoder():
                              decoder_depth=2, latent_capacity=8).eval().requires_grad_(False)
 
 
-class TinyBackbone(FeatureBackbone):
+class TinyBackbone(torch.nn.Module):
     feature_dim = 3
     encoded = 0
     decoded = 0
@@ -215,6 +214,47 @@ class DatasetAndSplitTests(unittest.TestCase):
             self.assertEqual(load_manifest(output), samples)
             self.assertTrue(output.with_suffix(".audit.json").is_file())
 
+    def test_builder_skips_experiments_without_a_usable_base_before_loading_views(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            views = root / "views"
+            valid_views = views / "valid"
+            valid_views.mkdir(parents=True)
+            for i in range(2):
+                Image.new("RGB", (8, 8)).save(valid_views / f"{i}.png")
+            (valid_views / "transforms_train.json").write_text(json.dumps({
+                "camera_angle_x": .8,
+                "frames": [{"file_path": str(i), "transform_matrix": torch.eye(4).tolist()} for i in range(2)],
+            }))
+            metrics = {"base": {"averages": {"PSNR": 20}}, "candidate": {"averages": {"PSNR": 19}}}
+            valid = {"object_id": "valid", "experiment_id": "scored", "train_lattice_indices": [0],
+                     "metrics": metrics, "reconstructions": {
+                         "base": {"status": "complete"},
+                         "candidate": {"status": "complete", "candidate_lattice_index": 1},
+                     }}
+            unavailable = {"object_id": "no views", "reconstructions": {"base": {"status": "complete"}}}
+            records = [
+                {**unavailable, "experiment_id": "skip", "status": "skipped", "skip_reason": "Base failed"},
+                {**unavailable, "experiment_id": "failed", "metrics": metrics,
+                 "reconstructions": {"base": {"status": "failed", "error": "Reconstruction failed"}}},
+                {**unavailable, "experiment_id": "unscored", "metrics": {"candidate": metrics["candidate"]}},
+                {**unavailable, "experiment_id": "null-metrics", "metrics": None},
+                {**unavailable, "experiment_id": "eval-failed", "metrics": metrics,
+                 "reconstructions": {"base": {"status": "complete", "evaluation_status": "failed"}}},
+            ]
+            results = root / "results"
+            results.mkdir()
+            (results / "results.json").write_text(json.dumps({"results": [*records, valid]}))
+            output = root / "manifest.jsonl"
+            samples = build_manifest(results, views, output)
+            self.assertEqual([(s.experiment_id, s.candidate_psnr - s.base_psnr) for s in samples], [("scored", -1)])
+            audit = json.loads(output.with_suffix(".audit.json").read_text())
+            self.assertEqual({row["experiment_id"]: row["reason"] for row in audit["skipped_experiments"]}, {
+                "skip": "Base failed", "failed": "Reconstruction failed", "unscored": "Missing base PSNR",
+                "null-metrics": "Missing base PSNR",
+                "eval-failed": "Base evaluation status is failed",
+            })
+
 
 class CacheAndTrainingTests(unittest.TestCase):
     def test_legacy_labels_with_and_without_base_psnr(self):
@@ -228,20 +268,20 @@ class CacheAndTrainingTests(unittest.TestCase):
                 target_values([relative_only], "delta-db")
             torch.testing.assert_close(target_values([relative_only], "relative"), torch.tensor([[-.15]]))
 
-    def test_compare_evaluate_and_rank_cli_share_saved_splits(self):
+    def test_baselines_evaluate_and_rank_cli_share_saved_splits(self):
         import contextlib
         import io
-        import compare
-        import evaluate
-        import predict
+        from experiments.regressor import baselines
+        from experiments.regressor import evaluate
+        from experiments.regressor import predict
         with tempfile.TemporaryDirectory() as d, contextlib.redirect_stdout(io.StringIO()):
             root = Path(d)
             samples = [example(root, c, q, .1*(q-1)) for c in range(5) for q in range(3)]
             manifest = root/"data.jsonl"
             manifest.write_text(''.join(json.dumps(s.to_json())+'\n' for s in samples))
-            output = compare.main(["--dataset", str(manifest), "--mode", "context",
-                                   "--models", "mean", "geometry",
-                                   "--output-dir", str(root/"comparison")])
+            output = baselines.main(["--dataset", str(manifest), "--mode", "context",
+                                     "--models", "mean", "geometry",
+                                     "--output-dir", str(root/"comparison")])
             report = json.loads(output.read_text())
             self.assertEqual(set(report["models"]), {"mean", "geometry"})
             model = root/"comparison"/"geometry"/"model.pt"
@@ -278,7 +318,7 @@ class CacheAndTrainingTests(unittest.TestCase):
                                "--mode","overfit","--epochs","150","--batch-size","6", "--learning-rate",".01",
                                "--scheduler","none","--early-stopping-patience","0", "--log-every","150",
                                "--output",str(root/"head.pt"),"--log-dir",str(root/"logs")])
-            with patch("gain_predictor.models.lvsm.LVSMFeatureBackbone.__init__", side_effect=AssertionError("Backbone instantiated")):
+            with patch("src.models.lvsm.LVSMFeatureBackbone.__init__", side_effect=AssertionError("Backbone instantiated")):
                 train(args)
                 checkpoint, model = load_run(args.output)
                 prediction = score_samples(checkpoint, model, samples, path)

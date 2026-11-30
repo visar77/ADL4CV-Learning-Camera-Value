@@ -5,7 +5,7 @@ import random
 import numpy as np
 import torch
 
-from gain_predictor.data.records import sample_key
+from src.data.records import sample_key
 
 
 SPLIT_NAMES = ("train", "validation", "test")

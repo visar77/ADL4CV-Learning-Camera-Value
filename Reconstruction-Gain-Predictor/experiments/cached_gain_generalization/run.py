@@ -11,12 +11,13 @@ import time
 import numpy as np
 import torch
 
-from gain_predictor.artifacts import atomic_save, relative_path
-from gain_predictor.data.batches import collate_cameras
-from gain_predictor.data.records import context_key, sample_key, target_values
-from gain_predictor.geometry import geometry_features
-from gain_predictor.metrics import selection_metrics
-from gain_predictor.models.heads import feature_head_inputs
+from src.utils.file_io import atomic_save, relative_path
+from src.data.batches import collate_cameras
+from src.data.records import context_key, sample_key
+from experiments.regressor.scoring import target_values
+from src.utils.geometry import geometry_features
+from experiments.regressor.scoring import selection_metrics
+from experiments.regressor.models import feature_head_inputs
 
 from fit import Fit, MAX_EPOCHS, NEURAL_GRID, PATIENCE, RIDGE_GRID, fit_head, fit_ridge
 from prepare import FEATURES, SMALL, prepare, write_json

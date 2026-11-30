@@ -3,11 +3,11 @@ from pathlib import Path
 
 import torch
 
-from gain_predictor.artifacts import PROJECT_ROOT, file_sha256, resolve_reference
-from gain_predictor.devices import compute_precision, resolve_device
-from gain_predictor.feature_cache import compatible_implementation
-from gain_predictor.models import BACKBONES, create_model
-from gain_predictor.models.lvsm import LVSM_CHECKPOINT_NAME
+from experiments.regressor.models import BACKBONES, create_model
+from src.models.lvsm import LVSM_CHECKPOINT_NAME
+from src.utils.file_io import PROJECT_ROOT, file_sha256, resolve_reference
+from src.utils.devices import compute_precision, resolve_device
+from lvsm_features import compatible_implementation
 
 
 def load_frozen_backbone(config, checkpoint_path=None, device="auto"):

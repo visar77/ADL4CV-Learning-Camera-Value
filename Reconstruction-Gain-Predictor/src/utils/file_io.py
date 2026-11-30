@@ -8,7 +8,7 @@ import os
 import torch
 
 # Keep legacy relative paths and the default LVSM weights at the project root.
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 
 def relative_path(path, directory):

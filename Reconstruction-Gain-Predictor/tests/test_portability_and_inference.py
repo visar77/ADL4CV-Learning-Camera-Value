@@ -10,22 +10,23 @@ import unittest
 
 import torch
 
-from gain_predictor.artifacts import file_sha256, relative_path
-from gain_predictor.checkpoints import load_run
-from gain_predictor.data.manifest import load_manifest, relativize_manifest
-from gain_predictor.data.splits import make_splits, restored_split
-from gain_predictor.feature_cache import FeatureStore, extract_features
-from gain_predictor import GainEstimator
-from gain_predictor.inference import _intrinsics
-from gain_predictor.scoring import score_samples
-from gain_predictor.training import train
+from src.utils.file_io import file_sha256, relative_path
+from experiments.regressor.checkpoints import load_run
+from src.utils.manifest import load_manifest
+from experiments.regressor.splits import make_splits, restored_split
+from experiments.regressor.predict import GainEstimator
+from experiments.regressor.scoring import score_samples
+from experiments.regressor.manifest_migration import relativize_manifest
+from lvsm_features import FeatureStore, extract_features
+from experiments.regressor.predict import _context_images, _intrinsics
+from experiments.regressor.train import train
 from tests.test_research_pipeline import TinyBackbone, example
-from train import parse_args
+from experiments.regressor.train import parse_args
 
 
 class PortabilityAndInferenceTests(unittest.TestCase):
     def test_manifest_cache_run_and_direct_inference_after_relocation(self):
-        import predict
+        from experiments.regressor import predict
         with tempfile.TemporaryDirectory() as directory, contextlib.redirect_stdout(io.StringIO()):
             parent = Path(directory)
             original = parent / "original"
@@ -88,7 +89,7 @@ class PortabilityAndInferenceTests(unittest.TestCase):
                            "candidates":[{"id":str(i),"pose":s.candidate_pose} for i,s in enumerate(samples)]}
                 request_path = moved/"request.json"
                 request_path.write_text(json.dumps(request))
-                with patch.dict("gain_predictor.checkpoints.BACKBONES", {"tiny":lambda *args: TinyBackbone()}):
+                with patch.dict("experiments.regressor.checkpoints.BACKBONES", {"tiny":lambda *args: TinyBackbone()}):
                     offline = score_samples(ck, head, samples)
                     torch.testing.assert_close(offline, expected)
                     rows = predict.main(["--checkpoint",str(moved/"run"/"head.pt"),
@@ -102,7 +103,7 @@ class PortabilityAndInferenceTests(unittest.TestCase):
                 os.chdir(old_cwd)
 
     def test_missing_migration_target_explains_optional_step(self):
-        import prepare_data
+        from experiments.regressor import manifest_migration
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             existing = root / "table.jsonl"
@@ -110,7 +111,7 @@ class PortabilityAndInferenceTests(unittest.TestCase):
             missing = root / "table_v2.jsonl"
             error = io.StringIO()
             with contextlib.redirect_stderr(error), self.assertRaises(SystemExit) as raised:
-                prepare_data.main(["--relativize", str(missing)])
+                manifest_migration.main(["--relativize", str(missing)])
             self.assertEqual(raised.exception.code, 2)
             self.assertIn("need no migration", error.getvalue())
             self.assertIn(str(existing), error.getvalue())
@@ -126,7 +127,6 @@ class PortabilityAndInferenceTests(unittest.TestCase):
             _intrinsics(None, sizes)
         with self.assertRaises(ValueError):
             _intrinsics(None, sizes, fov=180)
-        from gain_predictor.inference import _context_images
         import numpy as np
         pixels = np.full((16,12,3), 64, dtype=np.uint8)
         a, _ = _context_images([pixels], 8)

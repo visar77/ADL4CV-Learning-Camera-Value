@@ -1,97 +1,115 @@
-"""Train a baseline, CNN, or gain head on a labelled manifest."""
-from __future__ import annotations
-
-from datetime import datetime
-from pathlib import Path
+"""Train a gain classifier on frozen LVSM embeddings or camera poses."""
 import argparse
+import json
+import math
+from pathlib import Path
 
-from gain_predictor.data.records import DEFAULT_TARGET
-from gain_predictor.devices import resolve_device
-from gain_predictor.models import MODELS
-from gain_predictor.models.heads import DEFAULT_HEAD_WIDTH, FEATURE_HEADS
-from gain_predictor.training import train
+import torch
+
+from lvsm_features import FeatureStore
+from src.data.records import sample_key, signed_gains
+from src.data.splits import load_actions, object_splits, observation_signatures
+from src.models.classifier import (
+    CLASSES, GainTiers, classification_loss, create_classifier, ranked_probability_score,
+)
+from src.utils.file_io import atomic_save, relative_path
+from src.utils.devices import resolve_device
+from src.utils.scoring import classifier_inputs
+
+SEED = 77
+MAX_EPOCHS = 140
+PATIENCE = 20
 
 
-def parse_args(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--dataset", type=Path, required=True)
-    parser.add_argument("--model", choices=MODELS, default="lvsm")
-    parser.add_argument("--mode", choices=("overfit", "context", "scene"), default="context")
-    parser.add_argument("--features", type=Path)
-    parser.add_argument("--output", type=Path)
-    parser.add_argument("--log-dir", type=Path)
-    parser.add_argument("--checkpoint-root", type=Path, default=Path("checkpoints"))
-    parser.add_argument("--model-name")
-    parser.add_argument("--epochs", type=int, default=50)
-    parser.add_argument("--batch-size", type=int, default=16)
-    parser.add_argument("--num-samples", type=int)
-    parser.add_argument("--scene-id")
-    parser.add_argument("--experiment-id")
-    parser.add_argument("--duplicates", choices=("mean", "keep"), default="mean")
-    parser.add_argument("--target", choices=("delta-db", "relative"), default=DEFAULT_TARGET,
-                        help="Signed candidate PSNR minus base PSNR in dB (default), or relative gain")
-    parser.add_argument("--split-file", type=Path)
-    parser.add_argument("--validation-fraction", type=float, default=.1)
-    parser.add_argument("--test-fraction", type=float, default=.1)
-    parser.add_argument("--validation-batch-size", type=int, default=8)
-    parser.add_argument("--validation-batches", type=int,
-                        help="Enable rolling validation with this batch limit per epoch (toy default: 1)")
-    parser.add_argument("--validation-window", type=int,
-                        help="Enable rolling validation with this many recent batches (toy default: 10)")
-    parser.add_argument("--learning-rate", type=float, default=1e-3)
-    parser.add_argument("--weight-decay", type=float, default=0.)
-    parser.add_argument("--dropout", type=float, default=0.)
-    parser.add_argument("--head", dest="head_type", choices=FEATURE_HEADS, default="mlp",
-                        help="Cached/LVSM gain head (default: mlp)")
-    parser.add_argument("--head-hidden-dim", type=int,
-                        help="Cached/LVSM gain-head width (default: 64 for mlp, 32 for coverage/pose)")
-    parser.add_argument("--head-hidden-layers", type=int, default=1,
-                        help="Number of hidden layers in the cached/LVSM gain head (default: 1)")
-    parser.add_argument("--ridge", type=float, default=1.)
-    parser.add_argument("--image-size", type=int, default=32)
-    parser.add_argument("--num-workers", type=int, default=0)
-    parser.add_argument("--balance-scenes", action="store_true")
-    parser.add_argument("--scheduler", choices=("none", "plateau", "cosine"), default="plateau")
-    parser.add_argument("--scheduler-factor", type=float, default=.5)
-    parser.add_argument("--scheduler-patience", type=int, default=5)
-    parser.add_argument("--min-learning-rate", type=float, default=1e-6)
-    parser.add_argument("--early-stopping-patience", type=int, default=20)
-    parser.add_argument("--min-delta", type=float, default=0.)
-    parser.add_argument("--log-every", type=int, default=10)
-    parser.add_argument("--seed", type=int, default=42)
-    parser.add_argument("--device", default="auto")
-    args = parser.parse_args(argv)
-    if args.head_hidden_dim is None:
-        args.head_hidden_dim = DEFAULT_HEAD_WIDTH[args.head_type]
-    validation_limits = (args.validation_batch_size, args.validation_batches, args.validation_window)
-    if any(limit is not None and limit < 1 for limit in validation_limits):
-        parser.error("Validation batch size, batch budget, and window must be positive")
-    rolling_requested = args.validation_batches is not None or args.validation_window is not None
-    if args.model not in {"cached", "lvsm"} or rolling_requested:
-        args.validation_batches = args.validation_batches or 1
-        args.validation_window = args.validation_window or 10
-    args.device = resolve_device(args.device)
-    if min(args.epochs, args.batch_size, args.image_size, args.log_every) < 1:
-        parser.error("epochs, batch size, image size and log frequency must be positive")
-    if min(args.head_hidden_dim, args.head_hidden_layers) < 1:
-        parser.error("Gain-head hidden width and layer count must be positive")
-    if args.num_workers < 0 or args.ridge < 0 or args.weight_decay < 0 or args.learning_rate <= 0:
-        parser.error("Invalid worker count or optimization parameters")
-    if not 0 <= args.dropout < 1 or not 0 < args.scheduler_factor < 1:
-        parser.error("Invalid dropout or scheduler factor")
-    if min(args.scheduler_patience, args.early_stopping_patience, args.min_learning_rate, args.min_delta) < 0:
-        parser.error("Patience, minimum learning rate and minimum delta must be nonnegative")
-    if args.model == "toy" and args.balance_scenes:
-        parser.error("--balance-scenes is currently supported for cached-feature training only")
-    name = args.model_name or f"psnr_{args.model}_{args.mode}"
-    timestamp = datetime.now().astimezone().strftime("%Y%m%d-%H%M%S-%f")
-    args.log_dir = args.log_dir or Path("runs") / name / timestamp
-    args.output = args.output or args.checkpoint_root / name / timestamp / "model.pt"
-    return args
+def fit_classifier(model, inputs, levels, training, validation, loss, epochs):
+    optimizer = torch.optim.AdamW(model.parameters(), lr=.003, weight_decay=.1)
+    scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(optimizer, factor=.5, patience=6, min_lr=1e-5)
+    best_rps, best_epoch, best_state = float("inf"), 0, None
+    train_x, train_y = inputs[training], levels[training]
+    val_x, val_y = inputs[validation], levels[validation]
+    for epoch in range(1, epochs + 1):
+        model.train()
+        optimizer.zero_grad(set_to_none=True)
+        objective = classification_loss(model(train_x), train_y, loss)
+        objective.backward()
+        optimizer.step()
+        model.eval()
+        with torch.no_grad():
+            rps = ranked_probability_score(model(val_x).softmax(dim=1), val_y).item()
+        if not math.isfinite(rps):
+            raise ValueError("Validation RPS is nonfinite.")
+        scheduler.step(rps)
+        if rps < best_rps - 1e-6:
+            best_rps, best_epoch = rps, epoch
+            best_state = {key: value.detach().cpu().clone() for key, value in model.state_dict().items()}
+        if epoch - best_epoch >= PATIENCE:
+            break
+    return best_state, best_epoch, best_rps
+
+
+def train(args):
+    device = resolve_device(args.device)
+    torch.manual_seed(args.seed)
+    samples = load_actions(args.dataset, args.views_root)
+    groups, assignments = object_splits(samples, args.seed, args.split_file)
+    training = groups["train"]
+    gains = signed_gains(samples)
+    calibration = GainTiers.fit(gains[training])
+    levels = calibration.levels(gains).to(device)
+
+    store = FeatureStore(args.features) if args.model == "lvsm" else None
+    if store is not None and store.spec.get("name") != "lvsm":
+        raise ValueError("The LVSM classifier requires an LVSM feature cache.")
+    inputs = classifier_inputs(samples, store)
+    config = {"format": "gain_classifier_v1", "model_kind": args.model, "loss": args.loss,
+              "embedding_dim": inputs.shape[1] if store is not None else 0,
+              "db_cutoffs": calibration.cutoffs, "db_representatives": calibration.representatives}
+    model = create_classifier(args.model, config["embedding_dim"]).to(device)
+    if store is not None:
+        mean = inputs[training].mean(0)
+        std = inputs[training].std(0, unbiased=False).clamp_min(1e-5)
+        inputs = (inputs - mean) / std
+        config.update(input_mean=mean, input_std=std, backbone_spec=store.spec, feature_identity=store.identity)
+
+    counts = torch.bincount(levels[training], minlength=CLASSES).float() + .5
+    output_layer = model[-1] if store is not None else model.correction[-1]
+    with torch.no_grad():
+        output_layer.bias.copy_((counts / counts.sum()).log())
+    state, best_epoch, validation_rps = fit_classifier(
+        model, inputs.to(device), levels, training, groups["validation"], args.loss, args.epochs,
+    )
+
+    paths = {"dataset_path": args.dataset, "views_root": args.views_root, "features_path": args.features,
+             "backbone_checkpoint": store.backbone_path if store is not None else None}
+    config.update({name: relative_path(path, args.output.parent) for name, path in paths.items() if path is not None})
+    config.update(model=state, best_epoch=best_epoch, validation_rps=validation_rps, seed=args.seed,
+                  splits={"objects": assignments, "sample_ids": {
+                      name: [sample_key(samples[i]) for i in indices] for name, indices in groups.items()}},
+                  sample_signatures=observation_signatures(samples, include_images=store is not None))
+    atomic_save(config, args.output)
+    print(json.dumps({"checkpoint": str(args.output), "best_epoch": best_epoch, "validation_rps": validation_rps,
+                      "samples": {name: len(indices) for name, indices in groups.items()}}, indent=2))
+    return args.output
 
 
 def main(argv=None):
-    return train(parse_args(argv))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--dataset", required=True, type=Path)
+    parser.add_argument("--features", type=Path)
+    parser.add_argument("--views-root", type=Path)
+    parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--model", choices=("lvsm", "pose-only"), default="lvsm")
+    parser.add_argument("--loss", choices=("softmax-ce", "ordinal-bce"), default="softmax-ce")
+    parser.add_argument("--split-file", type=Path)
+    parser.add_argument("--seed", type=int, default=SEED)
+    parser.add_argument("--epochs", type=int, default=MAX_EPOCHS)
+    parser.add_argument("--device", default="auto")
+    args = parser.parse_args(argv)
+    if (args.features is not None) != (args.model == "lvsm"):
+        parser.error("--features is required for lvsm training and unused for pose-only training.")
+    if args.epochs < 1:
+        parser.error("--epochs must be positive.")
+    return train(args)
 
 
 if __name__ == "__main__":

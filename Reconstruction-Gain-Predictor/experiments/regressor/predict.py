@@ -1,93 +1,27 @@
-"""Direct gain inference from ordinary images and cameras; no manifests or labels."""
+"""Predict candidate gains from new inputs or rank records using a trained model."""
 from __future__ import annotations
 
 from pathlib import Path
-import math
+import argparse
+import json
 
-from PIL import Image
-import numpy as np
 import torch
 
-from gain_predictor.checkpoints import load_frozen_backbone, load_run
-from gain_predictor.devices import autocast_for, compute_precision, resolve_device
-from gain_predictor.geometry import geometry_features, to_opencv
-from gain_predictor.models.heads import feature_head_inputs
-from gain_predictor.scoring import normalize_matrix
+from src.data.batches import _context_images, _intrinsics, _poses
+from src.utils.file_io import resolve_reference
+from experiments.regressor.checkpoints import load_frozen_backbone, load_run
+from src.utils.manifest import load_manifest
+from src.data.records import sample_key
+from experiments.regressor.splits import select_samples
+from src.utils.devices import autocast_for, compute_precision, resolve_device
+from src.utils.geometry import geometry_features, to_opencv
+from experiments.regressor.models import feature_head_inputs
+from experiments.regressor.scoring import normalize_matrix, score_samples
 
 
 def candidate_utility(predicted_gain: torch.Tensor) -> torch.Tensor:
     """Predicted value when keeping the base is available at zero gain."""
     return predicted_gain.clamp_min(0)
-
-
-def _context_images(images, image_size):
-    if isinstance(images, (str, Path, Image.Image)) or getattr(images, "ndim", None) == 3:
-        images = [images]
-    tensors, sizes = [], []
-    for image in images:
-        if isinstance(image, (str, Path)):
-            with Image.open(image) as source:
-                image = source.convert("RGB")
-        elif not isinstance(image, Image.Image):
-            if isinstance(image, torch.Tensor):
-                image = image.detach().cpu().permute(1, 2, 0).numpy()
-            image = np.asarray(image)
-            if image.ndim != 3 or image.shape[-1] not in {3, 4}:
-                raise ValueError("Images must be RGB/RGBA arrays [H,W,C] or tensors [C,H,W].")
-            if np.issubdtype(image.dtype, np.floating):
-                if not np.isfinite(image).all() or image.min() < 0 or image.max() > 1:
-                    raise ValueError("Floating RGB input must be finite and in [0,1].")
-                image = np.round(image * 255).astype(np.uint8)
-            elif image.dtype != np.uint8:
-                raise ValueError("Images must use uint8 [0,255] or floating point [0,1].")
-            image = Image.fromarray(image)
-        sizes.append(image.size)
-        image = image.convert("RGB").resize((image_size, image_size), Image.Resampling.BILINEAR)
-        tensors.append(torch.from_numpy(np.array(image, copy=True)).permute(2, 0, 1))
-    if not tensors:
-        raise ValueError("At least one context image is required.")
-    return torch.stack(tensors)[None], sizes
-
-
-def _poses(values, expected=None):
-    values = torch.as_tensor(values, dtype=torch.float32)
-    if values.numel() == 0 or values.numel() % 16:
-        raise ValueError("Camera poses must be 4x4 camera-to-world matrices.")
-    values = values.reshape(-1, 4, 4)
-    if not torch.isfinite(values).all() or (expected is not None and len(values) != expected):
-        raise ValueError("Camera poses must be finite and match the image count.")
-    if not torch.allclose(values[:, 3], torch.tensor([0., 0., 0., 1.]).expand(len(values), -1), atol=1e-5):
-        raise ValueError("Camera-to-world poses must have bottom row [0,0,0,1].")
-    return values
-
-
-def _intrinsics(values, sizes, fov=None):
-    count = len(sizes)
-    dimensions = torch.tensor(sizes, dtype=torch.float32)
-    if values is None:
-        if fov is None or not math.isfinite(fov) or not 0 < fov < math.pi:
-            raise ValueError("Provide intrinsics or camera_angle_x in radians (between 0 and pi).")
-        fx = 1 / (2 * math.tan(fov / 2))
-        result = torch.tensor([fx, fx, .5, .5]).repeat(count, 1)
-        result[:, 1] *= dimensions[:, 0] / dimensions[:, 1]
-    else:
-        values = torch.as_tensor(values, dtype=torch.float32)
-        if values.shape == (3, 3):
-            values = values[None].expand(count, -1, -1)
-        elif values.shape == (4,):
-            values = values[None].expand(count, -1)
-        if values.shape == (count, 3, 3):
-            if not torch.allclose(values[:, 0, 1], torch.zeros(count), atol=1e-6):
-                raise ValueError("Skewed intrinsic matrices are not supported.")
-            result = torch.stack((values[:, 0, 0] / dimensions[:, 0], values[:, 1, 1] / dimensions[:, 1],
-                                  values[:, 0, 2] / dimensions[:, 0], values[:, 1, 2] / dimensions[:, 1]), -1)
-        elif values.shape == (count, 4):
-            result = values.clone()
-        else:
-            raise ValueError("Intrinsics must be pixel K [3,3]/[N,3,3] or normalized [4]/[N,4].")
-    if not torch.isfinite(result).all() or (result[:, :2] <= 0).any():
-        raise ValueError("Intrinsics must be finite with positive focal lengths.")
-    return result
 
 
 class GainEstimator:
@@ -184,3 +118,108 @@ class GainEstimator:
         """Report nonnegative candidate utilities in the checkpoint's gain units."""
         gains = self.predict(context_images, context_poses, candidate_poses, **camera_options)
         return candidate_utility(gains)
+
+
+def report_predictions(rows, gains, rank):
+    utilities = candidate_utility(gains)
+    for row, gain, utility in zip(rows, gains.tolist(), utilities.tolist(), strict=True):
+        row.update(predicted_gain=gain, predicted_utility=utility)
+        if row.get("target") == "delta-db":
+            row["predicted_delta_db"] = gain
+    if rank:
+        rows.sort(key=lambda row: row["predicted_utility"], reverse=True)
+    print(json.dumps(rows, indent=2, allow_nan=False))
+    return rows
+
+
+def predict_request(args):
+    request = json.loads(args.input.read_text())
+    context = request.get("context", [])
+    candidates = request.get("candidates", [])
+    if args.candidate_id:
+        candidates = [c for c in candidates if str(c.get("id")) == args.candidate_id]
+    if args.num_samples is not None:
+        if not 1 <= args.num_samples <= len(candidates):
+            raise ValueError("--num-samples must be between one and the number of candidates.")
+        candidates = candidates[:args.num_samples]
+    if not context or not candidates:
+        raise ValueError("Direct input needs nonempty context and candidates lists.")
+    ids = [str(c.get("id", i)) for i, c in enumerate(candidates)]
+    if len(set(ids)) != len(ids):
+        raise ValueError("Candidate IDs must be unique.")
+    def pose(camera):
+        value = camera.get("pose", camera.get("transform_matrix"))
+        if value is None:
+            raise ValueError("Each camera needs a pose (4x4 camera-to-world matrix).")
+        return value
+    def intrinsics(cameras):
+        values = [c.get("intrinsics", request.get("intrinsics")) for c in cameras]
+        if all(v is None for v in values):
+            return None
+        if any(v is None for v in values):
+            raise ValueError("Supply intrinsics for every camera or a common camera_angle_x.")
+        return values
+    images = [resolve_reference(c["image"], args.input.resolve().parent) for c in context]
+    predictor = GainEstimator(args.checkpoint, backbone_checkpoint=args.lvsm_checkpoint,
+                              device=args.device, candidate_batch_size=args.candidate_batch_size)
+    values = predictor.predict(images, [pose(c) for c in context], [pose(c) for c in candidates],
+                               context_intrinsics=intrinsics(context), candidate_intrinsics=intrinsics(candidates),
+                               camera_angle_x=request.get("camera_angle_x"),
+                               candidate_image_size=request.get("candidate_image_size"),
+                               camera_convention=request.get("camera_convention", "blender"))
+    rows = [{"candidate": identifier, "target": predictor.config["target"]} for identifier in ids]
+    return report_predictions(rows, values, args.rank)
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--checkpoint", type=Path, required=True)
+    inputs = parser.add_mutually_exclusive_group()
+    inputs.add_argument("--dataset", type=Path, help="Offline labelled manifest")
+    inputs.add_argument("--input", type=Path, help="Direct JSON request with context images/cameras and candidates")
+    parser.add_argument("--features", type=Path)
+    parser.add_argument("--lvsm-checkpoint", type=Path)
+    parser.add_argument("--sample-index", type=int, default=0)
+    parser.add_argument("--num-samples", type=int)
+    parser.add_argument("--scene-id")
+    parser.add_argument("--experiment-id")
+    parser.add_argument("--candidate-id")
+    parser.add_argument("--rank", action="store_true")
+    parser.add_argument("--device", default="auto")
+    parser.add_argument("--candidate-batch-size", type=int, default=1)
+    args = parser.parse_args(argv)
+    args.device = resolve_device(args.device)
+    if args.input:
+        if args.features:
+            parser.error("--features is for offline manifests; direct inference prepares features automatically")
+        return predict_request(args)
+    checkpoint, model = load_run(args.checkpoint, args.device)
+    samples = select_samples(load_manifest(args.dataset or Path(checkpoint["dataset_path"])),
+                             count=args.num_samples, scene_id=args.scene_id, experiment_id=args.experiment_id,
+                             duplicates=checkpoint["duplicates"])
+    if args.candidate_id:
+        samples = [s for s in samples if s.candidate_id == args.candidate_id or
+                   any(source.endswith("\x1f" + args.candidate_id) for source in s.label_sources)]
+    if not args.rank:
+        if not 0 <= args.sample_index < len(samples):
+            raise ValueError("Sample index is outside the selected candidates.")
+        samples = [samples[args.sample_index]]
+    if not samples:
+        raise ValueError("No candidate samples selected.")
+    if args.rank:
+        from src.data.records import context_key
+        if len({context_key(s) for s in samples}) != 1:
+            raise ValueError("--rank requires one physical context; select --scene-id and --experiment-id.")
+    values = score_samples(checkpoint, model, samples, args.features, args.device, args.lvsm_checkpoint).flatten()
+    rows = [{"sample": sample_key(s), "candidate": s.candidate_id,
+             "target": checkpoint["target"], "ground_truth_relative_gain": s.psnr_gain}
+            for s in samples]
+    if checkpoint["target"] == "relative":
+        for row, sample, value in zip(rows, samples, values.tolist(), strict=True):
+            row["predicted_delta_db"] = (value * abs(sample.base_psnr)
+                                         if sample.base_psnr is not None else None)
+    return report_predictions(rows, values, args.rank)
+
+
+if __name__ == "__main__":
+    main()

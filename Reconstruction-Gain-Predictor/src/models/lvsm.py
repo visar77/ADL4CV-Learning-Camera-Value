@@ -7,9 +7,8 @@ import urllib.request
 from torch import Tensor, nn
 import torch
 
-from .backbone import FeatureBackbone
-from gain_predictor.data.batches import DEFAULT_IMAGE_SIZE, prepare_images
-from gain_predictor.geometry import apply_frame, context_frame, rays
+from src.data.batches import DEFAULT_IMAGE_SIZE, prepare_images
+from src.utils.geometry import apply_frame, context_frame, rays
 
 
 LVSM_PATCH_SIZE = 8
@@ -178,7 +177,7 @@ class _LVSMSceneEncoder(nn.Module):
                                       candidate_intrinsics[:, None], *images.shape[-2:])[:, 0]
 
 
-class LVSMFeatureBackbone(FeatureBackbone):
+class LVSMFeatureBackbone(nn.Module):
     feature_dim = 768
 
     def __init__(self, checkpoint: Path, image_size=DEFAULT_IMAGE_SIZE,
