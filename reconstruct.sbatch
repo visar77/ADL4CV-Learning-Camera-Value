@@ -15,7 +15,7 @@ set -eo pipefail
 if [[ $# == 1 && "$1" == --check-order ]]; then
   cd "$(dirname "${BASH_SOURCE[0]}")"
   batch_python="$HOME/miniforge3/envs/adl4cv-learning/bin/python"
-elif (( $# == 0 )); then
+elif (( $# == 0 )) || [[ $# == 4 && "$1" == --sync-roots ]] || [[ $# == 2 && "$1" == --pilot ]]; then
   cd "${SLURM_SUBMIT_DIR:?Submit with sbatch from the repository root}"
   scratch_root="${FASTGS_SCRATCH_ROOT:-/scratch/vc15/${USER:?}}"
 
@@ -38,12 +38,22 @@ else
   exit 2
 fi
 
+if [[ "${1:-}" == --pilot ]]; then
+  exec "$batch_python" -B -u ObjaverseRenderer/reconstruct_single_object.py "$2"
+fi
+
 "$batch_python" -B -u - "$@" <<'PY'
 from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path('ObjaverseRenderer').resolve()))
 import orchestrator
+from sync_reconstruction import run_lock
+
+if sys.argv[1:2] == ['--sync-roots']:
+    roots = [str(orchestrator.CONFIG[key]) for key in ('run_root', 'views_root', 'results_root')]
+    if roots != sys.argv[2:]:
+        raise SystemExit('Run or output paths changed since submission. Submit the pipeline again.')
 
 manifest = orchestrator.check_prepared_run()
 print('Run:', orchestrator.CONFIG['run_root'])
@@ -67,6 +77,7 @@ if len(ordered_objects) == 50:
     orchestrator.discover_objects = discover_in_batch_order
     print('Object order: original 20 first, then the 30 additions.')
 
+
 if sys.argv[1:] == ['--check-order']:
     skip_path = orchestrator.CONFIG['run_root'] / 'skipped_objects.json'
     skips = orchestrator.load_json(skip_path) if skip_path.is_file() else {}
@@ -76,6 +87,7 @@ if sys.argv[1:] == ['--check-order']:
     print('Batch order check passed.')
     raise SystemExit(0)
 
-orchestrator.main(['--use-candidate-base', '--skip-failed-object'])
+with run_lock(orchestrator.CONFIG['run_root']):
+    orchestrator.main(['--use-candidate-base', '--skip-failed-object'])
 print('Batch sweep finished.')
 PY

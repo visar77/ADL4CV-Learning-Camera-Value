@@ -380,6 +380,103 @@ FastGS's native trainer for scratch training and the FastGS adapter for
 PLY-initialized training. `evaluate_metrics.py` can also be run independently
 to evaluate saved reconstructions.
 
+### Sync views and scores from Slurm
+
+Run the submission wrapper from the repository root. Prepare the run first
+if you are submitting the full sweep.
+It submits the regular GPU batch and a one-CPU job with an `afterany`
+dependency. A timeout still triggers export of finished views and scored
+candidates. Use one active pipeline per run root and give each independent
+corpus its own dataset ID. Schedule manual changes to the same corpus when
+its jobs are idle.
+
+Create a **private Hugging Face dataset repository** and grant teammates read
+access. On the upload host, install `zstd` and `huggingface_hub`, and run
+`hf auth login` with a [fine-grained token](https://huggingface.co/settings/tokens)
+that grants write access to this dataset. `hf auth whoami` confirms the active
+account. The CPU job needs access to the saved token if it uploads directly.
+The Python used by the CPU job defaults to `python3`. Set `FASTGS_SYNC_PYTHON`
+to an absolute interpreter path if you install the library in a virtual
+environment. Confirm that the CPU partition mounts the configured data paths
+and supports outbound HTTPS for the Hub and its storage backend.
+
+```bash
+python3 -m pip install 'huggingface_hub>=1,<2'
+hf auth login
+
+python3 -B submit_reconstruction_sync.py \
+  --cpu-partition YOUR_CPU_PARTITION \
+  --repo YOUR_ORG/fastgs-data --dataset-id fastgs-50
+```
+
+#### Single-object cluster pilot
+
+Choose a GLB already present in the configured `objects_root`, using its
+filename stem as the object ID. `--experiment-id` limits the pilot to one
+experiment. Omit it to run the full experiment suite for that object.
+
+```bash
+python3 -B submit_reconstruction_sync.py \
+  --cpu-partition YOUR_CPU_PARTITION --repo YOUR_ORG/fastgs-data \
+  --dataset-id wood-box-sync --object-id 'Wood Box' \
+  --experiment-id random_3_seed_77
+```
+
+A fresh pilot renders with scene normalization and bounding-box initialization
+under `<run_root>/.fastgs-sync/pilots/pilot-wood-box-sync/`. It reads the source
+GLB from the configured location. The export only scans that pilot's outputs
+and publishes under `runs/pilot-wood-box-sync/`. To pull it, use
+`--dataset-id pilot-wood-box-sync`. Use a new dataset ID to test a new renderer
+change from scratch. Reusing the same ID resumes the same pilot.
+
+The submission prints both Slurm job IDs. To check the pilot, verify that the
+GPU log finishes the selected experiment and the CPU log records a Hub
+revision with one views archive and one scores archive. For a `--stage-only`
+pilot, use the staging directory printed at submission with the `publish`
+command below.
+
+#### Archives and workstation pulls
+
+The CPU job writes a staged index and `.tar.zst` archives to
+`.fastgs-sync/<dataset-id>/` under the GPU job's output root. Each object has
+independent view and score archives. The export includes camera manifests,
+referenced train and test PNGs, scene metadata, and predictor-ready PSNR,
+SSIM, and LPIPS scores.
+Cluster-local source paths are omitted or made relative in the exported
+JSON. Training directories and 3D geometry stay on the cluster. The uploader
+uses the Hub index to skip unchanged payloads and publishes the index and
+changed archives in one commit. The CPU job log records the revision and the
+number and size of the archives submitted.
+
+Use `--stage-only` when the CPU partition has no outbound HTTPS. Run the
+following from the approved transfer host with access to the staged directory.
+The same command retries a failed upload from an earlier CPU job. For automatic
+transfer, schedule it on that host after `index.json` exists. Repeated runs
+are safe, and the uploader skips data already present on the Hub.
+
+```bash
+python3 -B ObjaverseRenderer/sync_reconstruction.py publish \
+  --repo YOUR_ORG/fastgs-data \
+  --staging-dir /path/to/run/.fastgs-sync/fastgs-50
+```
+
+On a workstation with `zstd` and `huggingface_hub`, authenticate with a read
+token and pull into a dedicated directory. Add `--revision COMMIT_SHA` for a
+specific snapshot, or schedule the same command on the workstation to follow
+`main`. The pull command verifies archives and switches `current` only after
+the requested revision is ready. It retains previous revisions and hard-links
+unchanged files. Treat this directory as a read-only dataset and write training
+outputs elsewhere.
+
+```bash
+python3 -B ObjaverseRenderer/sync_reconstruction.py pull \
+  --repo YOUR_ORG/fastgs-data --dataset-id fastgs-50 --destination "$HOME/fastgs-data"
+
+cd Reconstruction-Gain-Predictor
+python prepare_data.py --views-root "$HOME/fastgs-data/current/views" \
+  --results-root "$HOME/fastgs-data/current/results" --object-id 'Wood Box'
+```
+
 ## Implementation layout
 
 | Module | Responsibility |
