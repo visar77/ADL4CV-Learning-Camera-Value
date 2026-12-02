@@ -91,9 +91,9 @@ origin and apply a uniform scale so its half-diagonal is one. Blender applies
 the transform to the entire imported hierarchy before placing cameras. All
 train and test poses share that normalized frame, with the same camera
 directions, FOV, and framing relative to object size. The renderer writes a
-`points3d.ply` using the demo's bounding-box initializer. It samples 100,000
-gray points uniformly in a cube centered on the object, with a half-width of
-1.5 times its bounding radius and RNG seed 77. In normalized coordinates the
+`points3d.ply` using the bounding-box initializer. It samples 50,000 points
+uniformly in a cube centered on the object, with a half-width of 1.5 times its
+bounding radius, using FastGS's random color model and RNG seed 77. In normalized coordinates the
 cube is `[-1.5, 1.5]^3`. FastGS uses it for scratch reconstruction, and
 base-cloud candidates start from the trained base Gaussians.
 
