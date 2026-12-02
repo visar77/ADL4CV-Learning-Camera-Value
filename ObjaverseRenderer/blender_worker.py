@@ -292,6 +292,36 @@ def write_transforms(path, horizontal_fov, frames):
         )
 
 
+def tight_world_bounds():
+    """Return the world-space (minimum, maximum) over every mesh vertex in the open scene."""
+    import bpy
+    import numpy as np
+
+    bpy.context.view_layer.update()
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    points = []
+    for obj in bpy.context.scene.objects:
+        if obj.type != "MESH":
+            continue
+        evaluated = obj.evaluated_get(depsgraph)
+        mesh = evaluated.to_mesh()
+        try:
+            vertices = np.empty(len(mesh.vertices) * 3, dtype=np.float64)
+            mesh.vertices.foreach_get("co", vertices)
+        finally:
+            evaluated.to_mesh_clear()
+        if not len(vertices):
+            continue
+        matrix = np.array(obj.matrix_world, dtype=np.float64)
+        points.append(vertices.reshape(-1, 3) @ matrix[:3, :3].T + matrix[:3, 3])
+    if not points:
+        raise RuntimeError("No mesh vertices in the scene.")
+    points = np.concatenate(points)
+    if not np.isfinite(points).all():
+        raise ValueError("Nonfinite mesh vertices in the scene.")
+    return points.min(axis=0), points.max(axis=0)
+
+
 def main():
     # The worker script and sampling.py should be beside one another.
     worker_dir = os.path.dirname(os.path.abspath(__file__))
@@ -351,11 +381,13 @@ def main():
     }
     if normalization is not None:
         metadata["scene_normalization"] = normalization
+    seed_bounds = None
     if bounding_box_init:
+        seed_bounds = tight_world_bounds()
         metadata["point_cloud_initialization"] = {
             **BOUNDING_BOX_INITIALIZATION,
-            "center": list(center),
-            "bounding_radius": bounding_radius,
+            "min": seed_bounds[0].tolist(),
+            "max": seed_bounds[1].tolist(),
         }
 
     # Record the coordinate frame before any output that a retry could reuse.
@@ -363,8 +395,8 @@ def main():
     temporary = metadata_path.with_suffix(".json.tmp")
     temporary.write_text(json.dumps(metadata, indent=2), encoding="utf-8")
     temporary.replace(metadata_path)
-    if bounding_box_init:
-        write_bounding_box_points(Path(object_dir) / "points3d.ply", center, bounding_radius)
+    if seed_bounds is not None:
+        write_bounding_box_points(Path(object_dir) / "points3d.ply", *seed_bounds)
     os.makedirs(image_train_dir, exist_ok=True)
     os.makedirs(image_test_dir, exist_ok=True)
 

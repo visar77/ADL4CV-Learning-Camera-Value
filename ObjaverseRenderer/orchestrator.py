@@ -189,8 +189,10 @@ def save_json(path, value):
 
 def ensure_views(object_id, rerender, normalize_scene=None, bounding_box_init=None):
     object_dir = CONFIG["views_root"] / object_id
-    if normalize_scene is not None:
-        check_output_frame(object_dir, normalize_scene, bounding_box_init)
+    # Without a prepared run, require the renderer's default: normalized views with the tight-bounds seed.
+    if normalize_scene is None:
+        normalize_scene, bounding_box_init = True, True
+    check_output_frame(object_dir, normalize_scene, bounding_box_init)
     global_dir = object_dir / "global_transforms"
     train_manifest = global_dir / "transforms_train.json"
     test_manifest = global_dir / "transforms_test.json"
