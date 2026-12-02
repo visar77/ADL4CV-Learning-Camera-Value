@@ -4,6 +4,7 @@ import argparse
 import copy
 import hashlib
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -13,6 +14,9 @@ from gaussian_initialization import sha256
 
 ROOT = Path(__file__).resolve().parent
 FASTGS_DIR = ROOT.parent / "FastGS"
+METRICS_SCRIPT = ROOT / "fastgs_metrics.py"
+# PSNR and SSIM from the previous evaluator are equivalent for matching inputs.
+LEGACY_EVALUATOR_SHA256 = "42c164d184f1eea31eaaba984f3a418d6a95bc71b3b8e222b0f29d3a2b5ac3ae"
 DEFAULT_ITERATION = 30000
 if str(FASTGS_DIR) not in sys.path:
     sys.path.insert(0, str(FASTGS_DIR))
@@ -65,18 +69,24 @@ def evaluate_reconstruction(reconstruction_dir, dataset_dir, train_indices, iter
                 (reconstruction_dir / "test").resolve(),
                 target_is_directory=True,
             )
+            metrics_env = os.environ.copy()
+            python_paths = [str(Path(fastgs_dir).resolve())]
+            if metrics_env.get("PYTHONPATH"):
+                python_paths.append(metrics_env["PYTHONPATH"])
+            metrics_env["PYTHONPATH"] = os.pathsep.join(python_paths)
             subprocess.run(
                 [
                     python,
-                    str(fastgs_dir / "metrics.py"),
+                    str(METRICS_SCRIPT),
                     "--model_paths",
                     str(metrics_dir),
                 ],
                 cwd=fastgs_dir,
+                env=metrics_env,
                 check=True,
             )
             if not (metrics_dir / "results.json").is_file() or not (metrics_dir / "per_view.json").is_file():
-                raise RuntimeError("FastGS metrics.py did not produce metrics; inspect its preceding CUDA/LPIPS error output")
+                raise RuntimeError("FastGS metric evaluation did not produce both results.json and per_view.json")
             with (metrics_dir / "results.json").open(encoding="utf-8") as file:
                 averages = json.load(file)[f"ours_{iteration}"]
             with (metrics_dir / "per_view.json").open(encoding="utf-8") as file:
@@ -218,6 +228,9 @@ def main(argv=None, shared_cache=None):
         return
 
     evaluation_cache = shared_cache if shared_cache is not None else {}
+    evaluator_sha256 = hashlib.sha256(
+        (sha256(Path(__file__)) + sha256(METRICS_SCRIPT)).encode()
+    ).hexdigest()
     for result_path in paths:
         with result_path.open(encoding="utf-8") as file:
             result = json.load(file)
@@ -272,10 +285,11 @@ def main(argv=None, shared_cache=None):
                           "training_cameras_sha256": hashlib.sha256(
                               json.dumps({"camera_angle_x": train_corpus["camera_angle_x"],
                                           "frames": training_frames}, sort_keys=True).encode()).hexdigest(),
-                          "evaluator_sha256": sha256(Path(__file__))}
+                          "evaluator_sha256": evaluator_sha256}
+            legacy_provenance = {**provenance, "evaluator_sha256": LEGACY_EVALUATOR_SHA256}
             cache_key = (str(reconstruction_dir.resolve()), json.dumps(provenance, sort_keys=True))
             if (not args.redo and has_metrics_for_iteration(result, metrics, name, iteration)
-                    and result["metrics_provenance"].get(name) == provenance):
+                    and result["metrics_provenance"].get(name) in (provenance, legacy_provenance)):
                 print(f"Skipping {result.get('object_id')}/{result.get('experiment_id')}/{name}: metrics already complete")
                 evaluation_cache[cache_key] = metrics[name]
                 continue

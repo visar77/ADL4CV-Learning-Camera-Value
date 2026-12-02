@@ -18,7 +18,7 @@ import tempfile
 from gaussian_initialization import sha256
 
 
-METRICS = ("PSNR", "SSIM", "LPIPS")
+METRICS = ("PSNR", "SSIM")
 KINDS = ("views", "results")
 HEX_DIGEST = re.compile(r"[0-9a-f]{64}")
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"

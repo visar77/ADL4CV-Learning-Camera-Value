@@ -14,16 +14,18 @@ functionality reference.
 | [renderer.py](renderer.py) | Render an object's complete train/test corpus through Blender. |
 | [orchestrator.py](orchestrator.py) | Optionally render missing corpora, then train base and candidate reconstructions. |
 | [comparison_base_cloud_and_fresh_candidates.py](benchmarks/comparison_base_cloud_and_fresh_candidates.py) | Compare fresh candidate training with 3k-step adaptation from a shared base cloud. |
-| [evaluate_metrics.py](evaluate_metrics.py) | Evaluate saved reconstructions independently of training. |
+| [evaluate_metrics.py](evaluate_metrics.py) | Score saved reconstructions on held-out views with PSNR and SSIM. |
 | [experiment_viewer.py](experiment_viewer.py) | Visualize an experiment's selected training cameras. |
 
 ## Requirements and setup
 
 Use the existing FastGS Python/CUDA environment for training and evaluation.
-It supplies NumPy, Pillow, plyfile, PyTorch, torchvision, LPIPS, and the native
-FastGS CUDA extensions. The renderer launcher, sampling, configuration, and
-reporting use the Python standard library. The camera viewer additionally needs
-NumPy and Matplotlib. No FastGS source modifications are required.
+It supplies NumPy, Pillow, plyfile, PyTorch, torchvision, and the native FastGS
+CUDA extensions. The login-node setup still downloads the VGG LPIPS weights,
+and `prepare_reconstruction.sh --check-scratch` still checks that cache.
+The renderer launcher, sampling, configuration, and reporting use the Python
+standard library. The camera viewer additionally needs NumPy and Matplotlib.
+No FastGS source modifications are required.
 
 FastGS defaults to the sibling checkout `../FastGS`. Training/evaluation commands
 accept `--fastgs-dir /path/to/FastGS` and `--python /path/to/gpu-env/bin/python`.
@@ -212,6 +214,11 @@ the seeded ring and mark the first/most recent base camera.
 
 ## Matched benchmarking
 
+The matched comparison and run-to-run variability reports still require saved
+LPIPS scores alongside PSNR and SSIM. With the current evaluator, fresh runs
+reach report generation without the required LPIPS scores. Use `--dry-run` to
+validate a new plan.
+
 The benchmark entry point is
 [comparison_base_cloud_and_fresh_candidates.py](benchmarks/comparison_base_cloud_and_fresh_candidates.py).
 Its matching configuration is
@@ -235,13 +242,11 @@ Candidates are paired by their deterministic strategy/action IDs (for example
 `random-1`); the benchmark verifies that both runs used the same training
 cameras for each ID.
 
-From `ObjaverseRenderer/`, validate a selected context and run it with:
+Validate a selected context from `ObjaverseRenderer/`.
 
 ```bash
 python benchmarks/comparison_base_cloud_and_fresh_candidates.py \
   --object-id "Table" --experiment-id random_3_seed_77 --dry-run
-python benchmarks/comparison_base_cloud_and_fresh_candidates.py \
-  --object-id "Table" --experiment-id random_3_seed_77
 ```
 
 Without filters, the `objects` and `experiments` lists in the matching config
@@ -278,11 +283,10 @@ in the report; fresh-30k still independently repeats each selected target.
 The report summarizes Gaussian counts and PSNR/SSIM/LPIPS means, population
 standard deviations, and ranges for each selected target and method.
 
-Run a plan first, then execute:
+Preview the run plan.
 
 ```bash
 python benchmarks/fastgs_reconstruction_variability.py --dry-run
-python benchmarks/fastgs_reconstruction_variability.py
 ```
 
 Each execution writes to a new timestamped run directory under
@@ -338,10 +342,11 @@ python orchestrator.py \
 The supported switches include `--retrain`, `--rerender`,
 `--use-candidate-base [base-3k]`, `--do-not-evaluate`, `--redo`,
 `--continue-on-error`, `--skip-failed-object`, and `--retries` (default: 2
-retries after the initial attempt). Every completed reconstruction is evaluated automatically;
-`--do-not-evaluate` disables that behavior. `--redo` forces recomputation of
-metrics. On resume, evaluations are reused when the checkpoint, data, and
-evaluator fingerprints match. Existing reconstructions are reused unless
+retries after the initial attempt). Every completed reconstruction is evaluated
+automatically. `--do-not-evaluate` disables evaluation and `--redo` recomputes
+the scores. On resume, the evaluator reuses compatible results for the same
+checkpoint, training cameras, and test data, including older results that
+contain LPIPS. Existing reconstructions are reused unless
 `--retrain` is specified;
 missing or incomplete reconstructions are trained. `--rerender` forces corpus
 generation. FastGS training and metric evaluation are retried up to the
@@ -378,7 +383,10 @@ FastGS locations, training budgets, and the small set of optimizer defaults
 are in [training_config.json](training_config.json). `training_fastgs.py` uses
 FastGS's native trainer for scratch training and the FastGS adapter for
 PLY-initialized training. `evaluate_metrics.py` can also be run independently
-to evaluate saved reconstructions.
+to evaluate saved reconstructions. It runs FastGS's `render.py` on the held-out
+cameras, then uses [fastgs_metrics.py](fastgs_metrics.py) to score the rendered
+and reference PNGs. New evaluations store PSNR and SSIM as both per-view scores
+and averages in `results.json`.
 
 ### Sync views and scores from Slurm
 
@@ -398,7 +406,8 @@ account. The CPU job needs access to the saved token if it uploads directly.
 The Python used by the CPU job defaults to `python3`. Set `FASTGS_SYNC_PYTHON`
 to an absolute interpreter path if you install the library in a virtual
 environment. Confirm that the CPU partition mounts the configured data paths
-and supports outbound HTTPS for the Hub and its storage backend.
+and supports outbound HTTPS for the Hub and its storage backend. Run
+`sinfo -o '%P %a %G'` on the login node to see the available partitions.
 
 ```bash
 python3 -m pip install 'huggingface_hub>=1,<2'
@@ -408,6 +417,18 @@ python3 -B submit_reconstruction_sync.py \
   --cpu-partition YOUR_CPU_PARTITION \
   --repo YOUR_ORG/fastgs-data --dataset-id fastgs-50
 ```
+
+#### Parallel workers for a prepared sweep
+
+Add `--workers 2` to submit two GPU tasks as one Slurm array. Each task gets
+every other object from the prepared order, so a 50-object sweep assigns 25
+objects to each worker. The workers share the prepared run and dataset ID.
+Slurm starts one export after the entire array ends, including timed-out
+tasks. Resume with the same submission command to reuse completed work.
+
+Let the current sweep and its export finish before starting a parallel sweep
+on the same run root. A serial sweep holds the run lock and owns the whole
+object list.
 
 #### Single-object cluster pilot
 
@@ -435,13 +456,39 @@ revision with one views archive and one scores archive. For a `--stage-only`
 pilot, use the staging directory printed at submission with the `publish`
 command below.
 
+#### Clusters without a CPU partition
+
+An exclusive GPU partition reserves the entire node for an export job.
+Use `--defer-sync` for a pilot and transfer its files through SSH once the
+GPU job reaches a terminal state. The submission prints the job ID and
+the paths to its outputs.
+
+```bash
+python3 -B submit_reconstruction_sync.py --defer-sync \
+  --dataset-id wood-box-sync --object-id 'Wood Box' \
+  --experiment-id random_3_seed_77
+```
+
+Copy the `views` and `results` trees into a local run directory, keeping the
+relative paths. Only PNGs, global transforms, scene metadata, and
+`results.json` files are needed. From the workstation, run the usual exporter
+with the copied paths and the job ID. Use `stage` without `--repo` to stop
+after packaging, or `sync` with `--repo` to upload.
+
+```bash
+python3 -B ObjaverseRenderer/sync_reconstruction.py sync \
+  --run-root "$local_run" --views-root "$local_run/views" \
+  --results-root "$local_run/results" --staging-dir "$local_run/staging" \
+  --dataset-id pilot-wood-box-sync --job-id "$job_id" --repo "$hf_repo"
+```
+
 #### Archives and workstation pulls
 
 The CPU job writes a staged index and `.tar.zst` archives to
 `.fastgs-sync/<dataset-id>/` under the GPU job's output root. Each object has
 independent view and score archives. The export includes camera manifests,
-referenced train and test PNGs, scene metadata, and predictor-ready PSNR,
-SSIM, and LPIPS scores.
+referenced train and test PNGs, scene metadata, and predictor-ready PSNR and
+SSIM scores. Older records can also carry LPIPS scores through export.
 Cluster-local source paths are omitted or made relative in the exported
 JSON. Training directories and 3D geometry stay on the cluster. The uploader
 uses the Hub index to skip unchanged payloads and publishes the index and
