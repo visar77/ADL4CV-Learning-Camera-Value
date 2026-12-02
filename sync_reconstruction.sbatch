@@ -2,6 +2,7 @@
 #SBATCH --job-name=fastgs-sync
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
+#SBATCH --gres=none
 #SBATCH --cpus-per-task=1
 #SBATCH --mem=4G
 #SBATCH --time=00:30:00

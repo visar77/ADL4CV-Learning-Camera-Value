@@ -328,7 +328,7 @@ contains the run manifest. The four data directories are relative to
 `experiments_dir`, `objects_manifest`, and `base_cloud_ply` paths resolve from
 `ObjaverseRenderer/`.
 The bundled configuration uses `/scratch/vc15/${USER}/fastgs-100-objects`.
-From the repository root, prepare the sweep on the login node:
+To preview the full schedule on the login node, run these from the repository root.
 
 ```bash
 bash prepare_reconstruction.sh
@@ -338,9 +338,8 @@ bash reconstruct.sbatch --check-order
 Preparation downloads a standalone roster of 100 screened G-buffer Objaverse
 assets from the configured object manifest. It saves three distinct
 experiments per object, sampled from the 10 definitions with seed 77, in
-`run_manifest.json`. All 300 assignments are fixed across retries and Slurm
-workers. Candidate camera
-planning still uses the full suite, preserving camera assignments for
+`run_manifest.json`. All 300 assignments are fixed across retries. Candidate
+camera planning still uses the full suite, preserving camera assignments for
 each experiment. The batch renders missing corpora and runs the assigned
 experiments for one object before moving to the next.
 
@@ -407,45 +406,31 @@ and averages in `results.json`.
 
 ### Sync views and scores from Slurm
 
-Run the submission wrapper from the repository root. Prepare the run first
-if you are submitting the full sweep.
-It submits the regular GPU batch and a one-CPU job with an `afterany`
-dependency. A timeout still triggers export of finished views and scored
-candidates. Use one active pipeline per run root and give each independent
-corpus its own dataset ID. Schedule manual changes to the same corpus when
-its jobs are idle.
-
-Create a **private Hugging Face dataset repository** and grant teammates read
-access. On the upload host, install `zstd` and `huggingface_hub`, and run
-`hf auth login` with a [fine-grained token](https://huggingface.co/settings/tokens)
-that grants write access to this dataset. `hf auth whoami` confirms the active
-account. The CPU job needs access to the saved token if it uploads directly.
-The Python used by the CPU job defaults to `python3`. Set `FASTGS_SYNC_PYTHON`
-to an absolute interpreter path if you install the library in a virtual
-environment. Confirm that the CPU partition mounts the configured data paths
-and supports outbound HTTPS for the Hub and its storage backend. Run
-`sinfo -o '%P %a %G'` on the login node to see the available partitions.
+Use the launcher from the cluster login node to prepare the configured sweep
+and submit both jobs.
 
 ```bash
-python3 -m pip install 'huggingface_hub>=1,<2'
-hf auth login
-
-python3 -B submit_reconstruction_sync.py \
-  --cpu-partition YOUR_CPU_PARTITION \
-  --repo YOUR_ORG/fastgs-data --dataset-id fastgs-100
+bash run_reconstruction_sync.sh
 ```
 
-#### Parallel workers for a prepared sweep
+The launcher prints both job IDs. The sync job requests one CPU and zero GPUs
+on the cluster's GPU partition. Its `afterany` dependency triggers export of
+finished views and scored candidates when the GPU job exits, including on
+timeout. After both jobs finish, run the same command to resume the sweep.
+Run `bash run_reconstruction_sync.sh --help` to see the configured partition,
+Hub repository, and dataset ID.
 
-Add `--workers 2` to submit two GPU tasks as one Slurm array. Each task gets
-every other object from the prepared order, so a 100-object sweep assigns 50
-objects to each worker. The workers share the prepared run and dataset ID.
-Slurm starts one export after the entire array ends, including timed-out
-tasks. Resume with the same submission command to reuse completed work.
+The sync job uses the login shell's `python`. Set `FASTGS_SYNC_PYTHON` to
+an absolute interpreter path to use a specific environment. Install `zstd`
+and `huggingface_hub` in the sync environment, and run
+`hf auth login` with a [fine-grained token](https://huggingface.co/settings/tokens)
+with write access to the private dataset. The sync job needs access to the
+saved token, run directory, and Hub storage over HTTPS.
 
-Let the current sweep and its export finish before starting a parallel sweep
-on the same run root. A serial sweep holds the run lock and owns the whole
-object list.
+```bash
+python -m pip install 'huggingface_hub>=1,<2'
+hf auth login
+```
 
 #### Single-object cluster pilot
 
@@ -455,7 +440,7 @@ experiment. Omit it to run the full experiment suite for that object.
 
 ```bash
 python3 -B submit_reconstruction_sync.py \
-  --cpu-partition YOUR_CPU_PARTITION --repo YOUR_ORG/fastgs-data \
+  --cpu-partition PARTITION --repo YOUR_ORG/fastgs-data \
   --dataset-id wood-box-sync --object-id 'Wood Box' \
   --experiment-id random_3_seed_77
 ```
@@ -473,31 +458,20 @@ revision with one views archive and one scores archive. For a `--stage-only`
 pilot, use the staging directory printed at submission with the `publish`
 command below.
 
-#### Clusters without a CPU partition
-
-An exclusive GPU partition reserves the entire node for an export job.
-Use `--defer-sync` for a pilot and transfer its files through SSH once the
-GPU job reaches a terminal state. The submission prints the job ID and
-the paths to its outputs.
-
-```bash
-python3 -B submit_reconstruction_sync.py --defer-sync \
-  --dataset-id wood-box-sync --object-id 'Wood Box' \
-  --experiment-id random_3_seed_77
-```
+#### Manual export
 
 Copy the `views` and `results` trees into a local run directory, keeping the
 relative paths. Only PNGs, global transforms, scene metadata, and
 `results.json` files are needed. Include `run_manifest.json` for a prepared
 sweep so the exporter can apply its saved assignments. From the workstation,
-run the usual exporter with the copied paths and the job ID. Use `stage` without `--repo` to stop
+run the exporter with the copied paths and the job ID. Use `stage` without `--repo` to stop
 after packaging, or `sync` with `--repo` to upload.
 
 ```bash
 python3 -B ObjaverseRenderer/sync_reconstruction.py sync \
   --run-root "$local_run" --views-root "$local_run/views" \
   --results-root "$local_run/results" --staging-dir "$local_run/staging" \
-  --dataset-id pilot-wood-box-sync --job-id "$job_id" --repo "$hf_repo"
+  --dataset-id "$dataset_id" --job-id "$job_id" --repo "$hf_repo"
 ```
 
 #### Archives and workstation pulls
@@ -513,16 +487,17 @@ uses the Hub index to skip unchanged payloads and publishes the index and
 changed archives in one commit. The CPU job log records the revision and the
 number and size of the archives submitted.
 
-Use `--stage-only` when the CPU partition has no outbound HTTPS. Run the
-following from the approved transfer host with access to the staged directory.
+Use `submit_reconstruction_sync.py --stage-only` with its partition and dataset
+arguments when the sync node has no outbound HTTPS. Run the following from the
+transfer host with access to the staged directory.
 The same command retries a failed upload from an earlier CPU job. For automatic
 transfer, schedule it on that host after `index.json` exists. Repeated runs
 are safe, and the uploader skips data already present on the Hub.
 
 ```bash
 python3 -B ObjaverseRenderer/sync_reconstruction.py publish \
-  --repo YOUR_ORG/fastgs-data \
-  --staging-dir /path/to/run/.fastgs-sync/fastgs-100
+  --repo "$hf_repo" \
+  --staging-dir "$run_root/.fastgs-sync/$dataset_id"
 ```
 
 On a workstation with `zstd` and `huggingface_hub`, authenticate with a read
@@ -535,7 +510,7 @@ outputs elsewhere.
 
 ```bash
 python3 -B ObjaverseRenderer/sync_reconstruction.py pull \
-  --repo YOUR_ORG/fastgs-data --dataset-id fastgs-100 --destination "$HOME/fastgs-data"
+  --repo "$hf_repo" --dataset-id "$dataset_id" --destination "$HOME/fastgs-data"
 
 cd Reconstruction-Gain-Predictor
 python prepare_data.py --views-root "$HOME/fastgs-data/current/views" \
