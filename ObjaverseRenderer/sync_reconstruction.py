@@ -221,9 +221,11 @@ def export_result(result, object_id, experiment_id, train_count, test_hash):
     }
 
 
-def collect_results(directory, object_id, train_count, test_hash):
+def collect_results(directory, object_id, train_count, test_hash, experiment_ids=None):
     files = {}
     for path in sorted(directory.glob("*/results.json")):
+        if experiment_ids is not None and path.parent.name not in experiment_ids:
+            continue
         try:
             if path.resolve() != path:
                 raise ValueError("Symlink in result path")
@@ -282,19 +284,26 @@ def stage(args):
     with run_lock(args.run_root), exclusive_lock(args.staging_dir / "stage.lock"):
         previous = (check_index(read_json(index_path), args.dataset_id)["archives"]
                     if index_path.exists() else {})
+        manifest_path = args.run_root / "run_manifest.json"
+        assignments = read_json(manifest_path).get("experiments_by_object") if manifest_path.is_file() else None
         (args.staging_dir / "archives").mkdir(exist_ok=True)
         archives = {}
         for directory in sorted(args.views_root.iterdir()) if args.views_root.is_dir() else ():
             if directory.is_symlink() or not directory.is_dir():
                 continue
             object_id = directory.name
+            if assignments is not None and object_id not in assignments:
+                continue
             try:
                 view_files, train_count = collect_views(directory)
                 test_hash = evaluation_fingerprint(directory)
             except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
                 print(f"Skipping views for {object_id}: {error}", file=sys.stderr)
                 continue
-            result_files = collect_results(args.results_root / object_id, object_id, train_count, test_hash)
+            experiment_ids = assignments[object_id] if assignments is not None else None
+            result_files = collect_results(
+                args.results_root / object_id, object_id, train_count, test_hash, experiment_ids
+            )
             for kind, files in (("views", view_files), ("results", result_files)):
                 if files:
                     key = object_archive(object_id, kind)

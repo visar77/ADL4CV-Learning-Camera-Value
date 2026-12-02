@@ -59,7 +59,11 @@ manifest = orchestrator.check_prepared_run()
 print('Run:', orchestrator.CONFIG['run_root'])
 print('Results:', orchestrator.CONFIG['results_root'])
 print('Selected objects:', len(manifest['objects']))
-print('Selected experiments:', len(manifest['experiments']))
+assignments = manifest.get('experiments_by_object')
+if assignments is None:
+    print('Experiments per object:', len(manifest['experiments']))
+else:
+    print('Scheduled object/experiment pairs:', sum(len(selected) for selected in assignments.values()))
 
 ordered_objects = manifest['objects']
 if len(ordered_objects) == 50:
@@ -83,7 +87,8 @@ if sys.argv[1:] == ['--check-order']:
     skips = orchestrator.load_json(skip_path) if skip_path.is_file() else {}
     for position, name in enumerate(ordered_objects, 1):
         status = ' (saved skip)' if name in skips else ''
-        print(f'{position:2}. {name}{status}')
+        selected = f' [{", ".join(assignments[name])}]' if assignments is not None else ''
+        print(f'{position:2}. {name}{status}{selected}')
     print('Batch order check passed.')
     raise SystemExit(0)
 

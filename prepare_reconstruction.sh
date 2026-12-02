@@ -13,7 +13,7 @@ elif [[ "${1:-}" == --relocate-from ]]; then
   relocate_from="${2:?Usage: prepare_reconstruction.sh --relocate-from OLD_RUN_ROOT}"
   shift 2
 elif [[ "${1:-}" == --extend-to-50 ]]; then
-  extend=1
+  extend=50
   shift
 fi
 if (( $# )); then
@@ -85,13 +85,71 @@ sys.path.insert(0, str(Path('ObjaverseRenderer').resolve()))
 import orchestrator
 from download_gbuffer_objaverse import GLB_BASE_URL, download_file, load_index, select_objects
 from gaussian_initialization import sha256
+from sync_reconstruction import run_lock
 
 root = orchestrator.CONFIG['run_root']
 objects_root = orchestrator.CONFIG['objects_root']
 relocate_from = sys.argv[1]
 manifest_path = root / 'run_manifest.json'
-if sys.argv[2] == '1':
-    assets = load_index('ObjaverseRenderer/objects/extension30_20261121.json')['objects']
+extend = int(sys.argv[2])
+experiment_count = orchestrator.CONFIG.get('experiments_per_object')
+assets_path = orchestrator.CONFIG.get('objects_manifest')
+original_index = 'ObjaverseRenderer/objects/unflagged20_20261113.json'
+config_path = Path('ObjaverseRenderer/orchestrator_config.json')
+extension30 = 'ObjaverseRenderer/objects/extension30_20261121.json'
+
+
+def download_original_objects():
+    subprocess.run([
+        sys.executable, 'ObjaverseRenderer/download_gbuffer_objaverse.py',
+        '--index', original_index, '--count', '20', '--seed', '77', '--output-dir', objects_root,
+    ], check=True)
+
+
+def download_screened_assets(assets):
+    for asset in assets:
+        path = objects_root / f"{asset['object_id']}.glb"
+        url = GLB_BASE_URL + quote(f"glbs/{asset['mapped_path']}", safe='/')
+        download_file(url, path)
+        if sha256(path) != asset['sha256']:
+            raise SystemExit(f'GLB does not match the screened asset: {path}')
+
+
+def save_prepared_run(objects, source_ids, experiment_ids, selection_seed=77):
+    # Freeze the selection and settings so submission needs no shell variables.
+    config_files = [Path('ObjaverseRenderer/training_config.json'), Path('ObjaverseRenderer/config.json')]
+    config_files.extend(sorted(orchestrator.CONFIG['experiments_dir'].glob('*.json')))
+    if assets_path is not None:
+        repo_root = Path.cwd()
+        config_files.append(assets_path.relative_to(repo_root) if assets_path.is_relative_to(repo_root) else assets_path)
+    configs = {str(path): orchestrator.load_json(path) for path in config_files}
+    configs[str(config_path)] = orchestrator.config_snapshot()
+    normalize_scene, bounding_box_init = orchestrator.prepared_render_modes(root)
+    manifest = {
+        'source_ids': source_ids,
+        'selection_seed': selection_seed,
+        'objects': objects,
+        'experiments': experiment_ids,
+        'normalize_scene': normalize_scene is not False,
+        'bounding_box_init': bounding_box_init is not False,
+        'configs': configs,
+    }
+    if experiment_count is not None:
+        manifest['experiment_selection_seed'] = 77
+        manifest['experiments_by_object'] = orchestrator.sample_experiments_by_object(
+            objects, experiment_ids, experiment_count, manifest['experiment_selection_seed']
+        )
+    orchestrator.save_json(manifest_path, manifest)
+    print(f'Prepared {len(objects)} objects x {experiment_count or len(experiment_ids)} experiments.')
+    print(f'Run directory: {root}')
+    print('Objects:', ', '.join(objects))
+    print('Submit from the repository root: sbatch reconstruct.sbatch')
+
+
+if extend == 50:
+    if assets_path is not None or experiment_count is not None:
+        raise SystemExit('Use the legacy run configuration with --extend-to-50.')
+    assets = load_index(extension30)['objects']
     names = {asset['object_id'] for asset in assets}
     source_ids = {asset['source_id'] for asset in assets}
     manifest = orchestrator.check_prepared_run(extra_objects=names)
@@ -103,12 +161,7 @@ if sys.argv[2] == '1':
         raise SystemExit('Expected an existing 20-object run and 30 distinct additions.')
     if names & objects or source_ids.intersection(manifest['source_ids']):
         raise SystemExit('The extension overlaps the existing object selection.')
-    for asset in assets:
-        path = objects_root / f"{asset['object_id']}.glb"
-        url = GLB_BASE_URL + quote(f"glbs/{asset['mapped_path']}", safe='/')
-        download_file(url, path)
-        if sha256(path) != asset['sha256']:
-            raise SystemExit(f'GLB does not match the screened asset: {path}')
+    download_screened_assets(assets)
 
     skips_path = root / 'skipped_objects.json'
     skipped = orchestrator.load_json(skips_path) if skips_path.is_file() else {}
@@ -132,19 +185,39 @@ if sys.argv[2] == '1':
     print(f'Prepared 50 objects at {root}.')
     raise SystemExit(0)
 
+if assets_path is not None and not relocate_from:
+    asset_manifest = load_index(assets_path)
+    assets = asset_manifest['objects']
+    objects = sorted(asset['object_id'] for asset in assets)
+    source_ids = [asset['source_id'] for asset in assets]
+    if len(assets) != 100 or len(set(source_ids)) != 100 or len(set(objects)) != 100:
+        raise SystemExit(f'Expected 100 distinct assets, source IDs, and filenames in {assets_path}.')
+    with run_lock(root):
+        if manifest_path.is_file():
+            manifest = orchestrator.load_json(manifest_path)
+            if manifest['objects'] != objects or manifest['source_ids'] != source_ids:
+                raise SystemExit(f'{root} already contains a different object selection. Use a fresh run_root.')
+            orchestrator.check_prepared_run()
+            print(f'The 100-object run is already prepared at {root}.')
+            raise SystemExit(0)
+        experiments_ids = [item['id'] for item in orchestrator.load_experiments()]
+        if experiment_count is not None and experiment_count > len(experiments_ids):
+            raise SystemExit(f'Cannot select {experiment_count} experiments from {len(experiments_ids)} definitions.')
+        if set(orchestrator.discover_objects()) - set(objects):
+            raise SystemExit(f'{objects_root} contains GLBs outside the configured selection. Use a fresh run_root.')
+        download_screened_assets(assets)
+        if orchestrator.discover_objects() != objects:
+            raise SystemExit(f'Expected the 100 selected GLBs in {objects_root}.')
+        save_prepared_run(objects, source_ids, experiments_ids, selection_seed=asset_manifest['seed'])
+    raise SystemExit(0)
+
 if not relocate_from:
-    objects_root.mkdir(parents=True, exist_ok=True)
-    subprocess.run([
-        sys.executable, 'ObjaverseRenderer/download_gbuffer_objaverse.py',
-        '--index', 'ObjaverseRenderer/objects/unflagged20_20261113.json',
-        '--count', '20', '--seed', '77', '--output-dir', objects_root,
-    ], check=True)
+    download_original_objects()
 objects = orchestrator.discover_objects()
 if not relocate_from and len(objects) != 20:
     raise SystemExit(f'Expected exactly 20 GLBs in {objects_root}, found {len(objects)}')
 experiments = orchestrator.load_experiments()
 
-config_path = Path('ObjaverseRenderer/orchestrator_config.json')
 experiments_ids = [experiment['id'] for experiment in experiments]
 
 if relocate_from:
@@ -188,25 +261,6 @@ if relocate_from:
     print(f'Relocated run to {root}.')
     raise SystemExit(0)
 
-# Freeze the selection and settings so submission needs no shell variables.
-config_files = [Path('ObjaverseRenderer/training_config.json'), Path('ObjaverseRenderer/config.json')]
-config_files.extend(sorted(orchestrator.CONFIG['experiments_dir'].glob('*.json')))
-configs = {str(path): orchestrator.load_json(path) for path in config_files}
-configs[str(config_path)] = orchestrator.config_snapshot()
-normalize_scene, bounding_box_init = orchestrator.prepared_render_modes(root)
-manifest = {
-    'source_ids': select_objects(load_index(
-        Path('ObjaverseRenderer/objects/unflagged20_20261113.json')), count=20, seed=77),
-    'selection_seed': 77,
-    'objects': objects,
-    'experiments': experiments_ids,
-    'normalize_scene': normalize_scene is not False,
-    'bounding_box_init': bounding_box_init is not False,
-    'configs': configs,
-}
-orchestrator.save_json(manifest_path, manifest)
-print(f'Prepared {len(objects)} objects x {len(experiments)} experiments.')
-print(f'Run directory: {root}')
-print('Objects:', ', '.join(objects))
-print('Submit from the repository root: sbatch reconstruct.sbatch')
+original_ids = select_objects(load_index(original_index), count=20, seed=77)
+save_prepared_run(objects, original_ids, experiments_ids)
 PY

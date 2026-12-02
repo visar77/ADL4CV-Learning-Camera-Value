@@ -99,7 +99,10 @@ def verify_archive(path, entry):
 
 def extract_archive(path, destination, entry):
     group = (entry["kind"], entry["object_id"])
-    with subprocess.Popen(["zstd", "-q", "-d", "-c", "--", str(path)], stdout=subprocess.PIPE) as unpacker:
+    # Hub downloads can be symlinks into the cache blob directory.
+    with path.open("rb") as compressed, subprocess.Popen(
+        ["zstd", "-q", "-d", "-c"], stdin=compressed, stdout=subprocess.PIPE
+    ) as unpacker:
         with unpacker.stdout, tarfile.open(fileobj=unpacker.stdout, mode="r|") as archive:
             for member in archive:
                 name = safe_path(member.name)

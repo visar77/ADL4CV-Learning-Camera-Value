@@ -46,6 +46,12 @@ def load_config():
         key = f"{folder}_root"
         config[key] = resolve_config_path(config[key], config["run_root"])
     config["experiments_dir"] = resolve_config_path(config["experiments_dir"])
+    if "objects_manifest" in config:
+        config["objects_manifest"] = resolve_config_path(config["objects_manifest"])
+    if "experiments_per_object" in config:
+        count = config["experiments_per_object"]
+        if type(count) is not int or count < 1:
+            raise ValueError("experiments_per_object must be a positive integer")
     if config.get("base_cloud_ply") is not None:
         config["base_cloud_ply"] = resolve_config_path(config["base_cloud_ply"])
     return config
@@ -60,7 +66,7 @@ def config_snapshot():
     snapshot = {key: value for key, value in CONFIG.items() if key != "run_root"}
     for key, value in snapshot.items():
         if isinstance(value, Path):
-            if key in ("experiments_dir", "base_cloud_ply") and value.is_relative_to(ROOT):
+            if key in ("experiments_dir", "base_cloud_ply", "objects_manifest") and value.is_relative_to(ROOT):
                 value = value.relative_to(ROOT)
             snapshot[key] = str(value)
     return snapshot
@@ -165,6 +171,36 @@ def prepared_render_modes(run_root):
     return None, None
 
 
+def sample_experiments_by_object(objects, experiment_ids, count, seed):
+    if not 1 <= count <= len(experiment_ids):
+        raise ValueError(f"Cannot choose {count} experiments from {len(experiment_ids)} definitions")
+    assignments = {}
+    for object_id in objects:
+        selected = set(random.Random(f"{seed}:{object_id}").sample(experiment_ids, count))
+        assignments[object_id] = [experiment_id for experiment_id in experiment_ids if experiment_id in selected]
+    return assignments
+
+
+def check_experiment_assignments(manifest):
+    assignments = manifest.get("experiments_by_object")
+    count = CONFIG.get("experiments_per_object")
+    if assignments is None and count is None:
+        return {}
+    if not isinstance(assignments, dict) or assignments.keys() != set(manifest["objects"]):
+        raise ValueError("Prepared experiment assignments must cover every prepared object")
+    experiments = set(manifest["experiments"])
+    for object_id, selected in assignments.items():
+        if (
+            not isinstance(selected, list)
+            or not selected
+            or (count is not None and len(selected) != count)
+            or any(not isinstance(item, str) or item not in experiments for item in selected)
+            or len(set(selected)) != len(selected)
+        ):
+            raise ValueError(f"Invalid prepared experiment assignment for {object_id}")
+    return assignments
+
+
 def check_prepared_run(extra_objects=()):
     manifest = load_json(CONFIG["run_root"] / "run_manifest.json")
     for filename, expected in manifest["configs"].items():
@@ -177,6 +213,7 @@ def check_prepared_run(extra_objects=()):
         raise SystemExit("Object selection changed since preparation.")
     if [item["id"] for item in load_experiments()] != manifest["experiments"]:
         raise SystemExit("Experiment selection changed since preparation.")
+    check_experiment_assignments(manifest)
     return manifest
 
 
@@ -697,16 +734,31 @@ def main(argv=None):
     experiment_ids = [experiment["id"] for experiment in experiments]
     if args.experiment_id is not None and args.experiment_id not in experiment_ids:
         raise ValueError(f"Unknown experiment ID: {args.experiment_id}")
-    selected_ids = [args.experiment_id] if args.experiment_id is not None else experiment_ids
+    assignments = {}
+    manifest_path = CONFIG["run_root"] / "run_manifest.json"
+    if manifest_path.is_file():
+        manifest = load_json(manifest_path)
+        if "objects" in manifest:
+            assignments = check_experiment_assignments(manifest)
+    if assignments:
+        unprepared = set(object_ids) - assignments.keys()
+        if unprepared:
+            raise ValueError(f"Objects outside the prepared sweep: {', '.join(sorted(unprepared))}")
+        if args.experiment_id is not None:
+            object_ids = [object_id for object_id in object_ids if args.experiment_id in assignments[object_id]]
+            if not object_ids:
+                raise ValueError(f"No selected object was assigned experiment {args.experiment_id}")
     skips = ObjectSkips(CONFIG["run_root"], args, load_json, save_json)
 
     for object_id in object_ids:
         if skips.should_skip(object_id):
             continue
+        selected_ids = [args.experiment_id] if args.experiment_id else assignments.get(object_id, experiment_ids)
         try:
             object_dir, global_train = ensure_views(
                 object_id, args.rerender, normalize_scene, bounding_box_init
             )
+            # Keep candidate camera assignments identical to the full suite.
             plans = plan_candidates(object_id, object_dir, global_train, experiments)
         except Exception as error:
             if not (args.continue_on_error or args.skip_failed_object):
