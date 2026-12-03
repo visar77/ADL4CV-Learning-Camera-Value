@@ -420,6 +420,38 @@ timeout. After both jobs finish, run the same command to resume the sweep.
 Run `bash run_reconstruction_sync.sh --help` to see the configured partition,
 Hub repository, and dataset ID.
 
+#### Pipelined reconstruction
+
+`FASTGS_PIPELINED=1 bash run_reconstruction_sync.sh` opts into the pipeline
+for a prepared sweep. Blender renders one object ahead on six CPU threads.
+FastGS trains the current object and renders held-out predictions on the GPU.
+Two CPU threads score the quantized predictions while the next model trains.
+The scorer holds at most two pending checkpoints. Canonical train and test
+PNGs are stored once in the object’s view directory. To regenerate individual
+checkpoint PNGs for inspection, use the standalone `evaluate_metrics.py`
+with its object, experiment, and reconstruction filters and `--redo`.
+
+The pipeline records the renderer device in new view metadata and reuses
+complete corpora on resume. It publishes model directories and score receipts
+atomically. If a timeout interrupts scoring, resuming renders and scores
+that checkpoint again. The sync job publishes the finished receipts.
+
+Run the two benchmark jobs on the login node and compare their
+`benchmark_summary.json` files. Each job renders fresh views for the same
+first six prepared objects in a separate scratch directory. The serial job
+also checks in-memory CPU scores against legacy scores on those checkpoints.
+Use scored experiments per GPU-hour and the fraction of one-second samples
+with zero GPU utilization. Enable the pipeline by default after all 18
+experiments finish in each benchmark, the score parity check passes, scored
+throughput improves by at least 20%, and idle samples decrease.
+
+```bash
+bash run_reconstruction_sync.sh --benchmark serial
+bash run_reconstruction_sync.sh --benchmark pipelined
+```
+
+#### Hugging Face environment
+
 The sync job uses the login shell's `python`. Set `FASTGS_SYNC_PYTHON` to
 an absolute interpreter path to use a specific environment. Install `zstd`
 and `huggingface_hub` in the sync environment, and run

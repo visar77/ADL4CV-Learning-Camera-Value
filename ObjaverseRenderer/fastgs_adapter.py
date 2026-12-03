@@ -118,7 +118,7 @@ def train_adaptation(dataset, opt, pipe, args, fastgs):
             writer.close()
 
 
-def main(argv=None):
+def main(argv=None, *, reuse_process=False):
     # Locate FastGS's Python modules before loading its lightweight argument
     # definitions. --help does not load CUDA extensions.
     preliminary = argparse.ArgumentParser(add_help=False)
@@ -127,7 +127,8 @@ def main(argv=None):
     fastgs_dir = location.fastgs_dir.expanduser().resolve()
     if not (fastgs_dir / "train.py").is_file():
         preliminary.error(f"FastGS checkout not found: {fastgs_dir}")
-    sys.path.insert(0, str(fastgs_dir))
+    if str(fastgs_dir) not in sys.path:
+        sys.path.insert(0, str(fastgs_dir))
     from arguments import ModelParams, OptimizationParams, PipelineParams
     parser = argparse.ArgumentParser(description=__doc__, parents=[preliminary])
     model = ModelParams(parser)
@@ -149,7 +150,14 @@ def main(argv=None):
         parser.error(str(error))
     args.save_iterations = sorted(set(args.save_iterations + [args.iterations]))
     fastgs = importlib.import_module("train")
-    fastgs.safe_state(args.quiet)
+    if reuse_process:
+        # Match FastGS's per-invocation seeds without wrapping stdout on every request.
+        random.seed(0)
+        fastgs.np.random.seed(0)
+        fastgs.torch.manual_seed(0)
+        fastgs.torch.cuda.set_device(0)
+    else:
+        fastgs.safe_state(args.quiet)
     train_adaptation(model.extract(args), opt, pipeline.extract(args), args, fastgs)
 
 

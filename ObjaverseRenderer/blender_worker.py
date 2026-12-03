@@ -378,6 +378,7 @@ def main():
         "light_energies": {name: light.data.energy for name, light in lights.items()},
         "lattice_size": lattice_size,
         "trajectory_elevation_deg": trajectory_elevation,
+        "render_device": scene.cycles.device.lower(),
     }
     if normalization is not None:
         metadata["scene_normalization"] = normalization

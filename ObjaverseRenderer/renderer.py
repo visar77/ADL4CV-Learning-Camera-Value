@@ -49,6 +49,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description="Render an object's view corpus.")
     parser.add_argument("--glb-path", help="Path to the source GLB.")
     parser.add_argument("--object-id", required=True, help="Output directory name.")
+    parser.add_argument("--cpu-threads", type=int, help="Render on CPU with this many threads.")
     parser.add_argument(
         "--output-root",
         default=CONFIG["output_root"],
@@ -67,6 +68,8 @@ def main(argv=None):
         help="Use the original FastGS initializer for an earlier normalized corpus.",
     )
     args = parser.parse_args(argv)
+    if args.cpu_threads is not None and args.cpu_threads < 1:
+        parser.error("--cpu-threads must be positive")
 
     glb_path = os.path.abspath(
         args.glb_path
@@ -96,7 +99,7 @@ def main(argv=None):
         "trajectory_elevation_deg": CONFIG["trajectory_elevation_deg"],
         "camera_distance_scale": CONFIG["camera_distance_scale"],
         "save_blend_file": CONFIG["save_blend_file"],
-        "use_gpu": CONFIG["use_gpu"],
+        "use_gpu": CONFIG["use_gpu"] and args.cpu_threads is None,
         "lattice_size": CONFIG["lattice_size"],
         "normalize_scene": args.normalize_scene,
         "bounding_box_init": bounding_box_init,
@@ -118,6 +121,8 @@ def main(argv=None):
         "--config",
         config_path,
     ]
+    if args.cpu_threads is not None:
+        command[1:1] = ["--threads", str(args.cpu_threads)]
 
     print("Running:", " ".join(command))
     subprocess.run(command, check=True)

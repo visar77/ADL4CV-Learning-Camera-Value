@@ -30,7 +30,7 @@ def load_config():
 CONFIG = load_config()
 
 
-def main(argv=None):
+def main(argv=None, *, run_adapter=None, subprocess_env=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source-path", type=Path, required=True)
     parser.add_argument("--model-path", type=Path, required=True)
@@ -126,7 +126,10 @@ def main(argv=None):
             str(args.iterations),
         ]
     )
-    subprocess.run(command, cwd=fastgs_dir, check=True)
+    if args.init_ply and run_adapter is not None:
+        run_adapter(command[2:])
+    else:
+        subprocess.run(command, cwd=fastgs_dir, env=subprocess_env, check=True)
 
 
 if __name__ == "__main__":
