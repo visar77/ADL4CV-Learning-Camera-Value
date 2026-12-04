@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 
 export_partition=rtx_5090
-dataset_id=fastgs-100
+dataset_id=fastgs-20-original-80-new
 hub_repo=NiklasKoch/reconstruction_gains
 
 if [[ $# == 1 && "$1" == --help ]]; then
