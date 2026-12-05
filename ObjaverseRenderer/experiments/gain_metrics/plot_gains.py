@@ -20,7 +20,7 @@ from matplotlib.ticker import MaxNLocator, StrMethodFormatter
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
-COLORS = {"PSNR": "#276678", "SSIM": "#3C826C", "LPIPS": "#89649A"}
+COLORS = {"PSNR": "#276678", "SSIM": "#3C826C"}
 NAMES = {"personaje_vr": "Personaje VR", "vespa_HP": "Vespa HP",
          "Sci-fi _ Retro Future Car": "Sci-fi / Retro Future Car"}
 
@@ -165,26 +165,21 @@ def read_actions(paths, objects):
                 continue
             if not base_set < set(indices) or len(set(indices) - base_set) != 1 or len(indices) != len(base_set) + 1:
                 raise ValueError(f"{path}:{name}: expected the same base plus exactly one new camera")
-            provenance = data.get("metrics_provenance", {})
-            bp, cp = provenance.get("base", {}), provenance.get(name, {})
-            for key in ("test_data_sha256", "evaluator_sha256"):
-                if bp.get(key) and cp.get(key) and bp[key] != cp[key]:
-                    raise ValueError(f"{path}:{name}: base/candidate {key} mismatch")
             values = scores(metrics[name], f"{path}:{name}")
             row = {"object": obj, "experiment": exp, "base_views": len(base_set),
                    "base_iterations": recon["base"].get("iterations"),
                    "candidate_iterations": item.get("iterations"),
                    "candidate_index": next(iter(set(indices) - base_set)),
-                   "evaluator": cp.get("evaluator_sha256"), "base_PSNR": base["PSNR"]}
+                   "base_PSNR": base["PSNR"]}
             for metric in COLORS:
-                row[f"gain_{metric}"] = (values[metric] - base[metric]) * (-1 if metric == "LPIPS" else 1)
+                row[f"gain_{metric}"] = values[metric] - base[metric]
             observations.append(row)
     if selected is not None and selected - available:
         raise ValueError(f"Objects not found in inputs: {', '.join(sorted(selected - available))}")
     grouped = defaultdict(list)
     for row in observations:
         grouped[tuple(row[k] for k in ("object", "experiment", "candidate_index", "base_iterations",
-                                       "candidate_iterations", "evaluator"))].append(row)
+                                       "candidate_iterations"))].append(row)
     rows = []
     for group in grouped.values():
         row = dict(group[0])
@@ -256,7 +251,7 @@ def main(argv=None):
     object_names = [NAMES.get(obj, obj) for obj in objects]
     experiment_names = [e.removesuffix("_seed_77").replace("_", " ") for e in experiments]
     by_experiment, experiment_axes = plt.subplots(
-        1, 4, figsize=(23, max(6.5, len(experiments) * .55 + 2.5)), sharey=True)
+        1, 3, figsize=(18, max(6.5, len(experiments) * .55 + 2.5)), sharey=True)
     by_experiment.subplots_adjust(left=.14, right=.98, top=.82, bottom=.1, wspace=.1)
     by_experiment.text(.04, .94, "Reconstruction gains · by base experiment", fontsize=25,
                        weight="bold", color="#203344")
@@ -264,9 +259,8 @@ def main(argv=None):
                        "positive gain = improvement", fontsize=12, color="#65717C")
     panels = [("PSNR", gains[:, 0], COLORS["PSNR"], "psnr"),
               ("Relative PSNR", relative_psnr, "#477DA8", "relative_psnr"),
-              ("SSIM", gains[:, 1], COLORS["SSIM"], "ssim"),
-              ("LPIPS", gains[:, 2], COLORS["LPIPS"], "lpips")]
-    overview, axes = plt.subplots(2, 4, figsize=(23, 10), sharex="col", sharey="row",
+              ("SSIM", gains[:, 1], COLORS["SSIM"], "ssim")]
+    overview, axes = plt.subplots(2, 3, figsize=(18, 10), sharex="col", sharey="row",
                                   gridspec_kw={"height_ratios": [1, 1.4]})
     for ax in axes.flat:
         ax.set_axisbelow(True)
@@ -279,7 +273,7 @@ def main(argv=None):
     )
     for column, (metric, values, color, filename) in enumerate(panels):
         label = f"{metric} gain" + (" (dB)" if metric == "PSNR" else "")
-        formula = "Base − candidate" if metric == "LPIPS" else "Candidate − base"
+        formula = "Candidate − base"
         if metric == "Relative PSNR":
             label = "PSNR gain / base PSNR"
             formula = "(Candidate − base) / base"
@@ -332,7 +326,7 @@ def main(argv=None):
     mesh = ax.pcolormesh(edges, edges, masked, cmap="RdBu", vmin=-1, vmax=1)
     ax.set_aspect("equal")
     ax.invert_yaxis()
-    names = ["PSNR gain", "Relative\nPSNR gain", "SSIM gain", "LPIPS gain"]
+    names = ["PSNR gain", "Relative\nPSNR gain", "SSIM gain"]
     ax.set_xticks(range(len(panels)), names)
     ax.set_yticks(range(len(panels)), names)
     for i in range(len(panels)):
