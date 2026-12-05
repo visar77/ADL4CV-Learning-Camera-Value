@@ -389,6 +389,8 @@ The result layout is:
 ```text
 reconstructions/<object-id>/<experiment-id>/
   base/
+    train/ours_<iteration>/renders/00000.png ...
+    test/ours_<iteration>/renders/00000.png ...
   random-1/
   next-1/
   ...
@@ -399,10 +401,12 @@ FastGS locations, training budgets, and the small set of optimizer defaults
 are in [training_config.json](training_config.json). `training_fastgs.py` uses
 FastGS's native trainer for scratch training and the FastGS adapter for
 PLY-initialized training. `evaluate_metrics.py` can also be run independently
-to evaluate saved reconstructions. It runs FastGS's `render.py` on the held-out
-cameras, then uses [fastgs_metrics.py](fastgs_metrics.py) to score the rendered
-and reference PNGs. New evaluations store PSNR and SSIM as both per-view scores
-and averages in `results.json`.
+to evaluate saved reconstructions. It runs FastGS's `render.py` on the selected
+training cameras and the held-out cameras, then uses
+[fastgs_metrics.py](fastgs_metrics.py) to score the held-out predictions
+against their references. PNG numbering follows the order of the saved
+training indices or the held-out camera manifest. New evaluations store PSNR
+and SSIM as both per-view scores and averages in `results.json`.
 
 ### Sync views and scores from Slurm
 
@@ -424,31 +428,17 @@ Hub repository, and dataset ID.
 
 `FASTGS_PIPELINED=1 bash run_reconstruction_sync.sh` opts into the pipeline
 for a prepared sweep. Blender renders one object ahead on six CPU threads.
-FastGS trains the current object and renders held-out predictions on the GPU.
-Two CPU threads score the quantized predictions while the next model trains.
-The scorer holds at most two pending checkpoints. Canonical train and test
-PNGs are stored once in the object’s view directory. To regenerate individual
-checkpoint PNGs for inspection, use the standalone `evaluate_metrics.py`
-with its object, experiment, and reconstruction filters and `--redo`.
+FastGS trains the current object and renders train and test predictions on the
+GPU. The CPU stage saves the prediction PNGs and scores the held-out views
+while the next model trains. The queue holds at most two pending checkpoints.
+Canonical train and test PNGs are stored once in the object’s view directory.
+The resume path backfills missing predictions from existing checkpoints and
+reuses compatible scores. For a targeted backfill, run the standalone
+`evaluate_metrics.py` with its object, experiment, and reconstruction filters.
 
 The pipeline records the renderer device in new view metadata and reuses
 complete corpora on resume. It publishes model directories and score receipts
-atomically. If a timeout interrupts scoring, resuming renders and scores
-that checkpoint again. The sync job publishes the finished receipts.
-
-Run the two benchmark jobs on the login node and compare their
-`benchmark_summary.json` files. Each job renders fresh views for the same
-first six prepared objects in a separate scratch directory. The serial job
-also checks in-memory CPU scores against legacy scores on those checkpoints.
-Use scored experiments per GPU-hour and the fraction of one-second samples
-with zero GPU utilization. Enable the pipeline by default after all 18
-experiments finish in each benchmark, the score parity check passes, scored
-throughput improves by at least 20%, and idle samples decrease.
-
-```bash
-bash run_reconstruction_sync.sh --benchmark serial
-bash run_reconstruction_sync.sh --benchmark pipelined
-```
+atomically. The sync job publishes the finished scores and shared view corpora.
 
 #### Hugging Face environment
 
@@ -514,7 +504,8 @@ independent view and score archives. The export includes camera manifests,
 referenced train and test PNGs, scene metadata, and predictor-ready PSNR and
 SSIM scores. Older records can also carry LPIPS scores through export.
 Cluster-local source paths are omitted or made relative in the exported
-JSON. Training directories and 3D geometry stay on the cluster. The uploader
+JSON. Reconstruction directories, including prediction PNGs and point clouds,
+stay on the cluster. The uploader
 uses the Hub index to skip unchanged payloads and publishes the index and
 changed archives in one commit. The CPU job log records the revision and the
 number and size of the archives submitted.

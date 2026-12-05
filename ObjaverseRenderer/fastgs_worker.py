@@ -1,11 +1,13 @@
-"""Train warm candidates and render held-out pixels in a persistent CUDA process."""
+"""Train warm candidates and render checkpoint views in a persistent CUDA process."""
 
 import argparse
 import ast
+import json
 import os
 from pathlib import Path
 import pickle
 import sys
+from tempfile import NamedTemporaryFile
 import traceback
 
 import fastgs_adapter
@@ -47,7 +49,7 @@ class HeldOutRenderer:
         self.key = None
         self.cameras = None
 
-    def render(self, model_dir, dataset_dir, checkpoint, test_hash):
+    def render(self, model_dir, dataset_dir, checkpoint, test_hash, train_manifest):
         import torch
         from gaussian_renderer import render_fastgs
         from scene.dataset_readers import readCamerasFromTransforms
@@ -68,12 +70,22 @@ class HeldOutRenderer:
             gaussians = GaussianModel(dataset.sh_degree, optimizer_type="default")
             gaussians.load_ply(str(checkpoint))
             background = torch.full((3,), float(dataset.white_background), device="cuda", dtype=torch.float32)
+
             # FastGS/render.py uses a default multiplier of 0.5.
-            predictions = [
-                quantize_image(render_fastgs(camera, gaussians, pipeline, background, 0.5)["render"])
-                for camera in self.cameras
-            ]
-        return predictions, references
+            def render_views(cameras):
+                return [
+                    quantize_image(render_fastgs(camera, gaussians, pipeline, background, 0.5)["render"])
+                    for camera in cameras
+                ]
+
+            predictions = render_views(self.cameras)
+            # The FastGS reader accepts an absolute manifest path with image paths relative to the corpus.
+            with NamedTemporaryFile(mode="w", encoding="utf-8", suffix=".json") as manifest:
+                json.dump(train_manifest, manifest)
+                manifest.flush()
+                camera_infos = readCamerasFromTransforms(str(dataset_dir), manifest.name, dataset.white_background)
+            train_predictions = render_views(cameraList_from_camInfos(camera_infos, 1.0, dataset))
+        return predictions, references, train_predictions
 
 
 def serve(requests, replies):

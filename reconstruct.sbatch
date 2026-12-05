@@ -16,7 +16,7 @@ if [[ $# == 1 && "$1" == --check-order ]]; then
   cd "$(dirname "${BASH_SOURCE[0]}")"
   batch_python="$HOME/miniforge3/envs/adl4cv-learning/bin/python"
 elif (( $# == 0 )) || [[ $# == 4 && "$1" == --sync-roots ]] ||
-  [[ $# == 2 && ( "$1" == --pilot || "$1" == --benchmark ) ]]; then
+  [[ $# == 2 && "$1" == --pilot ]]; then
   cd "${SLURM_SUBMIT_DIR:?Submit with sbatch from the repository root}"
   scratch_root="${FASTGS_SCRATCH_ROOT:-/scratch/vc15/${USER:?}}"
 
@@ -57,11 +57,6 @@ if sys.argv[1:2] == ['--sync-roots']:
         raise SystemExit('Run or output paths changed since submission. Submit the pipeline again.')
 
 manifest = orchestrator.check_prepared_run()
-if sys.argv[1:2] == ['--benchmark']:
-    from fastgs_benchmark import benchmark_sweep
-
-    benchmark_sweep(sys.argv[2], manifest)
-    raise SystemExit(0)
 print('Run:', orchestrator.CONFIG['run_root'])
 print('Results:', orchestrator.CONFIG['results_root'])
 print('Selected objects:', len(manifest['objects']))

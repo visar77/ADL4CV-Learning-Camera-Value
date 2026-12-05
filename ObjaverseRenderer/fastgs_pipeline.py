@@ -13,11 +13,14 @@ import sys
 import time
 
 from evaluate_metrics import (
-    LEGACY_EVALUATOR_SHA256,
-    METRICS_SCRIPT,
+    PREVIOUS_EVALUATORS,
     copy_redundancy_metrics,
     evaluation_fingerprint,
-    has_metrics_for_iteration,
+    evaluator_digests,
+    has_compatible_metrics,
+    render_directory,
+    renders_are_complete,
+    training_cameras,
 )
 from gaussian_initialization import sha256
 
@@ -134,10 +137,8 @@ class FastGSPipeline:
         self.view_wait_seconds = 0.0
         self.score_wait_seconds = 0.0
         self.stack = ExitStack()
-        self.legacy_digest = hashlib.sha256((sha256(evaluator) + sha256(METRICS_SCRIPT)).encode()).hexdigest()
-        self.digest = hashlib.sha256(
-            (self.legacy_digest + sha256(WORKER) + sha256(Path(__file__))).encode()
-        ).hexdigest()
+        serial, self.digest = evaluator_digests(evaluator)
+        self.compatible_evaluators = (serial, self.digest, *PREVIOUS_EVALUATORS)
 
     def __enter__(self):
         self.render_pool = self.stack.enter_context(ThreadPoolExecutor(max_workers=1))
@@ -176,12 +177,11 @@ class FastGSPipeline:
         self.test_hash = None
         self.references = None
 
-    def provenance(self, record, checkpoint):
-        indices = record["train_lattice_indices"]
-        frames = [self.global_train["frames"][index] for index in indices]
-        cameras = {"camera_angle_x": self.global_train["camera_angle_x"], "frames": frames}
+    def provenance(self, record, checkpoint, cameras):
         if self.test_hash is None:
             self.test_hash = evaluation_fingerprint(self.directory)
+            test_manifest = self.directory / "global_transforms/transforms_test.json"
+            self.test_count = len(json.loads(test_manifest.read_text())["frames"])
         return {
             "iteration": record["iterations"],
             "checkpoint_sha256": sha256(checkpoint),
@@ -198,15 +198,15 @@ class FastGSPipeline:
         self.poll_scores()
         record = result["reconstructions"][name]
         checkpoint = Path(record["checkpoint_path"])
-        provenance = self.provenance(record, checkpoint)
+        model_dir = Path(record["reconstruction_path"])
+        cameras = training_cameras(self.global_train, record["train_lattice_indices"])
+        provenance = self.provenance(record, checkpoint, cameras)
+        iteration = record["iterations"]
         metrics = result.setdefault("metrics", {})
-        existing = result.get("metrics_provenance", {}).get(name)
-        compatible = (self.digest, self.legacy_digest, LEGACY_EVALUATOR_SHA256)
-        if (
-            not self.args.redo
-            and has_metrics_for_iteration(result, metrics, name, record["iterations"])
-            and existing in ({**provenance, "evaluator_sha256": digest} for digest in compatible)
-        ):
+        score_needed = self.args.redo or not has_compatible_metrics(
+            result, metrics, name, provenance, self.compatible_evaluators
+        )
+        if not score_needed and renders_are_complete(model_dir, iteration, len(cameras["frames"]), self.test_count):
             record.update(evaluation_status="complete")
             record.pop("evaluation_error", None)
             self.save_json(path, result)
@@ -218,16 +218,16 @@ class FastGSPipeline:
             waited = time.monotonic() - started
             self.score_wait_seconds += waited
             print(f"Score queue wait: {waited:.3f}s", flush=True)
-        record.update(evaluation_status="running")
+        record.update(evaluation_status="running" if score_needed else "complete")
         record.pop("evaluation_error", None)
         self.save_json(path, result)
         try:
-            predictions, references = retry(
+            predictions, references, train_predictions = retry(
                 lambda: self.worker.request(
-                    "render", Path(record["reconstruction_path"]), self.directory, checkpoint, self.test_hash
+                    "render", model_dir, self.directory, checkpoint, self.test_hash, cameras
                 ),
                 self.args.retries,
-                f"{name} held-out rendering",
+                f"{name} view rendering",
             )
         except (OSError, RuntimeError) as error:
             self.fail_score(path, result, name, error)
@@ -235,9 +235,14 @@ class FastGSPipeline:
         if references is not None:
             self.references = references
         reference_images = self.references
+
+        def finish_evaluation():
+            save_render_images(model_dir, iteration, train_predictions, predictions)
+            if score_needed:
+                return self.scorer.score(predictions, reference_images)
+
         future = self.score_pool.submit(
-            retry, lambda: self.scorer.score(predictions, reference_images),
-            self.args.retries, f"{name} metric scoring",
+            retry, finish_evaluation, self.args.retries, f"{name} PNG output and metric scoring",
         )
         self.pending.append((future, path, result, name, provenance))
 
@@ -250,10 +255,10 @@ class FastGSPipeline:
             return
         record = result["reconstructions"][name]
         record.update(evaluation_status="complete")
-        result["metrics"][name] = scores
-        result.setdefault("metrics_provenance", {})[name] = provenance
-        iterations = result.setdefault("metrics_iterations", {})
-        iterations[name] = provenance["iteration"]
+        if scores is not None:
+            result["metrics"][name] = scores
+            result.setdefault("metrics_provenance", {})[name] = provenance
+            result.setdefault("metrics_iterations", {})[name] = provenance["iteration"]
         self.copy_redundancy(result)
         self.save_json(path, result)
 
@@ -269,12 +274,27 @@ class FastGSPipeline:
             result.pop("metrics_iteration", None)
 
     def fail_score(self, path, result, name, error):
-        result["reconstructions"][name].update(evaluation_status="failed", evaluation_error=str(error))
-        self.save_json(path, result)
+        record = result["reconstructions"][name]
+        if record["evaluation_status"] == "running":
+            record.update(evaluation_status="failed", evaluation_error=str(error))
+            self.save_json(path, result)
         object_id, experiment_id = result["object_id"], result["experiment_id"]
-        print(f"Scoring failed for {object_id} / {experiment_id} / {name}: {error}", file=sys.stderr)
+        print(f"Evaluation failed for {object_id} / {experiment_id} / {name}: {error}", file=sys.stderr)
         if self.args.skip_failed_object:
             self.failed_objects.add(object_id)
             self.skips.record(object_id, experiment_id, error)
         elif not self.args.continue_on_error:
-            raise ScoreFailure(f"Scoring failed for {object_id} / {experiment_id} / {name}") from error
+            raise ScoreFailure(f"Evaluation failed for {object_id} / {experiment_id} / {name}") from error
+
+
+def save_render_images(model_dir, iteration, train_predictions, test_predictions):
+    from PIL import Image
+
+    for split, images in (("train", train_predictions), ("test", test_predictions)):
+        directory = render_directory(model_dir, split, iteration)
+        directory.mkdir(parents=True, exist_ok=True)
+        for index, image in enumerate(images):
+            path = directory / f"{index:05d}.png"
+            temporary = directory.parent / f".{path.name}.tmp"
+            Image.fromarray(image.transpose(1, 2, 0)).save(temporary, format="PNG")
+            temporary.replace(path)
