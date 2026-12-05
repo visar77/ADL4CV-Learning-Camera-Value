@@ -424,6 +424,23 @@ timeout. After both jobs finish, run the same command to resume the sweep.
 Run `bash run_reconstruction_sync.sh --help` to see the configured partition,
 Hub repository, and dataset ID.
 
+#### Two new 100-object sweeps
+
+From the cluster checkout, launch both sweeps with their named configurations.
+
+```bash
+FASTGS_SWEEP=fastgs-new100-a-20261205 FASTGS_PIPELINED=1 bash run_reconstruction_sync.sh &
+FASTGS_SWEEP=fastgs-new100-b-20261205 FASTGS_PIPELINED=1 bash run_reconstruction_sync.sh &
+wait
+```
+
+Each sweep uses the corresponding directory under `/scratch/vc15/${USER}/`
+and Hub prefix `runs/<sweep-name>/`. The two rosters contain 100 distinct
+objects each and exclude the two preceding 100-object rosters and the
+30-object extension. Each new sweep schedules 300 object/experiment pairs
+and submits its own one-GPU job and dependent CPU sync job. Rerun the same
+command for a sweep to resume it after its jobs exit.
+
 #### Pipelined reconstruction
 
 `FASTGS_PIPELINED=1 bash run_reconstruction_sync.sh` opts into the pipeline

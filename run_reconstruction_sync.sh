@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 
 export_partition=rtx_5090
-dataset_id=fastgs-20-original-80-new
+dataset_id=${FASTGS_SWEEP:-fastgs-20-original-80-new}
 hub_repo=NiklasKoch/reconstruction_gains
 
 if [[ $# == 1 && "$1" == --help ]]; then
@@ -18,6 +18,8 @@ After both jobs finish, run the same command to resume the sweep.
 
 Set FASTGS_PIPELINED=1 to opt into CPU view rendering and scoring with a
 persistent FastGS worker. The default uses the original serial sweep.
+Set FASTGS_SWEEP to a name from ObjaverseRenderer/sweeps to select its
+configuration and use that name as the Hub dataset ID.
 
 Run on the cluster login node. Activate a Python environment with
 huggingface_hub installed or set FASTGS_SYNC_PYTHON to its interpreter path.

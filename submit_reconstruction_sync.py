@@ -55,7 +55,7 @@ def submit(args, config, exclusive_lock):
         if args.object_id is not None:
             prepare_pilot(run_root, config["objects_root"], args.object_id, args.experiment_id)
         (ROOT / "logs").mkdir(exist_ok=True)
-        gpu_job = sbatch(f"--job-name={gpu_name}", "reconstruct.sbatch", *gpu_args)
+        gpu_job = sbatch("--export=ALL", f"--job-name={gpu_name}", "reconstruct.sbatch", *gpu_args)
         action = "stage" if args.stage_only else "sync"
         worker_args = [
             action, "--run-root", str(run_root), "--views-root", str(output["views_root"]),
@@ -66,7 +66,7 @@ def submit(args, config, exclusive_lock):
             worker_args.extend(["--repo", args.repo])
         print(f"GPU job {gpu_job} submitted for {run_root}", flush=True)
         try:
-            cpu_job = sbatch(f"--partition={args.cpu_partition}", f"--job-name={sync_name}",
+            cpu_job = sbatch("--export=ALL", f"--partition={args.cpu_partition}", f"--job-name={sync_name}",
                              f"--dependency=afterany:{gpu_job}", "sync_reconstruction.sbatch", *worker_args)
         except (OSError, subprocess.SubprocessError, RuntimeError) as error:
             raise RuntimeError(f"CPU export submission failed. GPU job {gpu_job} is still submitted. "

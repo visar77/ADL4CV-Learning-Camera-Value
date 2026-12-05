@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import random
+import re
 import shutil
 import subprocess
 import sys
@@ -27,7 +28,10 @@ from training_fastgs import CONFIG as TRAINING_CONFIG
 
 
 ROOT = Path(__file__).resolve().parent
-CONFIG_PATH = ROOT / "orchestrator_config.json"
+SWEEP = os.environ.get("FASTGS_SWEEP")
+if SWEEP and not re.fullmatch(r"[a-z0-9][a-z0-9-]*", SWEEP):
+    raise SystemExit("FASTGS_SWEEP must be a sweep name using lowercase letters, digits, and hyphens.")
+CONFIG_PATH = ROOT / "sweeps" / f"{SWEEP}.json" if SWEEP else ROOT / "orchestrator_config.json"
 RUN_FOLDERS = ("objects", "views", "reconstructions", "results")
 TRAINER = ROOT / "training_fastgs.py"
 RENDERER = ROOT / "renderer.py"
