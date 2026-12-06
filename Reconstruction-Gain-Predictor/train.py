@@ -2,6 +2,7 @@
 import argparse
 import json
 import math
+from functools import partial
 from pathlib import Path
 
 import torch
@@ -9,42 +10,54 @@ import torch
 from lvsm_features import FeatureStore
 from src.data.records import sample_key, signed_gains
 from src.data.splits import load_actions, object_splits, observation_signatures
-from src.models.classifier import (
-    CLASSES, GainTiers, classification_loss, create_classifier, ranked_probability_score,
-)
+from src.models.classifier import CLASSES, GainTiers, classification_loss, create_classifier
 from src.utils.file_io import atomic_save, relative_path
 from src.utils.devices import resolve_device
 from src.utils.scoring import classifier_inputs
 
+MIN_DELTA = 1e-6
+SCHEDULER_OPTIONS = {
+    "mode": "min", "factor": .5, "patience": 20, "threshold": 1e-4,
+    "threshold_mode": "rel", "cooldown": 0, "min_lr": 1e-5, "eps": 1e-8,
+}
+
 SEED = 77
-MAX_EPOCHS = 140
+MAX_EPOCHS = 1000
 PATIENCE = 20
 
 
-def fit_classifier(model, inputs, levels, training, validation, loss, epochs):
-    optimizer = torch.optim.AdamW(model.parameters(), lr=.003, weight_decay=.1)
-    scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(optimizer, factor=.5, patience=6, min_lr=1e-5)
-    best_rps, best_epoch, best_state = float("inf"), 0, None
+def fit_classifier(model, inputs, levels, training, validation, *,
+                   optimizer, scheduler, loss_fn, epochs, batch_size, generator):
+    best_loss, best_epoch, best_state = float("inf"), 0, None
     train_x, train_y = inputs[training], levels[training]
     val_x, val_y = inputs[validation], levels[validation]
     for epoch in range(1, epochs + 1):
         model.train()
-        optimizer.zero_grad(set_to_none=True)
-        objective = classification_loss(model(train_x), train_y, loss)
-        objective.backward()
-        optimizer.step()
+        batches = ((train_x, train_y),)
+        if batch_size < len(train_y):
+            order = torch.randperm(len(train_y), generator=generator).to(train_x.device)
+            batches = ((train_x[indices], train_y[indices]) for indices in order.split(batch_size))
+        loss_sum = train_x.new_zeros(())
+        for batch_x, batch_y in batches:
+            optimizer.zero_grad(set_to_none=True)
+            objective = loss_fn(model(batch_x), batch_y)
+            objective.backward()
+            optimizer.step()
+            loss_sum += objective.detach() * len(batch_y)
+        train_loss = (loss_sum / len(train_y)).item()
         model.eval()
         with torch.no_grad():
-            rps = ranked_probability_score(model(val_x).softmax(dim=1), val_y).item()
-        if not math.isfinite(rps):
-            raise ValueError("Validation RPS is nonfinite.")
-        scheduler.step(rps)
-        if rps < best_rps - 1e-6:
-            best_rps, best_epoch = rps, epoch
+            val_loss = loss_fn(model(val_x), val_y).item()
+        if not math.isfinite(val_loss):
+            raise ValueError("Validation loss is nonfinite.")
+        scheduler.step(val_loss)
+        print(f"epoch={epoch} loss={train_loss:.4f} val_loss={val_loss:.4f}", flush=True)
+        if val_loss < best_loss - MIN_DELTA:
+            best_loss, best_epoch = val_loss, epoch
             best_state = {key: value.detach().cpu().clone() for key, value in model.state_dict().items()}
         if epoch - best_epoch >= PATIENCE:
             break
-    return best_state, best_epoch, best_rps
+    return best_state, best_epoch, best_loss, epoch
 
 
 def train(args):
@@ -53,6 +66,8 @@ def train(args):
     samples = load_actions(args.dataset, args.views_root)
     groups, assignments = object_splits(samples, args.seed, args.split_file)
     training = groups["train"]
+    batch_size = min(args.batch_size or len(training), len(training))
+    steps_per_epoch = math.ceil(len(training) / batch_size)
     gains = signed_gains(samples)
     calibration = GainTiers.fit(gains[training])
     levels = calibration.levels(gains).to(device)
@@ -75,20 +90,50 @@ def train(args):
     output_layer = model[-1] if store is not None else model.correction[-1]
     with torch.no_grad():
         output_layer.bias.copy_((counts / counts.sum()).log())
-    state, best_epoch, validation_rps = fit_classifier(
-        model, inputs.to(device), levels, training, groups["validation"], args.loss, args.epochs,
-    )
-
     paths = {"dataset_path": args.dataset, "views_root": args.views_root, "features_path": args.features,
              "backbone_checkpoint": store.backbone_path if store is not None else None}
+    optimizer = torch.optim.AdamW(model.parameters(), lr=.003, weight_decay=.1)
+    scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(optimizer, **SCHEDULER_OPTIONS)
+    loss_fn = partial(classification_loss, loss=args.loss, label_smoothing=args.label_smoothing)
+    hyperparameters = {
+        "model_kind": args.model, "architecture": str(model),
+        "loss": args.loss, "label_smoothing": args.label_smoothing,
+        "seed": args.seed, "epochs": args.epochs,
+        "requested_batch_size": args.batch_size, "train_batch_size": batch_size,
+        "optimizer_steps_per_epoch": steps_per_epoch,
+        "optimizer": {"name": type(optimizer).__name__, **optimizer.defaults},
+        "scheduler": {"name": type(scheduler).__name__, **SCHEDULER_OPTIONS},
+        "early_stopping": {"patience": PATIENCE, "min_delta": MIN_DELTA},
+    }
+    log_paths = {**paths, "split_file": args.split_file, "output": args.output}
+    run_config = {
+        "hyperparameters": hyperparameters,
+        "device": str(device), "torch_version": str(torch.__version__),
+        "paths": {name: str(path.resolve()) for name, path in log_paths.items() if path is not None},
+        "split_objects": assignments,
+        "samples": {name: len(indices) for name, indices in groups.items()},
+    }
+    if store is not None:
+        run_config.update(backbone_spec=store.spec, feature_identity=store.identity)
+    print(json.dumps({"run_config": run_config}, indent=2), flush=True)
+
+    state, best_epoch, validation_loss, epochs_run = fit_classifier(
+        model, inputs.to(device), levels, training, groups["validation"],
+        optimizer=optimizer, scheduler=scheduler, loss_fn=loss_fn, epochs=args.epochs,
+        batch_size=batch_size, generator=torch.Generator().manual_seed(args.seed),
+    )
+
+    progress = {"epochs_run": epochs_run, "optimizer_steps": epochs_run * steps_per_epoch}
     config.update({name: relative_path(path, args.output.parent) for name, path in paths.items() if path is not None})
-    config.update(model=state, best_epoch=best_epoch, validation_rps=validation_rps, seed=args.seed,
+    config.update(model=state, best_epoch=best_epoch, validation_loss=validation_loss, seed=args.seed,
+                  label_smoothing=args.label_smoothing, hyperparameters=hyperparameters,
                   splits={"objects": assignments, "sample_ids": {
                       name: [sample_key(samples[i]) for i in indices] for name, indices in groups.items()}},
-                  sample_signatures=observation_signatures(samples, include_images=store is not None))
+                  sample_signatures=observation_signatures(samples, include_images=store is not None), **progress)
     atomic_save(config, args.output)
-    print(json.dumps({"checkpoint": str(args.output), "best_epoch": best_epoch, "validation_rps": validation_rps,
-                      "samples": {name: len(indices) for name, indices in groups.items()}}, indent=2))
+    print(json.dumps({"checkpoint": str(args.output), "loss": args.loss, "best_epoch": best_epoch,
+                      "label_smoothing": args.label_smoothing, "validation_loss": validation_loss,
+                      "samples": run_config["samples"], **progress}, indent=2))
     return args.output
 
 
@@ -100,15 +145,22 @@ def main(argv=None):
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--model", choices=("lvsm", "pose-only"), default="lvsm")
     parser.add_argument("--loss", choices=("softmax-ce", "ordinal-bce"), default="softmax-ce")
+    parser.add_argument("--label-smoothing", type=float, default=0.0,
+                        help="Fraction of the target distribution mixed with uniform tiers (0 to 1, default: 0).")
     parser.add_argument("--split-file", type=Path)
     parser.add_argument("--seed", type=int, default=SEED)
     parser.add_argument("--epochs", type=int, default=MAX_EPOCHS)
+    parser.add_argument("--batch-size", type=int, help="Training batch size (default: full training split).")
     parser.add_argument("--device", default="auto")
     args = parser.parse_args(argv)
     if (args.features is not None) != (args.model == "lvsm"):
         parser.error("--features is required for lvsm training and unused for pose-only training.")
     if args.epochs < 1:
         parser.error("--epochs must be positive.")
+    if args.batch_size is not None and args.batch_size < 1:
+        parser.error("--batch-size must be positive.")
+    if not 0 <= args.label_smoothing <= 1:
+        parser.error("--label-smoothing must be between 0 and 1.")
     return train(args)
 
 

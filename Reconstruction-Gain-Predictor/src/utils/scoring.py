@@ -33,7 +33,11 @@ def _average_ranks(values):
 
 def classification_metrics(samples, prediction, gains, tiers):
     error = (prediction.tier - tiers).abs()
+    top2 = prediction.probabilities.argsort(dim=1, descending=True, stable=True)[:, :2]
+    top3 = prediction.probabilities.argsort(dim=1, descending=True, stable=True)[:, :3]
     result = {"samples": len(samples), "accuracy": (error == 0).float().mean().item(),
+              "top2_accuracy": (top2 == tiers[:, None]).any(dim=1).float().mean().item(),
+              "top3_accuracy": (top3 == tiers[:, None]).any(dim=1).float().mean().item(),
               "within_one": (error <= 1).float().mean().item(),
               "rps": ranked_probability_score(prediction.probabilities, tiers).item()}
     slates = defaultdict(list)

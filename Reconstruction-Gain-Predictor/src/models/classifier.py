@@ -7,9 +7,9 @@ from torch.nn import functional as F
 
 from .heads import FeatureGainHead, PoseGainHead
 
-CLASSES = 11
+CLASSES = 6
 WIDTH = 32
-DROPOUT = .2
+DROPOUT = .5
 
 
 @dataclass(frozen=True)
@@ -52,16 +52,21 @@ def create_classifier(kind, embedding_dim):
     raise ValueError(f"Unknown classifier model {kind!r}.")
 
 
-def classification_loss(logits, levels, loss):
+def classification_loss(logits, levels, loss, *, label_smoothing=0.0):
     if loss == "softmax-ce":
-        return F.cross_entropy(logits, levels)
+        return F.cross_entropy(logits, levels, label_smoothing=label_smoothing)
     if loss != "ordinal-bce":
         raise ValueError(f"Unknown classifier loss {loss!r}.")
     # Cumulative class probabilities expressed as log odds for stable BCE.
     lower = logits.logcumsumexp(dim=1)[:, :-1]
     upper = logits.flip((1,)).logcumsumexp(dim=1).flip((1,))[:, 1:]
-    above = levels[:, None] > torch.arange(CLASSES - 1, device=levels.device)
-    return F.binary_cross_entropy_with_logits(upper - lower, above.to(logits.dtype))
+    boundaries = torch.arange(CLASSES - 1, device=levels.device)
+    above = (levels[:, None] > boundaries).to(logits.dtype)
+    if label_smoothing:
+        # Cumulative targets induced by mixing the tier labels with a uniform distribution.
+        uniform_above = (CLASSES - 1 - boundaries).to(logits.dtype) / CLASSES
+        above = above.lerp(uniform_above, label_smoothing)
+    return F.binary_cross_entropy_with_logits(upper - lower, above)
 
 
 def ranked_probability_score(probabilities, levels):
