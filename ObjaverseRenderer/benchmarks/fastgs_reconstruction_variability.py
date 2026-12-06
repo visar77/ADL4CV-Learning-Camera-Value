@@ -25,13 +25,11 @@ import orchestrator
 import training_fastgs
 from sampling import fibonacci_lattice
 
-FRESH = "fresh-30k"
-BASE_CLOUD = "base-cloud-3k"
-BASE_ITERATIONS = 30000
-FRESH_ITERATIONS = 30000
-ADAPTED_ITERATIONS = 3000
-METHODS = (FRESH, BASE_CLOUD)
-METRICS = ("PSNR", "SSIM", "LPIPS")
+RANDOM_BB_INIT = "random-bb-init"
+BASE_ITERATIONS = int(training_fastgs.CONFIG["base_iterations"])
+ADAPTED_ITERATIONS = int(training_fastgs.CONFIG["candidate_base_iterations"])
+METHODS = (RANDOM_BB_INIT,)
+METRICS = ("PSNR", "SSIM")
 
 
 def load_config(path):
@@ -104,6 +102,7 @@ def _load_contexts(args, config):
         test_path = object_dir / "global_transforms/transforms_test.json"
         if not train_path.is_file() or not test_path.is_file():
             raise FileNotFoundError(f"Missing global train/test transforms for {object_id}")
+        orchestrator.check_output_frame(object_dir, True, True)
         train = orchestrator.load_json(train_path)
         test = orchestrator.load_json(test_path)
         metadata_path = object_dir / "metadata.json"
@@ -206,12 +205,7 @@ def _record_reconstruction(
     checkpoint,
     timing,
 ):
-    if stage == "base_initializer" or candidate_id == "base":
-        iterations = BASE_ITERATIONS
-    elif method == FRESH:
-        iterations = FRESH_ITERATIONS
-    else:
-        iterations = ADAPTED_ITERATIONS
+    iterations = BASE_ITERATIONS if candidate_id == "base" else ADAPTED_ITERATIONS
     result["reconstructions"][name] = {
         "status": "complete",
         "iterations": iterations,
@@ -219,7 +213,7 @@ def _record_reconstruction(
         "checkpoint_path": str(checkpoint),
         "train_lattice_indices": (
             context["base_indices"]
-            if stage == "base_initializer" or candidate_id == "base"
+            if candidate_id == "base"
             else context["candidates"][candidate_id]["train_indices"]
         ),
         "timing": timing,
@@ -239,6 +233,17 @@ def _record_reconstruction(
         "training_wall_seconds": timing.get("wall_time_seconds"),
         "result_path": str(result_path),
     }
+
+
+def _train_base(args, context, indices, model_dir):
+    object_dir = context["object_dir"]
+    if not orchestrator.checkpoint_path(model_dir, BASE_ITERATIONS).is_file():
+        orchestrator.restore_bounding_box_points(object_dir)
+        if not (object_dir / "points3d.ply").is_file():
+            raise FileNotFoundError(f"Bounding-box initialization missing for {object_dir}")
+    return shared._train_model(
+        args, object_dir, context["train"], indices, model_dir, BASE_ITERATIONS
+    )
 
 
 def _run_reconstruction(args, run_root, context, method, candidate_id, repetition):
@@ -276,7 +281,12 @@ def _run_reconstruction(args, run_root, context, method, candidate_id, repetitio
         / repeat_name / candidate_id
     )
 
-    if method == BASE_CLOUD and candidate_id != "base":
+    if candidate_id == "base":
+        model_dir = target_folder / "base"
+        checkpoint, timing = _train_base(
+            args, context, train_indices, model_dir
+        )
+    else:
         model_dir = target_folder / "adapted"
         checkpoint, timing = shared._train_model(
             args,
@@ -285,19 +295,8 @@ def _run_reconstruction(args, run_root, context, method, candidate_id, repetitio
             train_indices,
             model_dir,
             ADAPTED_ITERATIONS,
-            init_ply=context["shared_base"]["checkpoint_path"],
+            init_ply=context["shared_base"][method]["checkpoint_path"],
             adaptation={},
-        )
-    else:
-        model_dir = target_folder / ("base" if candidate_id == "base" else "fresh")
-        iterations = BASE_ITERATIONS if candidate_id == "base" else FRESH_ITERATIONS
-        checkpoint, timing = shared._train_model(
-            args,
-            context["object_dir"],
-            context["train"],
-            train_indices,
-            model_dir,
-            iterations,
         )
 
     records.append(
@@ -309,8 +308,8 @@ def _run_reconstruction(args, run_root, context, method, candidate_id, repetitio
     return result_path, records
 
 
-def _run_shared_base(args, run_root, context):
-    method_root = run_root / "methods" / BASE_CLOUD
+def _run_shared_base(args, run_root, context, method):
+    method_root = run_root / "methods" / method
     model_dir = (
         method_root / "reconstructions" / context["object_id"]
         / context["experiment_id"] / "shared-base"
@@ -319,13 +318,8 @@ def _run_shared_base(args, run_root, context):
         method_root / "results" / context["object_id"]
         / context["experiment_id"] / "shared-base" / "results.json"
     )
-    checkpoint, timing = shared._train_model(
-        args,
-        context["object_dir"],
-        context["train"],
-        context["base_indices"],
-        model_dir,
-        BASE_ITERATIONS,
+    checkpoint, timing = _train_base(
+        args, context, context["base_indices"], model_dir
     )
     result = {
         "object_id": context["object_id"],
@@ -344,7 +338,7 @@ def _run_shared_base(args, run_root, context):
     record = _record_reconstruction(
         result,
         result_path,
-        BASE_CLOUD,
+        method,
         context,
         "base",
         1,
@@ -354,7 +348,7 @@ def _run_shared_base(args, run_root, context):
         checkpoint,
         timing,
     )
-    context["shared_base"] = {
+    context.setdefault("shared_base", {})[method] = {
         "checkpoint_path": str(checkpoint),
         "reconstruction_path": str(model_dir),
         "result_path": str(result_path),
@@ -429,8 +423,9 @@ def _text_report(report):
     lines = [
         "FastGS reconstruction variability",
         f"Repetitions per selected object/experiment/candidate: {report['configuration']['repetitions']}",
-        "Fresh targets use 30,000 iterations; base-cloud targets use a newly trained 30,000-iteration base",
-        "once per object/experiment, then reuse it for each 3,000-iteration adaptation.",
+        "The orchestrator's tight-bounding-box initialization trains a "
+        f"{BASE_ITERATIONS}-iteration base once per object/experiment, then reuses it for each "
+        f"{ADAPTED_ITERATIONS}-iteration candidate adaptation.",
         "Gaussian count and metrics are summarized with population standard deviation.",
         "",
     ]
@@ -490,16 +485,14 @@ def main(argv=None):
                 for candidate_id in config["candidate_ids"]
             ],
             "training_runs_by_method": {
-                FRESH: config["repetitions"]
-                * len(contexts)
-                * len(config["candidate_ids"]),
-                BASE_CLOUD: len(contexts)
-                + sum(
+                method: len(contexts)
+                * (
                     config["repetitions"]
-                    for _context in contexts
-                    for candidate_id in config["candidate_ids"]
-                    if candidate_id != "base"
-                ),
+                    * len([value for value in config["candidate_ids"] if value != "base"])
+                    + (config["repetitions"] - 1) * ("base" in config["candidate_ids"])
+                )
+                + len(contexts)
+                for method in METHODS
             },
         }
         if args.dry_run:
@@ -520,16 +513,14 @@ def main(argv=None):
 
         run_plans = []
         for context in contexts:
-            shared_base_plan = _run_shared_base(args, run_root, context)
-            run_plans.append(shared_base_plan)
-            for candidate_id in config["candidate_ids"]:
-                for repetition in range(1, config["repetitions"] + 1):
-                    for method in METHODS:
-                        if method == BASE_CLOUD and candidate_id == "base":
-                            continue
+            for method in METHODS:
+                run_plans.append(_run_shared_base(args, run_root, context, method))
+                for candidate_id in config["candidate_ids"]:
+                    # The shared base is repetition 1 of the base reconstruction.
+                    first = 2 if candidate_id == "base" else 1
+                    for repetition in range(first, config["repetitions"] + 1):
                         result_path, records = _run_reconstruction(
-                            args, run_root, context, method, candidate_id,
-                            repetition,
+                            args, run_root, context, method, candidate_id, repetition
                         )
                         run_plans.append(
                             {"result_path": str(result_path), "records": records}
