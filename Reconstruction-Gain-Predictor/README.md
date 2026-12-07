@@ -16,7 +16,7 @@ python train.py \
 python evaluate.py --checkpoint checkpoints/lvsm.pt
 ```
 
-Use `--loss ordinal-bce` to train the same 11 logits with cumulative BCE. Use `--model pose-only` and omit `--features` to train the camera-pose control. [Training and evaluation](docs/training.md) covers object splits, calibration, and metrics.
+Use `--loss ordinal-bce` to train the same 11 logits with cumulative BCE. Use `--model pose-only` and omit `--features` to train the camera-pose control. [Training and evaluation](docs/training.md) covers object splits, calibration, TensorBoard, and metrics.
 
 To prepare a new dataset, join reconstruction results and calibrated images with `dataset.py`, then run `lvsm_features.py` to cache embeddings. [Feature caching](docs/feature_cache.md) has both commands.
 

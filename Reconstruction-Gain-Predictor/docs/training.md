@@ -16,6 +16,16 @@ The classifier sets dropout in `src/models/classifier.py`. Each epoch evaluates 
 
 Training prints a JSON `run_config` before the first epoch. It includes the effective architecture and dropout, optimizer and scheduler settings, early stopping, loss and smoothing, seed, epoch budget, effective batch size, optimizer steps per epoch, device, inputs, and exact object splits. Pipe training output through `tee train.log` to keep this record with the epoch logs. The checkpoint also stores the hyperparameters. Epoch logs show `val_loss`, and the final summary reports the best `validation_loss` and total optimizer steps.
 
+## TensorBoard
+
+Each training invocation creates a separate run under `tensorboard/` beside its output checkpoint. The `run_config` prints the exact path under `paths.tensorboard`. To see runs started with `train.sh`, launch TensorBoard from the predictor directory and open `http://localhost:6006`.
+
+```bash
+tensorboard --logdir runs
+```
+
+For `--output checkpoints/lvsm.pt`, use `tensorboard --logdir checkpoints/tensorboard`. The Scalars tab shows `loss/train` and `loss/validation` per epoch. `scheduler/learning_rate` starts with the initial rate at step 0, then records the rate after each epoch's scheduler update. A drop at epoch *N* takes effect for training in epoch *N* + 1.
+
 ## Evaluate the saved test split
 
 ```bash

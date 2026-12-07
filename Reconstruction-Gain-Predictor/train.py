@@ -4,8 +4,10 @@ import json
 import math
 from functools import partial
 from pathlib import Path
+from tempfile import mkdtemp
 
 import torch
+from torch.utils.tensorboard import SummaryWriter
 
 from lvsm_features import FeatureStore
 from src.data.records import sample_key, signed_gains
@@ -18,19 +20,20 @@ from src.utils.scoring import classifier_inputs
 MIN_DELTA = 1e-6
 SCHEDULER_OPTIONS = {
     "mode": "min", "factor": .5, "patience": 20, "threshold": 1e-4,
-    "threshold_mode": "rel", "cooldown": 0, "min_lr": 1e-5, "eps": 1e-8,
+    "threshold_mode": "rel", "cooldown": 0, "min_lr": 1e-6, "eps": 1e-8,
 }
 
 SEED = 77
-MAX_EPOCHS = 1000
-PATIENCE = 20
+MAX_EPOCHS = 2000
+PATIENCE = 100
 
 
 def fit_classifier(model, inputs, levels, training, validation, *,
-                   optimizer, scheduler, loss_fn, epochs, batch_size, generator):
+                   optimizer, scheduler, loss_fn, epochs, batch_size, generator, writer):
     best_loss, best_epoch, best_state = float("inf"), 0, None
     train_x, train_y = inputs[training], levels[training]
     val_x, val_y = inputs[validation], levels[validation]
+    writer.add_scalar("scheduler/learning_rate", optimizer.param_groups[0]["lr"], 0)
     for epoch in range(1, epochs + 1):
         model.train()
         batches = ((train_x, train_y),)
@@ -51,6 +54,9 @@ def fit_classifier(model, inputs, levels, training, validation, *,
         if not math.isfinite(val_loss):
             raise ValueError("Validation loss is nonfinite.")
         scheduler.step(val_loss)
+        writer.add_scalar("loss/train", train_loss, epoch)
+        writer.add_scalar("loss/validation", val_loss, epoch)
+        writer.add_scalar("scheduler/learning_rate", optimizer.param_groups[0]["lr"], epoch)
         print(f"epoch={epoch} loss={train_loss:.4f} val_loss={val_loss:.4f}", flush=True)
         if val_loss < best_loss - MIN_DELTA:
             best_loss, best_epoch = val_loss, epoch
@@ -105,7 +111,10 @@ def train(args):
         "scheduler": {"name": type(scheduler).__name__, **SCHEDULER_OPTIONS},
         "early_stopping": {"patience": PATIENCE, "min_delta": MIN_DELTA},
     }
-    log_paths = {**paths, "split_file": args.split_file, "output": args.output}
+    tensorboard_root = args.output.parent / "tensorboard"
+    tensorboard_root.mkdir(parents=True, exist_ok=True)
+    tensorboard_dir = Path(mkdtemp(prefix=f"{args.output.stem}-", dir=tensorboard_root))
+    log_paths = {**paths, "split_file": args.split_file, "output": args.output, "tensorboard": tensorboard_dir}
     run_config = {
         "hyperparameters": hyperparameters,
         "device": str(device), "torch_version": str(torch.__version__),
@@ -117,11 +126,12 @@ def train(args):
         run_config.update(backbone_spec=store.spec, feature_identity=store.identity)
     print(json.dumps({"run_config": run_config}, indent=2), flush=True)
 
-    state, best_epoch, validation_loss, epochs_run = fit_classifier(
-        model, inputs.to(device), levels, training, groups["validation"],
-        optimizer=optimizer, scheduler=scheduler, loss_fn=loss_fn, epochs=args.epochs,
-        batch_size=batch_size, generator=torch.Generator().manual_seed(args.seed),
-    )
+    with SummaryWriter(log_dir=str(tensorboard_dir), flush_secs=10) as writer:
+        state, best_epoch, validation_loss, epochs_run = fit_classifier(
+            model, inputs.to(device), levels, training, groups["validation"],
+            optimizer=optimizer, scheduler=scheduler, loss_fn=loss_fn, epochs=args.epochs,
+            batch_size=batch_size, generator=torch.Generator().manual_seed(args.seed), writer=writer,
+        )
 
     progress = {"epochs_run": epochs_run, "optimizer_steps": epochs_run * steps_per_epoch}
     config.update({name: relative_path(path, args.output.parent) for name, path in paths.items() if path is not None})
