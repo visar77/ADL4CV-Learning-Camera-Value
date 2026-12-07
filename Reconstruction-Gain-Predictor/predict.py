@@ -46,6 +46,22 @@ class GainEstimator:
         images, sizes = _context_images(context_images, self.config["backbone_spec"]["image_size"])
         if len(sizes) != context.shape[1]:
             raise ValueError("Context images and camera poses must have the same count.")
+        if self.config["model_kind"] == "dinov2":
+            if self.backbone is None:
+                self.backbone = load_frozen_backbone(self.config, self.backbone_checkpoint, self.device)
+            if self.backbone.feature_dim != self.config["embedding_dim"]:
+                raise ValueError("Backbone feature width does not match the classifier checkpoint.")
+            embeddings = self.backbone.encode_images(images[0].to(self.device)).float()
+            image_indices = torch.arange(context.shape[1], device=self.device)
+            predictions = []
+            for poses in candidates.split(self.candidate_batch_size):
+                count = len(poses)
+                inputs = {"embeddings": embeddings, "image_indices": image_indices.expand(count, -1),
+                          "context_poses": context.expand(count, -1, -1), "candidate_pose": poses,
+                          "mask": mask.expand(count, -1)}
+                predictions.append(classify(self.head, inputs, self.config))
+            return Prediction(*(torch.cat(values) for values in zip(*predictions, strict=True)))
+
         size = sizes[0] if candidate_image_size is None else candidate_image_size
         if len(size) != 2 or min(size) <= 0:
             raise ValueError("candidate_image_size must be a positive (width, height) pair.")
@@ -95,8 +111,9 @@ def predict_request(estimator, path):
         return values
 
     images, calibration = None, {}
-    if estimator.config["model_kind"] == "lvsm":
+    if estimator.config["model_kind"] in {"lvsm", "dinov2"}:
         images = [resolve_reference(camera["image"], path.resolve().parent) for camera in context]
+    if estimator.config["model_kind"] == "lvsm":
         calibration = {"context_intrinsics": intrinsics(context), "candidate_intrinsics": intrinsics(candidates),
                        "camera_angle_x": request.get("camera_angle_x"),
                        "candidate_image_size": request.get("candidate_image_size")}
@@ -118,11 +135,17 @@ def main(argv=None):
     parser.add_argument("--checkpoint", type=Path, required=True)
     parser.add_argument("--input", type=Path, required=True)
     parser.add_argument("--lvsm-checkpoint", type=Path)
+    parser.add_argument("--dinov2-checkpoint", type=Path, help="Local pinned DINOv2 snapshot directory.")
     parser.add_argument("--candidate-batch-size", type=int, default=1)
     parser.add_argument("--device", default="auto")
     args = parser.parse_args(argv)
-    estimator = GainEstimator(args.checkpoint, backbone_checkpoint=args.lvsm_checkpoint, device=args.device,
+    if args.lvsm_checkpoint is not None and args.dinov2_checkpoint is not None:
+        parser.error("Provide only one backbone checkpoint.")
+    estimator = GainEstimator(args.checkpoint, backbone_checkpoint=args.dinov2_checkpoint or args.lvsm_checkpoint,
+                              device=args.device,
                               candidate_batch_size=args.candidate_batch_size)
+    if args.dinov2_checkpoint is not None and estimator.config["model_kind"] != "dinov2":
+        parser.error("--dinov2-checkpoint is only used by DINOv2 classifiers.")
     rows = predict_request(estimator, args.input)
     print(json.dumps(rows, indent=2, allow_nan=False))
     return rows

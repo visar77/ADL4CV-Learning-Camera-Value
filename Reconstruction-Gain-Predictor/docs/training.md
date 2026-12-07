@@ -1,10 +1,18 @@
 # Classifier training and evaluation
 
-`train.py` fits either `lvsm` (default) or `pose-only`. LVSM training reads a feature cache and fits only the classifier head. The pose control learns from the relative camera poses, using the same tier labels. Select `--loss softmax-ce` (default) or `--loss ordinal-bce`. Both losses train 11 logits and use softmax at inference. Ordinal BCE supervises the cumulative probability of exceeding each tier boundary.
+`train.py` fits `lvsm` (default), `pose-only`, or `dinov2`. Image-backbone training reads a feature cache and fits only the classifier head. The pose control learns from the relative camera poses, using the same tier labels. Select `--loss softmax-ce` (default) or `--loss ordinal-bce`. Both losses train six logits and use softmax at inference. Ordinal BCE supervises the cumulative probability of exceeding each tier boundary.
 
-Use `--label-smoothing 0.1` to mix 10% of the uniform distribution over the 11 tiers into the true-tier target. The allowed range is 0 through 1, with 0 as the default. Ordinal BCE computes its cumulative targets from the same smoothed distribution. The selected smoothing applies to training and validation loss. Held-out metrics use the original tiers.
+Use `--label-smoothing 0.1` to mix 10% of the uniform distribution over the six tiers into the true-tier target. The allowed range is 0 through 1, with 0 as the default. Ordinal BCE computes its cumulative targets from the same smoothed distribution. The selected smoothing applies to training and validation loss. Held-out metrics use the original tiers.
 
-Each row represents a context and a candidate view. Training filters renderer redundancy controls, averages repeated physical actions, and uses the measured signed PSNR difference as the label. It fits the ten positive tiers and tier means on the training objects. Gains at or below zero belong to tier 0. The training split needs enough distinct positive gains to establish all ten positive tiers.
+Each row represents a context and a candidate view. Training filters renderer redundancy controls, averages repeated physical actions, and uses the measured signed PSNR difference as the label. It fits the five positive tiers and tier means on the training objects. Gains at or below zero belong to tier 0. The training split needs enough distinct positive gains to establish all five positive tiers.
+
+## DINOv2 and pose encoding
+
+Run the two DINOv2 commands in the [README](../README.md#dinov2-experiment) with `--pose-encoding none` and `--pose-encoding ape`. Both use the same frozen, per-image 768-dimensional DINOv2 embeddings. A shared MLP processes each view, then a masked mean pools the views. The pooled vector, candidate pose, and log view count feed the final six-class MLP. Feature normalization is fitted only on training-object views and saved in the head.
+
+With `none`, the base camera poses are not inputs; the candidate pose is supplied directly. With `ape`, each base embedding is concatenated with the encoding of its own pose **before** the shared view MLP, and the candidate pose is encoded too. A pose is its camera-to-world translation and first two rotation columns (nine numbers), converted to OpenCV camera convention. APE retains those numbers and adds sine and cosine at four frequencies, `pi * 2^k` for `k = 0..3`. It encodes absolute values in the manifest's world coordinate frame, so use consistent coordinate systems and units across objects. The view aggregation is insensitive to view ordering and masks padded views. DINOv2's own image-patch positional embeddings are present in both variants; the optional APE is for camera poses.
+
+The DINOv2 model uses context RGB images and camera poses, not camera intrinsics or candidate images. To make the ablation meaningful, keep the dataset, split or seed, loss, batch size, and other settings identical. Each run fits its own head; neither fine-tunes DINOv2.
 
 ## Object splits
 
@@ -32,6 +40,6 @@ For `--output checkpoints/lvsm.pt`, use `tensorboard --logdir checkpoints/tensor
 python evaluate.py --checkpoint checkpoints/lvsm.pt --output checkpoints/lvsm.test.json
 ```
 
-The checkpoint carries calibration, training-only embedding normalization, exact split IDs, and artifact references. Evaluation detects changed observations and uses the saved LVSM cache configuration. It reports modal tier accuracy, top-3 tier accuracy, within-one tier accuracy, RPS, within-context Spearman, and single-camera selection regret in dB. `top3_accuracy` checks whether the true tier is among the three highest-probability tiers, with ties ordered by increasing tier index. `within_one` checks whether the most probable tier is at most one tier from the true tier. The ranking metrics use expected tier and average across objects. Set `--dataset`, `--views-root`, or `--features` to point to relocated inputs.
+The checkpoint carries calibration, training-only embedding normalization, exact split IDs, and artifact references. Evaluation detects changed observations and uses the saved feature-cache configuration. It reports modal tier accuracy, top-3 tier accuracy, within-one tier accuracy, RPS, within-context Spearman, and single-camera selection regret in dB. `top3_accuracy` checks whether the true tier is among the three highest-probability tiers, with ties ordered by increasing tier index. `within_one` checks whether the most probable tier is at most one tier from the true tier. The ranking metrics use expected tier and average across objects. Set `--dataset`, `--views-root`, or `--features` to point to relocated inputs.
 
 Use the [regression archive](../experiments/regressor/README.md) for regression-format checkpoints and the [ordinal study](../experiments/cluster_34_ordinal/SUMMARY.md) for saved research runs.

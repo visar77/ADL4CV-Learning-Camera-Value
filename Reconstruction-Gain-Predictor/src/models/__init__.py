@@ -1,1 +1,1 @@
-"""Networks for frozen LVSM features and gain classification."""
+"""Networks for frozen image features and gain classification."""

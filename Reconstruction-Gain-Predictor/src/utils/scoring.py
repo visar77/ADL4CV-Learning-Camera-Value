@@ -4,17 +4,32 @@ from collections import defaultdict
 import numpy as np
 import torch
 
-from src.data.batches import collate_cameras
+from src.data.batches import collate_cameras, device_batch
 from src.data.records import context_key
 from src.models.classifier import Prediction, decode_probabilities, ranked_probability_score
 from src.utils.geometry import relative_camera_poses
 
 
 def classifier_inputs(samples, store=None):
-    if store is not None:
+    if store is not None and store.spec["name"] != "dinov2":
         return store.matrix(samples)
     cameras = collate_cameras(samples)
+    if store is not None:
+        embeddings, indices = store.view_tensors(samples)
+        return {"embeddings": embeddings, "image_indices": indices,
+                "context_poses": cameras["context_poses"], "candidate_pose": cameras["candidate_pose"],
+                "mask": cameras["mask"]}
     return relative_camera_poses(cameras["context_poses"], cameras["candidate_pose"], cameras["mask"]).flatten(1)
+
+
+def select_inputs(inputs, indices):
+    if isinstance(inputs, dict):
+        return {name: value if name == "embeddings" else value[indices] for name, value in inputs.items()}
+    return inputs[indices]
+
+
+def inputs_to_device(inputs, device):
+    return device_batch(inputs, device) if isinstance(inputs, dict) else inputs.to(device)
 
 
 def classify(model, inputs, checkpoint):

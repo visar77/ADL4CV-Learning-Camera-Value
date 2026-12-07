@@ -10,12 +10,13 @@ from src.utils.manifest import load_manifest
 PARTITIONS = ("train", "validation", "test")
 
 
-def load_actions(dataset, views_root=None):
+def load_actions(dataset, views_root=None, *, require_intrinsics=True):
     samples = [s for s in load_manifest(dataset, views_root=views_root)
                if s.label_kind != "redundancy_control"]
     if not samples:
         raise ValueError("The manifest has no scored candidate actions.")
-    require_calibration(samples)
+    if require_intrinsics:
+        require_calibration(samples)
     if any(s.base_psnr is None or s.candidate_psnr is None for s in samples):
         raise ValueError("Classification requires both base and candidate PSNR for each action.")
     return deduplicate_samples(samples, average_base=True)
@@ -52,7 +53,7 @@ def restore_test(samples, checkpoint):
         selected = [by_id[key] for key in ids]
     except KeyError as error:
         raise ValueError("Manifest is missing an action from the saved test split.") from error
-    actual = observation_signatures(selected, include_images=checkpoint["model_kind"] == "lvsm")
+    actual = observation_signatures(selected, include_images=checkpoint["model_kind"] in {"lvsm", "dinov2"})
     expected = checkpoint["sample_signatures"]
     if any(expected.get(key) != signature for key, signature in actual.items()):
         raise ValueError("Test actions or source images changed since training.")

@@ -1,6 +1,28 @@
 # Reconstruction Gain Predictor
 
-Rank possible camera views before acquiring their RGB images. The default classifier maps frozen LVSM embeddings to 11 gain tiers with a single 32-unit hidden layer. Tier 0 is nonpositive PSNR change. Tiers 1–10 partition the positive gains observed on the training objects.
+Rank possible camera views before acquiring their RGB images. The classifier predicts six gain tiers. Tier 0 is nonpositive PSNR change; tiers 1–5 partition the positive gains observed on the training objects.
+
+## DINOv2 experiment
+
+Run these commands from this directory after `pip install -r requirements.txt`. They use the current workspace's manifest; replace the paths for another dataset.
+
+```bash
+DATASET=data/fastgs/all-with-cd.jsonl
+FEATURES=data/fastgs/dinov2/features.pt
+
+python dinov2_features.py --dataset "$DATASET" --output "$FEATURES" \
+  --batch-size 16 --device cuda
+
+python train.py --model dinov2 --pose-encoding none --dataset "$DATASET" \
+  --features "$FEATURES" --seed 77 --batch-size 128 --output checkpoints/dinov2-none.pt
+python train.py --model dinov2 --pose-encoding ape --dataset "$DATASET" \
+  --features "$FEATURES" --seed 77 --batch-size 128 --output checkpoints/dinov2-ape.pt
+
+python evaluate.py --checkpoint checkpoints/dinov2-none.pt --output checkpoints/dinov2-none.test.json
+python evaluate.py --checkpoint checkpoints/dinov2-ape.pt --output checkpoints/dinov2-ape.test.json
+```
+
+The frozen backbone produces one global embedding per base image. Both heads receive the candidate pose; APE additionally encodes the absolute poses of the base views and candidate. The same seed gives both runs the same object splits and gain tiers. Compare their accuracy, RPS, within-context Spearman, and selection regret on the saved test split. The extraction command resumes the compatible existing image cache. Use `--device cpu` if CUDA is unavailable. See [training and evaluation](docs/training.md) for the architecture and [feature caching](docs/feature_cache.md) for weights and preprocessing.
 
 ## Train and evaluate
 
@@ -26,13 +48,13 @@ To prepare a new dataset, join reconstruction results and calibrated images with
 python predict.py --checkpoint checkpoints/lvsm.pt --input path/to/request.json
 ```
 
-Each candidate gets 11 probabilities, a most likely tier, an expected tier used for ranking, and a signed expected gain in dB. The Python API is `from src import GainEstimator`. [Prediction inputs and outputs](docs/prediction.md) describes the JSON request and Python methods.
+Each candidate gets six probabilities, a most likely tier, an expected tier used for ranking, and a signed expected gain in dB. The Python API is `from src import GainEstimator`. [Prediction inputs and outputs](docs/prediction.md) describes the JSON request and Python methods.
 
 ## Source and experiment guides
 
 | Where | What it contains |
 | --- | --- |
-| `dataset.py` and `lvsm_features.py` | Manifest construction, LVSM feature extraction, and cache access |
+| `dataset.py`, `dinov2_features.py`, and `lvsm_features.py` | Manifest construction and frozen feature extraction |
 | `train.py`, `evaluate.py`, `predict.py` | Classifier fitting, held-out evaluation, and direct prediction |
 | `src/data/`, `src/models/`, `src/utils/` | Shared samples, networks, and utilities |
 | [Regression commands](experiments/regressor/README.md) | Archived training, evaluation, prediction, baselines, and manifest migration |

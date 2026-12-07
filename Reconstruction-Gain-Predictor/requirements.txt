@@ -2,3 +2,4 @@ torch
 tensorboard
 numpy
 pillow
+transformers>=4.40,<5

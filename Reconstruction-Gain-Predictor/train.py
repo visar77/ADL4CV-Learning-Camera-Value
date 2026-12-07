@@ -1,4 +1,4 @@
-"""Train a gain classifier on frozen LVSM embeddings or camera poses."""
+"""Train a gain classifier on frozen image features or camera poses."""
 import argparse
 import json
 import math
@@ -9,13 +9,14 @@ from tempfile import mkdtemp
 import torch
 from torch.utils.tensorboard import SummaryWriter
 
+from dinov2_features import DINOv2FeatureStore
 from lvsm_features import FeatureStore
 from src.data.records import sample_key, signed_gains
 from src.data.splits import load_actions, object_splits, observation_signatures
 from src.models.classifier import CLASSES, GainTiers, classification_loss, create_classifier
 from src.utils.file_io import atomic_save, relative_path
 from src.utils.devices import resolve_device
-from src.utils.scoring import classifier_inputs
+from src.utils.scoring import classifier_inputs, inputs_to_device, select_inputs
 
 MIN_DELTA = 1e-6
 SCHEDULER_OPTIONS = {
@@ -31,16 +32,16 @@ PATIENCE = 100
 def fit_classifier(model, inputs, levels, training, validation, *,
                    optimizer, scheduler, loss_fn, epochs, batch_size, generator, writer):
     best_loss, best_epoch, best_state = float("inf"), 0, None
-    train_x, train_y = inputs[training], levels[training]
-    val_x, val_y = inputs[validation], levels[validation]
+    train_x, train_y = select_inputs(inputs, training), levels[training]
+    val_x, val_y = select_inputs(inputs, validation), levels[validation]
     writer.add_scalar("scheduler/learning_rate", optimizer.param_groups[0]["lr"], 0)
     for epoch in range(1, epochs + 1):
         model.train()
         batches = ((train_x, train_y),)
         if batch_size < len(train_y):
-            order = torch.randperm(len(train_y), generator=generator).to(train_x.device)
-            batches = ((train_x[indices], train_y[indices]) for indices in order.split(batch_size))
-        loss_sum = train_x.new_zeros(())
+            order = torch.randperm(len(train_y), generator=generator).to(train_y.device)
+            batches = ((select_inputs(train_x, indices), train_y[indices]) for indices in order.split(batch_size))
+        loss_sum = torch.zeros((), device=train_y.device)
         for batch_x, batch_y in batches:
             optimizer.zero_grad(set_to_none=True)
             objective = loss_fn(model(batch_x), batch_y)
@@ -66,10 +67,22 @@ def fit_classifier(model, inputs, levels, training, validation, *,
     return best_state, best_epoch, best_loss, epoch
 
 
+def fit_image_normalization(model, inputs, training):
+    indices = inputs["image_indices"][training]
+    valid = inputs["mask"][training]
+    counts = torch.bincount(indices[valid], minlength=len(inputs["embeddings"])).double()
+    values = inputs["embeddings"].double()
+    mean = values.T @ counts / counts.sum()
+    variance = (values - mean).square().T @ counts / counts.sum()
+    with torch.no_grad():
+        model.image_mean.copy_(mean)
+        model.image_std.copy_(variance.sqrt().clamp_min(1e-5))
+
+
 def train(args):
     device = resolve_device(args.device)
     torch.manual_seed(args.seed)
-    samples = load_actions(args.dataset, args.views_root)
+    samples = load_actions(args.dataset, args.views_root, require_intrinsics=args.model != "dinov2")
     groups, assignments = object_splits(samples, args.seed, args.split_file)
     training = groups["train"]
     batch_size = min(args.batch_size or len(training), len(training))
@@ -78,31 +91,40 @@ def train(args):
     calibration = GainTiers.fit(gains[training])
     levels = calibration.levels(gains).to(device)
 
-    store = FeatureStore(args.features) if args.model == "lvsm" else None
-    if store is not None and store.spec.get("name") != "lvsm":
+    store = (FeatureStore(args.features) if args.model == "lvsm" else
+             DINOv2FeatureStore(args.features) if args.model == "dinov2" else None)
+    if args.model == "lvsm" and store.spec.get("name") != "lvsm":
         raise ValueError("The LVSM classifier requires an LVSM feature cache.")
     inputs = classifier_inputs(samples, store)
+    embedding_dim = (store.spec["embedding_dim"] if args.model == "dinov2" else
+                     inputs.shape[1] if store is not None else 0)
     config = {"format": "gain_classifier_v1", "model_kind": args.model, "loss": args.loss,
-              "embedding_dim": inputs.shape[1] if store is not None else 0,
+              "embedding_dim": embedding_dim,
               "db_cutoffs": calibration.cutoffs, "db_representatives": calibration.representatives}
-    model = create_classifier(args.model, config["embedding_dim"]).to(device)
+    model = create_classifier(args.model, embedding_dim, args.pose_encoding).to(device)
     if store is not None:
-        mean = inputs[training].mean(0)
-        std = inputs[training].std(0, unbiased=False).clamp_min(1e-5)
-        inputs = (inputs - mean) / std
-        config.update(input_mean=mean, input_std=std, backbone_spec=store.spec, feature_identity=store.identity)
+        config.update(backbone_spec=store.spec, feature_identity=store.identity)
+        if args.model == "dinov2":
+            fit_image_normalization(model, inputs, training)
+            config.update(pose_encoding=args.pose_encoding, head_version="dinov2-view-pose-v1")
+        else:
+            mean = inputs[training].mean(0)
+            std = inputs[training].std(0, unbiased=False).clamp_min(1e-5)
+            inputs = (inputs - mean) / std
+            config.update(input_mean=mean, input_std=std)
 
     counts = torch.bincount(levels[training], minlength=CLASSES).float() + .5
-    output_layer = model[-1] if store is not None else model.correction[-1]
+    output_layer = model[-1] if args.model == "lvsm" else model.correction[-1]
     with torch.no_grad():
         output_layer.bias.copy_((counts / counts.sum()).log())
     paths = {"dataset_path": args.dataset, "views_root": args.views_root, "features_path": args.features,
-             "backbone_checkpoint": store.backbone_path if store is not None else None}
+             "backbone_checkpoint": store.backbone_path if args.model == "lvsm" else None}
     optimizer = torch.optim.AdamW(model.parameters(), lr=.003, weight_decay=.1)
     scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(optimizer, **SCHEDULER_OPTIONS)
     loss_fn = partial(classification_loss, loss=args.loss, label_smoothing=args.label_smoothing)
     hyperparameters = {
         "model_kind": args.model, "architecture": str(model),
+        "pose_encoding": args.pose_encoding if args.model == "dinov2" else None,
         "loss": args.loss, "label_smoothing": args.label_smoothing,
         "seed": args.seed, "epochs": args.epochs,
         "requested_batch_size": args.batch_size, "train_batch_size": batch_size,
@@ -128,7 +150,7 @@ def train(args):
 
     with SummaryWriter(log_dir=str(tensorboard_dir), flush_secs=10) as writer:
         state, best_epoch, validation_loss, epochs_run = fit_classifier(
-            model, inputs.to(device), levels, training, groups["validation"],
+            model, inputs_to_device(inputs, device), levels, training, groups["validation"],
             optimizer=optimizer, scheduler=scheduler, loss_fn=loss_fn, epochs=args.epochs,
             batch_size=batch_size, generator=torch.Generator().manual_seed(args.seed), writer=writer,
         )
@@ -153,7 +175,9 @@ def main(argv=None):
     parser.add_argument("--features", type=Path)
     parser.add_argument("--views-root", type=Path)
     parser.add_argument("--output", required=True, type=Path)
-    parser.add_argument("--model", choices=("lvsm", "pose-only"), default="lvsm")
+    parser.add_argument("--model", choices=("lvsm", "pose-only", "dinov2"), default="lvsm")
+    parser.add_argument("--pose-encoding", choices=("none", "ape"), default="none",
+                        help="DINOv2 camera-pose encoding (default: none).")
     parser.add_argument("--loss", choices=("softmax-ce", "ordinal-bce"), default="softmax-ce")
     parser.add_argument("--label-smoothing", type=float, default=0.0,
                         help="Fraction of the target distribution mixed with uniform tiers (0 to 1, default: 0).")
@@ -163,8 +187,10 @@ def main(argv=None):
     parser.add_argument("--batch-size", type=int, help="Training batch size (default: full training split).")
     parser.add_argument("--device", default="auto")
     args = parser.parse_args(argv)
-    if (args.features is not None) != (args.model == "lvsm"):
-        parser.error("--features is required for lvsm training and unused for pose-only training.")
+    if (args.features is not None) != (args.model in {"lvsm", "dinov2"}):
+        parser.error("--features is required for lvsm and dinov2, and unused for pose-only training.")
+    if args.model != "dinov2" and args.pose_encoding != "none":
+        parser.error("--pose-encoding is only available for the DINOv2 model.")
     if args.epochs < 1:
         parser.error("--epochs must be positive.")
     if args.batch_size is not None and args.batch_size < 1:
