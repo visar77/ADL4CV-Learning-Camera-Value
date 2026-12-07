@@ -17,12 +17,15 @@ python train.py --model dinov2 --pose-encoding none --dataset "$DATASET" \
   --features "$FEATURES" --seed 77 --batch-size 128 --output checkpoints/dinov2-none.pt
 python train.py --model dinov2 --pose-encoding ape --dataset "$DATASET" \
   --features "$FEATURES" --seed 77 --batch-size 128 --output checkpoints/dinov2-ape.pt
+python train.py --model dinov2 --pose-encoding relative --dataset "$DATASET" \
+  --features "$FEATURES" --seed 77 --batch-size 128 --output checkpoints/dinov2-relative.pt
 
 python evaluate.py --checkpoint checkpoints/dinov2-none.pt --output checkpoints/dinov2-none.test.json
 python evaluate.py --checkpoint checkpoints/dinov2-ape.pt --output checkpoints/dinov2-ape.test.json
+python evaluate.py --checkpoint checkpoints/dinov2-relative.pt --output checkpoints/dinov2-relative.test.json
 ```
 
-The frozen backbone produces one global embedding per base image. Both heads receive the candidate pose; APE additionally encodes the absolute poses of the base views and candidate. The same seed gives both runs the same object splits and gain tiers. Compare their accuracy, RPS, within-context Spearman, and selection regret on the saved test split. The extraction command resumes the compatible existing image cache. Use `--device cpu` if CUDA is unavailable. See [training and evaluation](docs/training.md) for the architecture and [feature caching](docs/feature_cache.md) for weights and preprocessing.
+The frozen backbone produces one global embedding per base image. `none` receives the candidate pose, `ape` additionally encodes the absolute base-view poses, and `relative` pairs each embedding with the base pose relative to the candidate. The same seed gives the runs the same object splits and gain tiers. Compare their accuracy, RPS, within-context Spearman, and selection regret on the saved test split. The extraction command resumes the compatible existing image cache. Use `--device cpu` if CUDA is unavailable. See [training and evaluation](docs/training.md) for the architecture and [feature caching](docs/feature_cache.md) for weights and preprocessing.
 
 ## Train and evaluate
 
@@ -38,7 +41,7 @@ python train.py \
 python evaluate.py --checkpoint checkpoints/lvsm.pt
 ```
 
-Use `--loss ordinal-bce` to train the same 11 logits with cumulative BCE. Use `--model pose-only` and omit `--features` to train the camera-pose control. [Training and evaluation](docs/training.md) covers object splits, calibration, TensorBoard, and metrics.
+Use `--loss ordinal-bce` to train the same six logits with cumulative BCE. Use `--model pose-only` and omit `--features` to train the camera-pose control. [Training and evaluation](docs/training.md) covers object splits, calibration, TensorBoard, and metrics.
 
 To prepare a new dataset, join reconstruction results and calibrated images with `dataset.py`, then run `lvsm_features.py` to cache embeddings. [Feature caching](docs/feature_cache.md) has both commands.
 

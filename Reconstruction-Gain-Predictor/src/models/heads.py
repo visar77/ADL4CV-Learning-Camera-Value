@@ -50,7 +50,7 @@ class PoseGainHead(nn.Module):
         return self.pose_gain(summary) + self.correction(torch.cat((embedding, summary), dim=-1))
 
 
-class AbsolutePoseEncoding(nn.Module):
+class SinusoidalPoseEncoding(nn.Module):
     def __init__(self, frequencies: int = 4):
         super().__init__()
         self.register_buffer("frequencies", torch.pi * 2.0 ** torch.arange(frequencies),
@@ -68,37 +68,47 @@ def _absolute_pose_components(poses: Tensor) -> Tensor:
 
 
 class DINOv2GainHead(nn.Module):
-    """Pool per-image embeddings, optionally paired with their absolute camera poses."""
+    """Pool per-image embeddings, optionally paired with camera poses."""
 
     def __init__(self, embedding_dim: int, pose_encoding: str, dropout: float,
                  hidden_dim: int, *, output_dim: int):
         super().__init__()
-        if pose_encoding not in {"none", "ape"}:
+        if pose_encoding not in {"none", "ape", "relative"}:
             raise ValueError(f"Unknown pose encoding {pose_encoding!r}.")
         self.pose_encoding = pose_encoding
         self.register_buffer("image_mean", torch.zeros(embedding_dim))
         self.register_buffer("image_std", torch.ones(embedding_dim))
-        self.ape = AbsolutePoseEncoding() if pose_encoding == "ape" else None
-        pose_dim = self.ape.output_dim if self.ape is not None else ABSOLUTE_POSE_DIM
-        view_dim = embedding_dim + (pose_dim if self.ape is not None else 0)
+        self.pose_features = SinusoidalPoseEncoding() if pose_encoding != "none" else None
+        pose_dim = self.pose_features.output_dim if self.pose_features is not None else ABSOLUTE_POSE_DIM
+        view_dim = embedding_dim + (pose_dim if self.pose_features is not None else 0)
         self.view_encoder = nn.Sequential(nn.Linear(view_dim, hidden_dim), nn.GELU())
-        self.correction = FeatureGainHead(hidden_dim + pose_dim + 1, dropout, hidden_dim,
+        candidate_dim = 0 if pose_encoding == "relative" else pose_dim
+        self.correction = FeatureGainHead(hidden_dim + candidate_dim + 1, dropout, hidden_dim,
                                           output_dim=output_dim)
 
     def forward(self, inputs) -> Tensor:
         mask = inputs["mask"]
         if not mask.any(dim=1).all():
             raise ValueError("Every context must contain at least one valid camera.")
-        context = inputs["context_poses"].reshape(*mask.shape, 4, 4)
-        candidate = inputs["candidate_pose"].reshape(-1, 1, 4, 4)
-        context = _absolute_pose_components(context)
-        candidate = _absolute_pose_components(candidate[:, 0])
         images = inputs["embeddings"][inputs["image_indices"]]
         images = (images - self.image_mean) / self.image_std
-        if self.ape is not None:
-            images = torch.cat((images, self.ape(context)), dim=-1)
-            candidate = self.ape(candidate)
+        candidate = None
+        if self.pose_encoding == "relative":
+            context = relative_camera_poses(inputs["context_poses"], inputs["candidate_pose"], mask)
+            images = torch.cat((images, self.pose_features(context[..., :RELATIVE_POSE_DIM])), dim=-1)
+        else:
+            context = inputs["context_poses"].reshape(*mask.shape, 4, 4)
+            candidate = inputs["candidate_pose"].reshape(-1, 4, 4)
+            context = _absolute_pose_components(context)
+            candidate = _absolute_pose_components(candidate)
+            if self.pose_features is not None:
+                images = torch.cat((images, self.pose_features(context)), dim=-1)
+                candidate = self.pose_features(candidate)
         views = self.view_encoder(images).masked_fill(~mask[..., None], 0)
         count = mask.sum(1, keepdim=True).to(views.dtype)
-        summary = torch.cat((views.sum(1) / count, candidate, count.log()), dim=-1)
+        summary = [views.sum(1) / count]
+        if candidate is not None:
+            summary.append(candidate)
+        summary.append(count.log())
+        summary = torch.cat(summary, dim=-1)
         return self.correction(summary)

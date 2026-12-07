@@ -176,7 +176,7 @@ def main(argv=None):
     parser.add_argument("--views-root", type=Path)
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--model", choices=("lvsm", "pose-only", "dinov2"), default="lvsm")
-    parser.add_argument("--pose-encoding", choices=("none", "ape"), default="none",
+    parser.add_argument("--pose-encoding", choices=("none", "ape", "relative"), default="none",
                         help="DINOv2 camera-pose encoding (default: none).")
     parser.add_argument("--loss", choices=("softmax-ce", "ordinal-bce"), default="softmax-ce")
     parser.add_argument("--label-smoothing", type=float, default=0.0,
