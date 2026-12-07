@@ -1,6 +1,6 @@
 # Reconstruction Gain Predictor
 
-Rank possible camera views before acquiring their RGB images. The default classifier maps frozen LVSM embeddings to 11 gain tiers with a single 32-unit hidden layer. Tier 0 is nonpositive PSNR change. Tiers 1–10 partition the positive gains observed on the training objects.
+Rank possible camera views before acquiring their RGB images. The classifier maps frozen LVSM embeddings to six gain tiers with a single 32-unit hidden layer. Tier 0 is nonpositive PSNR change. Tiers 1–5 partition the positive gains observed on the training objects.
 
 ## Train and evaluate
 
@@ -16,7 +16,9 @@ python train.py \
 python evaluate.py --checkpoint checkpoints/lvsm.pt
 ```
 
-Use `--loss ordinal-bce` to train the same 11 logits with cumulative BCE. Use `--model pose-only` and omit `--features` to train the camera-pose control. [Training and evaluation](docs/training.md) covers object splits, calibration, TensorBoard, and metrics.
+Use `bash train.sh` for the combined FastGS dataset with train-only Fibonacci pose jitter. The launcher uses CUDA for the frozen LVSM forward passes and saves a resume state after each epoch. [Launcher settings and resume instructions](docs/training.md#jittered-fastgs-launcher)
+
+Use `--loss ordinal-bce` to train the same six logits with cumulative BCE. Use `--model pose-only` and omit `--features` to train the camera-pose control. [Training and evaluation](docs/training.md) covers object splits, calibration, TensorBoard, and metrics.
 
 To prepare a new dataset, join reconstruction results and calibrated images with `dataset.py`, then run `lvsm_features.py` to cache embeddings. [Feature caching](docs/feature_cache.md) has both commands.
 
@@ -26,7 +28,7 @@ To prepare a new dataset, join reconstruction results and calibrated images with
 python predict.py --checkpoint checkpoints/lvsm.pt --input path/to/request.json
 ```
 
-Each candidate gets 11 probabilities, a most likely tier, an expected tier used for ranking, and a signed expected gain in dB. The Python API is `from src import GainEstimator`. [Prediction inputs and outputs](docs/prediction.md) describes the JSON request and Python methods.
+Each candidate gets six probabilities, a most likely tier, an expected tier used for ranking, and a signed expected gain in dB. The Python API is `from src import GainEstimator`. [Prediction inputs and outputs](docs/prediction.md) describes the JSON request and Python methods.
 
 ## Source and experiment guides
 

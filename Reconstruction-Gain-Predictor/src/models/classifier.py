@@ -1,4 +1,4 @@
-"""The shared 11-class head, gain calibration, and probability calculations."""
+"""The shared gain head, tier calibration, and probability calculations."""
 from dataclasses import dataclass
 from typing import NamedTuple
 
@@ -9,7 +9,7 @@ from .heads import FeatureGainHead, PoseGainHead
 
 CLASSES = 6
 WIDTH = 32
-DROPOUT = .5
+DROPOUT = .3
 
 
 @dataclass(frozen=True)
@@ -21,12 +21,12 @@ class GainTiers:
     def fit(cls, training_gains):
         positive = training_gains[training_gains > 0].sort().values
         if len(positive) < CLASSES - 1:
-            raise ValueError("Calibration needs at least ten positive gains in the training split.")
-        deciles = torch.linspace(0, 1, CLASSES, dtype=torch.float64, device=positive.device)[1:-1]
-        indices = (deciles * len(positive)).round().long()
+            raise ValueError(f"Calibration needs at least {CLASSES - 1} positive gains in the training split.")
+        quantiles = torch.linspace(0, 1, CLASSES, dtype=torch.float64, device=positive.device)[1:-1]
+        indices = (quantiles * len(positive)).round().long()
         cutoffs = torch.cat((positive.new_zeros(1), positive[indices]))
         if not (cutoffs.diff() > 0).all():
-            raise ValueError("Training gain quantiles must define ten distinct positive tiers.")
+            raise ValueError(f"Training gain quantiles must define {CLASSES - 1} distinct positive tiers.")
         levels = cls(cutoffs, training_gains.new_empty(0)).levels(training_gains)
         reps = torch.stack([training_gains[levels == k].mean() if (levels == k).any()
                             else training_gains.new_zeros(()) for k in range(CLASSES)])
@@ -44,11 +44,12 @@ class Prediction(NamedTuple):
     expected_gain_db: torch.Tensor
 
 
-def create_classifier(kind, embedding_dim):
+def create_classifier(kind, embedding_dim, *, dropout=None):
+    dropout = DROPOUT if dropout is None else dropout
     if kind == "lvsm":
-        return FeatureGainHead(embedding_dim, DROPOUT, WIDTH, output_dim=CLASSES)
+        return FeatureGainHead(embedding_dim, dropout, WIDTH, output_dim=CLASSES)
     if kind == "pose-only":
-        return PoseGainHead(0, DROPOUT, WIDTH, output_dim=CLASSES)
+        return PoseGainHead(0, dropout, WIDTH, output_dim=CLASSES)
     raise ValueError(f"Unknown classifier model {kind!r}.")
 
 

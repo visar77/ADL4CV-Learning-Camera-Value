@@ -36,6 +36,7 @@ def load_run(path, device="auto"):
     for name in ("dataset_path", "features_path", "views_root", "backbone_checkpoint"):
         if checkpoint.get(name):
             checkpoint[name] = resolve_reference(checkpoint[name], Path(path).resolve().parent)
-    model = create_classifier(checkpoint["model_kind"], checkpoint["embedding_dim"]).to(device)
+    model = create_classifier(checkpoint["model_kind"], checkpoint["embedding_dim"],
+                              dropout=checkpoint.get("dropout")).to(device)
     model.load_state_dict(checkpoint["model"], strict=True)
     return checkpoint, model.eval()
