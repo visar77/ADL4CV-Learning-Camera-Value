@@ -9,16 +9,24 @@ from src.data.records import context_key
 from src.models.classifier import Prediction, decode_probabilities, ranked_probability_score
 from src.utils.geometry import relative_camera_poses
 
+PATCH_MICROBATCH_SIZE = 4
 
-def classifier_inputs(samples, store=None):
+
+def classifier_inputs(samples, store=None, *, include_intrinsics=False):
     if store is not None and store.spec["name"] != "dinov2":
         return store.matrix(samples)
     cameras = collate_cameras(samples)
     if store is not None:
         embeddings, indices = store.view_tensors(samples)
-        return {"embeddings": embeddings, "image_indices": indices,
-                "context_poses": cameras["context_poses"], "candidate_pose": cameras["candidate_pose"],
-                "mask": cameras["mask"]}
+        result = {"embeddings": embeddings, "image_indices": indices,
+                  "context_poses": cameras["context_poses"], "candidate_pose": cameras["candidate_pose"],
+                  "mask": cameras["mask"]}
+        if include_intrinsics:
+            if cameras["context_intrinsics"] is None or cameras["candidate_intrinsics"] is None:
+                raise ValueError("PRoPE requires calibrated context and candidate intrinsics.")
+            result.update(context_intrinsics=cameras["context_intrinsics"],
+                          candidate_intrinsics=cameras["candidate_intrinsics"])
+        return result
     return relative_camera_poses(cameras["context_poses"], cameras["candidate_pose"], cameras["mask"]).flatten(1)
 
 
@@ -29,7 +37,13 @@ def select_inputs(inputs, indices):
 
 
 def inputs_to_device(inputs, device):
-    return device_batch(inputs, device) if isinstance(inputs, dict) else inputs.to(device)
+    if not isinstance(inputs, dict):
+        return inputs.to(device)
+    if inputs["embeddings"].ndim == 3:
+        result = device_batch({name: value for name, value in inputs.items() if name != "embeddings"}, device)
+        result["embeddings"] = inputs["embeddings"]
+        return result
+    return device_batch(inputs, device)
 
 
 def classify(model, inputs, checkpoint):
@@ -39,6 +53,16 @@ def classify(model, inputs, checkpoint):
     if not all(torch.isfinite(value).all() for value in prediction):
         raise ValueError("Classifier returned nonfinite predictions.")
     return Prediction(*(value.cpu() for value in prediction))
+
+
+def classify_batched(model, inputs, checkpoint):
+    if not isinstance(inputs, dict) or inputs["embeddings"].ndim != 3:
+        return classify(model, inputs, checkpoint)
+    predictions = [
+        classify(model, select_inputs(inputs, slice(offset, offset + PATCH_MICROBATCH_SIZE)), checkpoint)
+        for offset in range(0, len(inputs["mask"]), PATCH_MICROBATCH_SIZE)
+    ]
+    return Prediction(*(torch.cat(values) for values in zip(*predictions, strict=True)))
 
 
 def _average_ranks(values):

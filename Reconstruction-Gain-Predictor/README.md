@@ -19,13 +19,33 @@ python train.py --model dinov2 --pose-encoding ape --dataset "$DATASET" \
   --features "$FEATURES" --seed 77 --batch-size 128 --output checkpoints/dinov2-ape.pt
 python train.py --model dinov2 --pose-encoding relative --dataset "$DATASET" \
   --features "$FEATURES" --seed 77 --batch-size 128 --output checkpoints/dinov2-relative.pt
+python train.py --model dinov2 --pose-encoding prope --dataset "$DATASET" \
+  --features "$FEATURES" --seed 77 --batch-size 128 --output checkpoints/dinov2-prope.pt
 
 python evaluate.py --checkpoint checkpoints/dinov2-none.pt --output checkpoints/dinov2-none.test.json
 python evaluate.py --checkpoint checkpoints/dinov2-ape.pt --output checkpoints/dinov2-ape.test.json
 python evaluate.py --checkpoint checkpoints/dinov2-relative.pt --output checkpoints/dinov2-relative.test.json
+python evaluate.py --checkpoint checkpoints/dinov2-prope.pt --output checkpoints/dinov2-prope.test.json
 ```
 
-The frozen backbone produces one global embedding per base image. `none` receives the candidate pose, `ape` additionally encodes the absolute base-view poses, and `relative` pairs each embedding with the base pose relative to the candidate. The same seed gives the runs the same object splits and gain tiers. Compare their accuracy, RPS, within-context Spearman, and selection regret on the saved test split. The extraction command resumes the compatible existing image cache. Use `--device cpu` if CUDA is unavailable. See [training and evaluation](docs/training.md) for the architecture and [feature caching](docs/feature_cache.md) for weights and preprocessing.
+The frozen backbone produces one global embedding per base image. `none` receives the candidate pose, `ape` additionally encodes the absolute base-view poses, `relative` pairs each embedding with the base pose relative to the candidate, and `prope` uses camera-aware attention. The same seed gives the runs the same object splits and gain tiers. Compare their accuracy, RPS, within-context Spearman, and selection regret on the saved test split. The extraction command resumes the compatible existing image cache. Use `--device cpu` if CUDA is unavailable. See [training and evaluation](docs/training.md) for the architecture and [feature caching](docs/feature_cache.md) for weights and preprocessing.
+
+To compare PRoPE with patch features, create a separate patch cache and run:
+
+```bash
+python dinov2_features.py --dataset data/fastgs/all-with-cd.jsonl \
+  --feature-type patches --output data/fastgs/dinov2-patches --batch-size 16 --device cuda
+
+python train.py --model dinov2 --pose-encoding prope-patches \
+  --dataset data/fastgs/all-with-cd.jsonl --features data/fastgs/dinov2-patches \
+  --seed 77 --batch-size 128 --label-smoothing 0.1 \
+  --output checkpoints/dinov2-prope-patches-smooth01.pt
+
+python evaluate.py --checkpoint checkpoints/dinov2-prope-patches-smooth01.pt \
+  --output checkpoints/dinov2-prope-patches-smooth01.test.json
+```
+
+The patch cache stores 256 half-precision tokens per image and requires much more disk space than the global cache. Patch attention is processed in small chunks; the effective training batch is still 128.
 
 ## Train and evaluate
 

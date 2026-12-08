@@ -9,14 +9,14 @@ from tempfile import mkdtemp
 import torch
 from torch.utils.tensorboard import SummaryWriter
 
-from dinov2_features import DINOv2FeatureStore
+from dinov2_features import DINOv2FeatureStore, DINOv2PatchFeatureStore
 from lvsm_features import FeatureStore
 from src.data.records import sample_key, signed_gains
 from src.data.splits import load_actions, object_splits, observation_signatures
 from src.models.classifier import CLASSES, GainTiers, classification_loss, create_classifier
 from src.utils.file_io import atomic_save, relative_path
 from src.utils.devices import resolve_device
-from src.utils.scoring import classifier_inputs, inputs_to_device, select_inputs
+from src.utils.scoring import PATCH_MICROBATCH_SIZE, classifier_inputs, inputs_to_device, select_inputs
 
 MIN_DELTA = 1e-6
 SCHEDULER_OPTIONS = {
@@ -32,6 +32,7 @@ PATIENCE = 100
 def fit_classifier(model, inputs, levels, training, validation, *,
                    optimizer, scheduler, loss_fn, epochs, batch_size, generator, writer):
     best_loss, best_epoch, best_state = float("inf"), 0, None
+    patches = isinstance(inputs, dict) and inputs["embeddings"].ndim == 3
     train_x, train_y = select_inputs(inputs, training), levels[training]
     val_x, val_y = select_inputs(inputs, validation), levels[validation]
     writer.add_scalar("scheduler/learning_rate", optimizer.param_groups[0]["lr"], 0)
@@ -44,14 +45,30 @@ def fit_classifier(model, inputs, levels, training, validation, *,
         loss_sum = torch.zeros((), device=train_y.device)
         for batch_x, batch_y in batches:
             optimizer.zero_grad(set_to_none=True)
-            objective = loss_fn(model(batch_x), batch_y)
-            objective.backward()
+            if patches:
+                for offset in range(0, len(batch_y), PATCH_MICROBATCH_SIZE):
+                    selection = slice(offset, offset + PATCH_MICROBATCH_SIZE)
+                    micro_y = batch_y[selection]
+                    objective = loss_fn(model(select_inputs(batch_x, selection)), micro_y)
+                    (objective * (len(micro_y) / len(batch_y))).backward()
+                    loss_sum += objective.detach() * len(micro_y)
+            else:
+                objective = loss_fn(model(batch_x), batch_y)
+                objective.backward()
+                loss_sum += objective.detach() * len(batch_y)
             optimizer.step()
-            loss_sum += objective.detach() * len(batch_y)
         train_loss = (loss_sum / len(train_y)).item()
         model.eval()
         with torch.no_grad():
-            val_loss = loss_fn(model(val_x), val_y).item()
+            if patches:
+                val_sum = torch.zeros((), device=val_y.device)
+                for offset in range(0, len(val_y), PATCH_MICROBATCH_SIZE):
+                    selection = slice(offset, offset + PATCH_MICROBATCH_SIZE)
+                    micro_y = val_y[selection]
+                    val_sum += loss_fn(model(select_inputs(val_x, selection)), micro_y) * len(micro_y)
+                val_loss = (val_sum / len(val_y)).item()
+            else:
+                val_loss = loss_fn(model(val_x), val_y).item()
         if not math.isfinite(val_loss):
             raise ValueError("Validation loss is nonfinite.")
         scheduler.step(val_loss)
@@ -71,9 +88,23 @@ def fit_image_normalization(model, inputs, training):
     indices = inputs["image_indices"][training]
     valid = inputs["mask"][training]
     counts = torch.bincount(indices[valid], minlength=len(inputs["embeddings"])).double()
-    values = inputs["embeddings"].double()
-    mean = values.T @ counts / counts.sum()
-    variance = (values - mean).square().T @ counts / counts.sum()
+    if inputs["embeddings"].ndim == 3:
+        values = inputs["embeddings"]
+        total = torch.zeros(values.shape[-1], dtype=torch.float64)
+        squared = torch.zeros_like(total)
+        used = torch.nonzero(counts, as_tuple=True)[0]
+        for selection in used.split(16):
+            chunk = values.index_select(0, selection).double()
+            weights = counts[selection, None]
+            total += (chunk.sum(1) * weights).sum(0)
+            squared += (chunk.square().sum(1) * weights).sum(0)
+        count = counts.sum() * values.shape[1]
+        mean = total / count
+        variance = (squared / count - mean.square()).clamp_min(0)
+    else:
+        values = inputs["embeddings"].double()
+        mean = values.T @ counts / counts.sum()
+        variance = (values - mean).square().T @ counts / counts.sum()
     with torch.no_grad():
         model.image_mean.copy_(mean)
         model.image_std.copy_(variance.sqrt().clamp_min(1e-5))
@@ -82,7 +113,8 @@ def fit_image_normalization(model, inputs, training):
 def train(args):
     device = resolve_device(args.device)
     torch.manual_seed(args.seed)
-    samples = load_actions(args.dataset, args.views_root, require_intrinsics=args.model != "dinov2")
+    needs_intrinsics = args.model != "dinov2" or args.pose_encoding in {"prope", "prope-patches"}
+    samples = load_actions(args.dataset, args.views_root, require_intrinsics=needs_intrinsics)
     groups, assignments = object_splits(samples, args.seed, args.split_file)
     training = groups["train"]
     batch_size = min(args.batch_size or len(training), len(training))
@@ -92,10 +124,11 @@ def train(args):
     levels = calibration.levels(gains).to(device)
 
     store = (FeatureStore(args.features) if args.model == "lvsm" else
+             DINOv2PatchFeatureStore(args.features) if args.pose_encoding == "prope-patches" else
              DINOv2FeatureStore(args.features) if args.model == "dinov2" else None)
     if args.model == "lvsm" and store.spec.get("name") != "lvsm":
         raise ValueError("The LVSM classifier requires an LVSM feature cache.")
-    inputs = classifier_inputs(samples, store)
+    inputs = classifier_inputs(samples, store, include_intrinsics=args.pose_encoding in {"prope", "prope-patches"})
     embedding_dim = (store.spec["embedding_dim"] if args.model == "dinov2" else
                      inputs.shape[1] if store is not None else 0)
     config = {"format": "gain_classifier_v1", "model_kind": args.model, "loss": args.loss,
@@ -133,6 +166,8 @@ def train(args):
         "scheduler": {"name": type(scheduler).__name__, **SCHEDULER_OPTIONS},
         "early_stopping": {"patience": PATIENCE, "min_delta": MIN_DELTA},
     }
+    if args.pose_encoding == "prope-patches":
+        hyperparameters["microbatch_size"] = min(batch_size, PATCH_MICROBATCH_SIZE)
     tensorboard_root = args.output.parent / "tensorboard"
     tensorboard_root.mkdir(parents=True, exist_ok=True)
     tensorboard_dir = Path(mkdtemp(prefix=f"{args.output.stem}-", dir=tensorboard_root))
@@ -176,7 +211,7 @@ def main(argv=None):
     parser.add_argument("--views-root", type=Path)
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--model", choices=("lvsm", "pose-only", "dinov2"), default="lvsm")
-    parser.add_argument("--pose-encoding", choices=("none", "ape", "relative"), default="none",
+    parser.add_argument("--pose-encoding", choices=("none", "ape", "relative", "prope", "prope-patches"), default="none",
                         help="DINOv2 camera-pose encoding (default: none).")
     parser.add_argument("--loss", choices=("softmax-ce", "ordinal-bce"), default="softmax-ce")
     parser.add_argument("--label-smoothing", type=float, default=0.0,

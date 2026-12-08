@@ -5,7 +5,7 @@ python predict.py --checkpoint checkpoints/lvsm.pt \
   --input path/to/request.json --device auto
 ```
 
-The request contains `context` and `candidates` lists. Each entry has a camera-to-world `pose` (or `transform_matrix`). DINOv2 and LVSM context entries also have an RGB `image` path, resolved relative to the request. Candidate entries can carry an `id`. LVSM requires a common `camera_angle_x` in radians or per-camera `intrinsics`; DINOv2 does not use intrinsics. Choose `camera_convention` as `blender` (default) or `opencv`. [Example request](../examples/inference_request.json)
+The request contains `context` and `candidates` lists. Each entry has a camera-to-world `pose` (or `transform_matrix`). DINOv2 and LVSM context entries also have an RGB `image` path, resolved relative to the request. Candidate entries can carry an `id`. LVSM and DINOv2 with `prope` or `prope-patches` require a common `camera_angle_x` in radians or per-camera `intrinsics`; other DINOv2 variants do not use intrinsics. If candidate intrinsics are omitted, identical context intrinsics are assumed. Choose `camera_convention` as `blender` (default) or `opencv`. [Example request](../examples/inference_request.json)
 
 The pose-only control accepts the same pose lists and needs only the camera convention. Image backbones load lazily and encode the context once per request. Pass `--lvsm-checkpoint` if the LVSM weight file has moved, or `--dinov2-checkpoint` with the matching DINOv2 snapshot directory. Use `--candidate-batch-size` to control memory.
 

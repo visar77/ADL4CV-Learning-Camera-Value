@@ -46,31 +46,42 @@ class GainEstimator:
         images, sizes = _context_images(context_images, self.config["backbone_spec"]["image_size"])
         if len(sizes) != context.shape[1]:
             raise ValueError("Context images and camera poses must have the same count.")
+        prope = (self.config["model_kind"] == "dinov2"
+                 and self.config.get("pose_encoding") in {"prope", "prope-patches"})
+        ck = qk = None
+        if self.config["model_kind"] == "lvsm" or prope:
+            size = sizes[0] if candidate_image_size is None else candidate_image_size
+            if len(size) != 2 or min(size) <= 0:
+                raise ValueError("candidate_image_size must be a positive (width, height) pair.")
+            ck = _intrinsics(context_intrinsics, sizes, camera_angle_x).to(self.device)
+            if candidate_intrinsics is None and camera_angle_x is None:
+                if not torch.allclose(ck, ck[:1].expand_as(ck)):
+                    raise ValueError("Provide candidate_intrinsics when context camera intrinsics differ.")
+                candidate_intrinsics = ck[0].cpu()
+            qk = _intrinsics(candidate_intrinsics, [size] * len(candidates), camera_angle_x).to(self.device)
         if self.config["model_kind"] == "dinov2":
             if self.backbone is None:
                 self.backbone = load_frozen_backbone(self.config, self.backbone_checkpoint, self.device)
             if self.backbone.feature_dim != self.config["embedding_dim"]:
                 raise ValueError("Backbone feature width does not match the classifier checkpoint.")
-            embeddings = self.backbone.encode_images(images[0].to(self.device)).float()
+            if self.config.get("pose_encoding") == "prope-patches":
+                embeddings = self.backbone.encode_patches(images[0].to(self.device)).to(torch.float16)
+            else:
+                embeddings = self.backbone.encode_images(images[0].to(self.device)).float()
             image_indices = torch.arange(context.shape[1], device=self.device)
             predictions = []
-            for poses in candidates.split(self.candidate_batch_size):
+            for offset in range(0, len(candidates), self.candidate_batch_size):
+                poses = candidates[offset:offset + self.candidate_batch_size]
                 count = len(poses)
                 inputs = {"embeddings": embeddings, "image_indices": image_indices.expand(count, -1),
                           "context_poses": context.expand(count, -1, -1), "candidate_pose": poses,
                           "mask": mask.expand(count, -1)}
+                if prope:
+                    inputs.update(context_intrinsics=ck[None].expand(count, -1, -1),
+                                  candidate_intrinsics=qk[offset:offset + count])
                 predictions.append(classify(self.head, inputs, self.config))
             return Prediction(*(torch.cat(values) for values in zip(*predictions, strict=True)))
 
-        size = sizes[0] if candidate_image_size is None else candidate_image_size
-        if len(size) != 2 or min(size) <= 0:
-            raise ValueError("candidate_image_size must be a positive (width, height) pair.")
-        ck = _intrinsics(context_intrinsics, sizes, camera_angle_x)
-        if candidate_intrinsics is None and camera_angle_x is None:
-            if not torch.allclose(ck, ck[:1].expand_as(ck)):
-                raise ValueError("Provide candidate_intrinsics when context camera intrinsics differ.")
-            candidate_intrinsics = ck[0]
-        qk = _intrinsics(candidate_intrinsics, [size] * len(candidates), camera_angle_x)
         if self.backbone is None:
             self.backbone = load_frozen_backbone(self.config, self.backbone_checkpoint, self.device)
         if self.backbone.feature_dim != self.config["embedding_dim"]:
@@ -113,7 +124,8 @@ def predict_request(estimator, path):
     images, calibration = None, {}
     if estimator.config["model_kind"] in {"lvsm", "dinov2"}:
         images = [resolve_reference(camera["image"], path.resolve().parent) for camera in context]
-    if estimator.config["model_kind"] == "lvsm":
+    if (estimator.config["model_kind"] == "lvsm"
+            or estimator.config.get("pose_encoding") in {"prope", "prope-patches"}):
         calibration = {"context_intrinsics": intrinsics(context), "candidate_intrinsics": intrinsics(candidates),
                        "camera_angle_x": request.get("camera_angle_x"),
                        "candidate_image_size": request.get("candidate_image_size")}

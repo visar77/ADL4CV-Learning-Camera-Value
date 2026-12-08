@@ -15,7 +15,7 @@ def load_frozen_backbone(config, checkpoint_path=None, device="auto"):
     device = resolve_device(device)
     spec = config["backbone_spec"]
     if spec["name"] == "dinov2":
-        if spec != dinov2_spec():
+        if spec not in (dinov2_spec(), dinov2_spec("patches")):
             raise ValueError("Checkpoint uses an incompatible DINOv2 model or preprocessing.")
         backbone = DINOv2FeatureBackbone(resolve_dinov2_snapshot(checkpoint_path)).to(device).eval()
         backbone.compute_precision = "fp32"

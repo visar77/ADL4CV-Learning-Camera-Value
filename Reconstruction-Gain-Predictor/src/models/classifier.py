@@ -5,7 +5,7 @@ from typing import NamedTuple
 import torch
 from torch.nn import functional as F
 
-from .heads import DINOv2GainHead, FeatureGainHead, PoseGainHead
+from .heads import DINOv2GainHead, FeatureGainHead, PoseGainHead, PRoPEGainHead
 
 CLASSES = 6
 WIDTH = 32
@@ -50,6 +50,9 @@ def create_classifier(kind, embedding_dim, pose_encoding="none"):
     if kind == "pose-only":
         return PoseGainHead(0, DROPOUT, WIDTH, output_dim=CLASSES)
     if kind == "dinov2":
+        if pose_encoding in {"prope", "prope-patches"}:
+            return PRoPEGainHead(embedding_dim, DROPOUT, WIDTH, output_dim=CLASSES,
+                                 patches=pose_encoding == "prope-patches")
         return DINOv2GainHead(embedding_dim, pose_encoding, DROPOUT, WIDTH, output_dim=CLASSES)
     raise ValueError(f"Unknown classifier model {kind!r}.")
 

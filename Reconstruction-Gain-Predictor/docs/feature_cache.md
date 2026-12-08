@@ -13,6 +13,8 @@ This uses the pinned `facebook/dinov2-base` revision. Each RGB image is resized 
 
 The cache is keyed by image content and records the model, configuration, weight, and preprocessing identities. Compatible existing images are reused, and progress is saved every ten batches. The compatible DINOv2 cache already in this workspace can be extended for the larger manifest. The model is downloaded when needed; `--dinov2-checkpoint` accepts a local directory containing the matching `config.json` and `model.safetensors`. A complete cache can be used without model weights. Decrease `--batch-size` if extraction runs out of GPU memory, or use `--device cpu`.
 
+For patch-level PRoPE, add `--feature-type patches` and use a **new directory** for `--output`, as in the [README](../README.md#dinov2-experiment). It stores the 16×16 DINOv2 patch tokens in row-major order as float16, without averaging. These tokens cannot be recovered from the global cache and require a new extraction. The memory-mapped cache takes about 384 KiB per distinct image (roughly 4.2 GiB for 11,371 images); only needed images are loaded into GPU memory during training and evaluation. Progress is saved every ten batches and interrupted extraction can be resumed with the same manifest. A cache can serve a subset of its original images, but a manifest with additional images needs a new cache directory. Do not run multiple extractors against the same directory concurrently.
+
 ## LVSM
 
 ```bash
