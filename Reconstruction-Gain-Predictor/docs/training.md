@@ -1,10 +1,10 @@
 # Classifier training and evaluation
 
-`train.py` fits either `lvsm` (default) or `pose-only`. LVSM training reads a feature cache and fits only the classifier head. The pose control learns from the relative camera poses, using the same tier labels. Select `--loss softmax-ce` (default) or `--loss ordinal-bce`. Both losses train 11 logits and use softmax at inference. Ordinal BCE supervises the cumulative probability of exceeding each tier boundary.
+`train.py` fits either `lvsm` (default) or `pose-only`. LVSM training fits the classifier head over frozen features. The pose control learns from the relative camera poses, using the same tier labels. Select `--loss softmax-ce` (default) or `--loss ordinal-bce`. Both losses train six logits and use softmax at inference. Ordinal BCE supervises the cumulative probability of exceeding each tier boundary.
 
-Use `--label-smoothing 0.1` to mix 10% of the uniform distribution over the 11 tiers into the true-tier target. The allowed range is 0 through 1, with 0 as the default. Ordinal BCE computes its cumulative targets from the same smoothed distribution. The selected smoothing applies to training and validation loss. Held-out metrics use the original tiers.
+Use `--label-smoothing 0.1` to mix 10% of the uniform distribution over the six tiers into the true-tier target. The allowed range is 0 through 1, with 0 as the default. Ordinal BCE computes its cumulative targets from the same smoothed distribution. The default validation loss uses the same smoothing. Held-out metrics use the original tiers.
 
-Each row represents a context and a candidate view. Training filters renderer redundancy controls, averages repeated physical actions, and uses the measured signed PSNR difference as the label. It fits the ten positive tiers and tier means on the training objects. Gains at or below zero belong to tier 0. The training split needs enough distinct positive gains to establish all ten positive tiers.
+Each row represents a context and a candidate view. Training filters renderer redundancy controls, averages repeated physical actions, and uses the measured signed PSNR difference as the label. It fits the five positive tiers and tier means across the training objects. Gains at or below zero belong to tier 0.
 
 ## Object splits
 
@@ -12,9 +12,54 @@ The default is a seeded 80/10/10 whole-object split, rounded with at least one v
 
 The optimizer is AdamW with learning rate 0.003 and weight decay 0.1. It uses the full training split by default. Pass `--batch-size 64` or `--batch-size 128` to shuffle the training actions each epoch using the run seed and take one optimizer step per batch, including the final partial batch. An epoch still covers the full training split. The epoch's training loss is averaged over samples.
 
-The classifier sets dropout in `src/models/classifier.py`. Each epoch evaluates the selected training loss on the full validation split. The validation loss drives learning-rate reduction on a plateau, selection of the best checkpoint, and early stopping with the `PATIENCE` set in `train.py`. Use `--epochs` to override the `MAX_EPOCHS` default.
+Set `--dropout` to override the classifier's default. Each epoch evaluates the full validation split. The selected validation metric drives learning-rate reduction on a plateau, selection of the best checkpoint, and early stopping. Use `--validation-metric rps` to select by ranked probability score. The default uses the configured training loss. Use `--epochs` to override the CLI's default budget.
 
 Training prints a JSON `run_config` before the first epoch. It includes the effective architecture and dropout, optimizer and scheduler settings, early stopping, loss and smoothing, seed, epoch budget, effective batch size, optimizer steps per epoch, device, inputs, and exact object splits. Pipe training output through `tee train.log` to keep this record with the epoch logs. The checkpoint also stores the hyperparameters. Epoch logs show `val_loss`, and the final summary reports the best `validation_loss` and total optimizer steps.
+
+## Jittered FastGS launcher
+
+`bash train.sh` uses the combined FastGS corpus, a 32-unit LVSM head,
+softmax CE, smoothing 0.10, dropout 0.20, batch size 128, seed 77,
+100 epochs, and validation RPS. The global positive-tier cutoffs and
+embedding normalization come from the clean training data.
+
+Each epoch moves every training lattice index by a single shared angle
+and direction, reused for that camera in every context and candidate
+slot. The cap is 1.5° or 30% of its nearest-neighbor separation, whichever
+is smaller. The original RGB is paired with the jittered pose. The
+launcher recomputes the frozen LVSM embeddings for the training partition
+and uses the original cache for validation and test.
+
+CUDA is the default for LVSM extraction. The head fits on CPU. The
+launcher looks for the exact weights named by the cache, then the
+predictor's local weights. Supply `LVSM_CHECKPOINT` if the matching file
+is stored elsewhere. The checkpoint hash, input size, latent count, and
+precision follow the clean cache. `TRAIN_DATA_DIR` can override
+`data/fastgs-all`, and `PREDICTOR_PYTHON` can select an interpreter.
+
+```bash
+LVSM_CHECKPOINT=/path/to/lvsm_scene_encoder_decoder_res512.pt bash train.sh
+```
+
+An augmented epoch includes a full LVSM pass over the training actions.
+The earlier clean-feature extraction over the combined corpus took about
+30 minutes on the cluster. That timing gives a rough scale for the
+encoder cost, with actual jittered epoch times logged during the run.
+The launcher saves `model.resume.pt` after each completed epoch, including
+optimizer, scheduler, and RNG state. To continue, set `TRAIN_RUN_DIR` to
+that run's directory and keep the same dataset and settings. The
+interrupted epoch starts from the beginning with the same jitter draw.
+The best checkpoint and clean held-out evaluation are saved as
+`model.pt` and `test.json` when training completes.
+
+```bash
+TRAIN_RUN_DIR=runs/fastgs-all-ce-jitter-YYYYMMDD-HHMMSS \
+  LVSM_CHECKPOINT=/path/to/lvsm_scene_encoder_decoder_res512.pt bash train.sh
+```
+
+For a small CPU smoke run, set `LVSM_DEVICE=cpu` and `TRAIN_EPOCHS` to a
+short budget, and point `TRAIN_DATA_DIR` to a matching reduced cache and
+manifest. For GPU memory control, `JITTER_CANDIDATE_BATCH_SIZE` defaults to 1.
 
 ## TensorBoard
 
@@ -24,7 +69,7 @@ Each training invocation creates a separate run under `tensorboard/` beside its 
 tensorboard --logdir runs
 ```
 
-For `--output checkpoints/lvsm.pt`, use `tensorboard --logdir checkpoints/tensorboard`. The Scalars tab shows `loss/train` and `loss/validation` per epoch. `scheduler/learning_rate` starts with the initial rate at step 0, then records the rate after each epoch's scheduler update. A drop at epoch *N* takes effect for training in epoch *N* + 1.
+For `--output checkpoints/lvsm.pt`, use `tensorboard --logdir checkpoints/tensorboard`. The Scalars tab shows `loss/train` and `loss/validation` per epoch. In RPS runs, the validation series contains RPS. `scheduler/learning_rate` records the starting rate and each scheduler update. A drop at epoch *N* takes effect for training in epoch *N* + 1. Jittered runs also log the angular offsets, minimum lattice-resolution gap, and embedding extraction time under `jitter/`.
 
 ## Evaluate the saved test split
 

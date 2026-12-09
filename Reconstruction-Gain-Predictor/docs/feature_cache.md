@@ -15,3 +15,44 @@ The builder records measured base and candidate PSNR, camera calibration, and re
 Use an existing `features.pt` directly for training and evaluation. Cache identity checks include camera metadata, RGB contents, LVSM settings, and the weight digest. For imported manifests, `--views-root` points at the local views directory containing the object subdirectories. Current 34-object manifests and caches use the same format.
 
 LVSM defaults to 512-pixel inputs and 3,072 latent tokens. It downloads the official checkpoint if needed. Use `--lvsm-checkpoint` for an existing weight file and `--candidate-batch-size` to control decoder memory. A complete cache can be reused without the checkpoint when its recorded weight path matches. `--image-size` and `--lvsm-latent-tokens` can reduce extraction cost for smoke tests. The pose-only classifier uses camera metadata and skips LVSM extraction.
+
+## Proposed spatial pooling
+
+The current LVSM decoder sees the context latents and the rays of the
+candidate camera. At 512×512 with 8×8 patches, it produces a 64×64 grid
+of 768-dimensional candidate patch features. The current readout averages
+that grid into one 768-dimensional vector, so the classifier receives the
+same vector for any arrangement of the same patch features.
+
+The proposed readout averages patches inside four image quadrants and
+keeps their spatial order. A **shared** linear layer maps each of the
+four 768-dimensional region vectors to 32 channels. Each channel learns
+four logits, one per region. A softmax over the regions gives a weighted
+sum of the four responses for that channel. GELU, dropout, and the final
+six logits follow the weighted sum.
+
+```text
+context RGB + context poses + candidate rays
+  -> frozen LVSM -> candidate patch grid [64, 64, 768]
+  -> ordered quadrant averages [4, 768]
+  -> shared linear projection [4, 32]
+  -> learned weighted sum over quadrants [32]
+  -> GELU -> dropout -> six gain logits
+```
+
+The 128 extra weights start at zero, yielding uniform region weights.
+Because the projection is shared and linear, this starts from the
+global-mean head's computation when the head weights match. The learned
+weights are shared across examples, while each candidate camera produces
+its own region features. A view with useful structure concentrated in
+one region can then contribute differently from a view whose features
+are spread uniformly. The candidate input consists of its rays, so no
+candidate RGB is needed.
+
+Extraction can pool four regions from the same decoder pass. A spatial
+cache would store 3,072 values per camera action, four times the current
+feature payload, and would need its own cache metadata. Its clean
+validation features and jittered training features would use the same
+quadrant order and pooling procedure. The 64-pixel CPU pilot on 24 test
+objects improved by 0.98 top-1 and 1.12 top-2 percentage points, with
+both paired intervals spanning zero. [Matched spatial-pooling pilot](../experiments/fastgs_six_class_improvements/README.md#spatial-pooling-pilot)
