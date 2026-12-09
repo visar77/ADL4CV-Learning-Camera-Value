@@ -30,7 +30,7 @@ class ClassifierWorkflowTests(unittest.TestCase):
             [0., 1., 1., 1., 0., 0., 0., 0., 3., 0., 0.],
         ])
         tiers = torch.tensor([8, 4, 1])
-        with patch("src.models.classifier.CLASSES", 11), TemporaryDirectory() as directory:
+        with TemporaryDirectory() as directory:
             prediction = decode_probabilities(logits, torch.arange(11, dtype=logits.dtype))
             samples = [example(Path(directory), candidate=i) for i in range(len(tiers))]
             report = classification_metrics(samples, prediction, tiers.float(), tiers)
