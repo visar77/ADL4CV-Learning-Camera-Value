@@ -305,7 +305,8 @@ def discard_metrics(result, name):
     if name == "base":
         names.update(key for key, record in result["reconstructions"].items()
                      if record.get("status") == "redundant")
-    for field in ("metrics", "metrics_iterations", "metrics_provenance"):
+    for field in ("metrics", "metrics_iterations", "metrics_provenance",
+                  "face_metrics", "face_metrics_provenance", "metrics_14view"):
         entries = result.get(field, {})
         for key in names:
             entries.pop(key, None)
@@ -523,7 +524,8 @@ def run_experiment(object_id, object_dir, experiment_id, base_indices, candidate
             and previous.get("experiment_id") == experiment_id
         ):
             result["reconstructions"].update(previous.get("reconstructions", {}))
-            for field in ("metrics", "metrics_iteration", "metrics_iterations", "metrics_provenance"):
+            for field in ("metrics", "metrics_iteration", "metrics_iterations", "metrics_provenance",
+                          "face_metrics", "face_metrics_provenance", "metrics_14view"):
                 if field in previous:
                     result[field] = previous[field]
             if {"averages", "per_view"} <= result.get("metrics", {}).keys():

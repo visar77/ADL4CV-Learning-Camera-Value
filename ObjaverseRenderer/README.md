@@ -437,6 +437,65 @@ against their references. PNG numbering follows the order of the saved
 training indices or the held-out camera manifest. New evaluations store PSNR
 and SSIM as both per-view scores and averages in `results.json`.
 
+### Supplementary cube-face test views
+
+The eight held-out cameras sit on the cube corners. Six supplementary cameras
+sit on the same orbit at the cube-face centers (+x, -x, +y, -y, +z, -z), so
+held-out scores depend less on particular view directions. They are added to
+existing corpora without changing any corpus file, the eight-view test
+fingerprint, or the eight-view `metrics`:
+
+```text
+views/<object-id>/images/test_faces/000.png ... 005.png
+views/<object-id>/global_transforms/transforms_test_faces.json
+views/<object-id>/face_views.json   # receipt, written last
+```
+
+`render_face_views.py` reopens each object's saved `rendered_scene.blend`, so
+lights, materials, normalization and Cycles settings are the corpus's own.
+Without it, the scene is rebuilt from the GLB with the light energies recorded
+in `metadata.json`. It renders on the recorded device (`render_device`).
+Every object also re-renders stored corner view 000. If that render misses the
+stored PNG by more than `--min-parity-psnr` (35 dB), the object is recorded
+as failed in its receipt and gets no face views. The orbit center and distance
+come from the stored corner cameras. The +z/-z cameras use world +Y as image up,
+because the corpus's world-+Z-up rule is undefined at the poles.
+
+`score_face_views.py` renders the face cameras from every complete checkpoint
+in `results.json` with the pipelined evaluator's renderer and PSNR/SSIM code.
+It adds `face_metrics[<name>]` (`averages`, `per_view` keyed `00000`–`00005`
+in the face order above) and `face_metrics_provenance[<name>]`. It also stores
+`metrics_14view[<name>]`: PSNR and SSIM averaged over all eight corner and six
+face per-view scores, with their `view_counts`. These are recomputed from the
+stored per-view scores on every run, so a training run can choose between
+`metrics` (8 views) and `metrics_14view` (14 views). Redundant
+candidates copy the base scores. Scores are reused while the checkpoint hash,
+face-view fingerprint and scorer tag match, so reruns resume. Checkpoints are
+read from `<run-root>/reconstructions/`, falling back to the recorded path.
+Both stages take the run root's sync lock, so they refuse to run beside a
+reconstruction batch or export of the same run. The orchestrator keeps these
+fields when it resumes a run and drops them with retrained checkpoints. The Hub
+export includes face scores and recomputed 14-view averages in result archives
+when they match the current face views. View archives do not include the face images.
+
+Submit one array job from the repository root. Each task takes one run root,
+so up to four run roots (one per node) proceed in parallel. Rerun the same
+command to resume:
+
+```bash
+runs=(fastgs-100-objects fastgs-20-original-80-new
+      fastgs-new100-{a,b}-20261205 fastgs-new100-{c,d}-20261206
+      fastgs-new100-{e,f}-20261207 fastgs-new100-{g,h}-20261208)
+sbatch --array=0-$(( ${#runs[@]} - 1 ))%4 face_views.sbatch "${runs[@]/#//scratch/vc15/$USER/}"
+```
+
+Rendering is CPU-only (Cycles uses all 16 cores of a task); scoring needs the
+GPU because the FastGS rasterizer is CUDA-only. For a quick check, run one run
+root interactively on a GPU node with `--limit 2` on `render_face_views.py`.
+
+`FACE_VIEWS_STAGE=render` or `score` runs one stage only. Whether the gain
+labels use eight or fourteen held-out views is decided downstream.
+
 ### Sync views and scores from Slurm
 
 Use the launcher from the cluster login node to prepare the configured sweep
@@ -611,6 +670,7 @@ python prepare_data.py --views-root "$HOME/fastgs-data/current/views" \
 | `gaussian_initialization.py` | Optional cached extra-Gaussian initialization. |
 | `sampling.py` | Training lattice, fixed test directions, base/candidate selection. |
 | `select_cohort.py` | Screened, seeded selection of new object rosters disjoint from every prior roster, plus sweep configs. |
+| `face_views.py`, `render_face_views.py`, `face_views_blender.py`, `score_face_views.py` | Supplementary cube-face test views: cameras, Blender rendering with parity check, checkpoint scoring. |
 
 Generated objects, corpora, reconstruction/results trees, benchmark outputs,
 and Python caches are excluded by `.gitignore` for the standard output names.
