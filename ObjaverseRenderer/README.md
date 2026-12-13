@@ -59,6 +59,35 @@ an ID or unique substring; duplicate names receive ID suffixes. `--output-dir`,
 `--index`, and `--mapping` override the destination and metadata sources.
 Metadata is streamed/held in memory rather than retained as a local dataset.
 
+### Selecting new cohorts
+
+[select_cohort.py](select_cohort.py) builds the disjoint 100-object rosters in
+`objects/` that production sweeps reconstruct. Cohorts A–L were made with this
+procedure, and the script reproduces the I–L rosters byte for byte.
+
+```bash
+python select_cohort.py --cohorts m n --seed 20261214 --write-sweeps
+```
+
+The script builds the eligible pool from the pinned Objaverse++ annotations
+(score 3, realistic/cartoon/stylized, no multi-object/scene/transparent/
+single-color flag) and the G-buffer mapping, and checks both SHA-256 hashes.
+It removes every asset in a prior roster by source ID or UID; by default
+every roster in `objects/` counts, `--exclude` names a subset. It shuffles the
+rest with the seed and screens candidates in that order: Objaverse name,
+animation count, 120–350k faces, GLB at most 30 MB, self-contained buffers and
+images, and no glTF animations. GLB size and SHA-256 come from Hub HEAD
+headers and the GLB header from HTTP range requests, so no GLB is downloaded.
+Names and hashes may not repeat a prior roster or an earlier pick. Cohorts
+are consecutive ranges of the accepted sequence.
+
+The pinned files (about 260 MB) and metadata shards are cached under
+`~/.cache/objaverse_cohort_selection` (`--cache-dir`). The script refuses to
+overwrite a roster or reuse a cohort label. `--dry-run` selects and reports
+without writing; `--rejections` records per-asset rejection reasons. With
+`--write-sweeps` it also writes `sweeps/fastgs-new100-<cohort>-<seed>.json`
+with three experiments per object.
+
 Render one object by passing its GLB explicitly:
 
 ```bash
@@ -441,6 +470,20 @@ objects each and exclude the two preceding 100-object rosters and the
 and submits its own one-GPU job and dependent CPU sync job. Rerun the same
 command for a sweep to resume it after its jobs exit.
 
+#### Cohorts I–L
+
+Cohorts I, J, K, and L use seed 20261212 and the same screening. They are
+consecutive 100-asset ranges of one shuffled, screened sequence. They exclude
+every earlier roster in `objects/`, including cohorts A–H. Launch them the same
+way. Each one submits its own GPU job and sync job.
+
+```bash
+for cohort in i j k l; do
+  FASTGS_SWEEP=fastgs-new100-${cohort}-20261212 FASTGS_PIPELINED=1 bash run_reconstruction_sync.sh &
+done
+wait
+```
+
 #### Pipelined reconstruction
 
 `FASTGS_PIPELINED=1 bash run_reconstruction_sync.sh` opts into the pipeline
@@ -567,6 +610,7 @@ python prepare_data.py --views-root "$HOME/fastgs-data/current/views" \
 | `fastgs_adapter.py`, `fastgs_schedule.py` | PLY initialization and the adaptation loop/schedule. |
 | `gaussian_initialization.py` | Optional cached extra-Gaussian initialization. |
 | `sampling.py` | Training lattice, fixed test directions, base/candidate selection. |
+| `select_cohort.py` | Screened, seeded selection of new object rosters disjoint from every prior roster, plus sweep configs. |
 
 Generated objects, corpora, reconstruction/results trees, benchmark outputs,
 and Python caches are excluded by `.gitignore` for the standard output names.
