@@ -12,7 +12,7 @@ from lvsm_features import context_identity, feature_identity
 from src.data.records import digest, sample_key
 from src.data.splits import load_actions
 from src.utils.file_io import atomic_save, file_sha256, image_hashes
-from .backbone import Extractor, SOURCE_REV, WEIGHTS_SHA
+from .backbone import Extractor, SOURCE_REV, WEIGHTS, WEIGHTS_SHA
 from .geometry import COLUMNS, cameras, descriptor
 
 
@@ -53,8 +53,8 @@ def build(args):
         keys[sample_key(s)] = key
     weights = args.runtime / "model/model.safetensors"
     if file_sha256(weights) != WEIGHTS_SHA:
-        raise ValueError("DA3-Large weight checksum mismatch. Run prepare.sh.")
-    spec = dict(backbone="DA3-LARGE", source_revision=SOURCE_REV, checkpoint_sha256=WEIGHTS_SHA,
+        raise ValueError("DA3 weight checksum mismatch. Run prepare.sh.")
+    spec = dict(backbone=WEIGHTS, source_revision=SOURCE_REV, checkpoint_sha256=WEIGHTS_SHA,
                 resolution=args.resolution, grid=args.grid, stride=args.stride, depth_tolerance=.02,
                 columns=COLUMNS, precision="cuda-bf16" if args.device == "cuda" else "cpu-fp32",
                 implementation=digest([file_sha256(Path(__file__).with_name(name))

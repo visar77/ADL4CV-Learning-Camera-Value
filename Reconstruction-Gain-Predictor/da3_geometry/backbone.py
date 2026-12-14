@@ -1,4 +1,4 @@
-"""Frozen DA3-Large forward on calibrated square FastGS renders."""
+"""Frozen DA3-LARGE-1.1 forward on calibrated square FastGS renders."""
 import subprocess
 import sys
 
@@ -9,7 +9,10 @@ import torch
 from .geometry import cameras, surface_clouds
 
 SOURCE_REV = "3d835ec1a5802d64a8b8b15f817a1ab54809bfe4"
-WEIGHTS_SHA = "eaf2ae06df55889ad23eb245c82e2dd2a30c0cbf7e3d873a118fa5ed27a3e421"
+# DA3-LARGE-1.1 (retrained after an upstream training-bug fix); same config as DA3-LARGE.
+WEIGHTS = "DA3-LARGE-1.1"
+WEIGHTS_REV = "0e109ae307c5982f319a67cf6f9f99ccdc0ec97c"
+WEIGHTS_SHA = "739905c423cf0d6ccaf9e61a8401d82ba1ac32d7f4d3ee6dca8f92b377633f64"
 
 
 def depth_scale(pred_w2c, true_c2w):
@@ -52,7 +55,8 @@ class Extractor:
         self.model.requires_grad_(False).eval().to(device)
 
     @torch.inference_mode()
-    def context(self, sample, resolution, stride):
+    def run(self, sample, resolution, layers=()):
+        """Pose-conditioned forward. Depth is in corpus units; tokens are [layers, views, h, w, C]."""
         colors, masks = [], []
         for path in sample.image_paths:
             with Image.open(path) as im:
@@ -72,9 +76,18 @@ class Extractor:
         k = torch.eye(3).repeat(len(poses), 1, 1)
         k[:, 0, 0], k[:, 1, 1], k[:, 0, 2], k[:, 1, 2] = torch.tensor(sample.context_intrinsics).T * resolution
         with torch.autocast(self.device, dtype=torch.bfloat16, enabled=self.device == "cuda"):
-            out = self.model(rgb[None].to(self.device), extrinsics[None].to(self.device), k[None].to(self.device))
+            out = self.model(rgb[None].to(self.device), extrinsics[None].to(self.device), k[None].to(self.device),
+                             export_feat_layers=list(layers))
         depth, confidence, predicted = [out[key][0].float().cpu().numpy() for key in ("depth", "depth_conf", "extrinsics")]
         if not np.isfinite(depth).all() or not np.isfinite(confidence).all():
             raise ValueError(f"Nonfinite DA3 output for {sample.scene_id} / {sample.experiment_id}")
         depth *= depth_scale(predicted, poses)
-        return surface_clouds(depth, confidence, np.stack(masks), poses, sample.context_intrinsics, stride)
+        tokens = (torch.stack([out.aux[f"feat_layer_{layer}"][0].float().cpu() for layer in layers])
+                  if layers else None)
+        return dict(depth=depth, confidence=confidence, masks=np.stack(masks), poses=poses, tokens=tokens,
+                    colors=np.stack(colors))
+
+    def context(self, sample, resolution, stride):
+        out = self.run(sample, resolution)
+        return surface_clouds(out["depth"], out["confidence"], out["masks"], out["poses"],
+                              sample.context_intrinsics, stride)

@@ -8,21 +8,27 @@ from pathlib import Path
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from matplotlib.ticker import MaxNLocator, StrMethodFormatter
+from matplotlib.ticker import MaxNLocator, MultipleLocator, StrMethodFormatter
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
 COLORS = {"PSNR": "#276678", "SSIM": "#3C826C", "LPIPS": "#89649A"}
 NAMES = {"personaje_vr": "Personaje VR", "vespa_HP": "Vespa HP",
          "Sci-fi _ Retro Future Car": "Sci-fi / Retro Future Car"}
+STYLE = {"font.family": "DejaVu Sans", "font.size": 11,
+         "axes.labelcolor": "#40505D", "xtick.color": "#53616C",
+         "ytick.color": "#53616C", "axes.spines.top": False,
+         "axes.spines.right": False, "axes.spines.left": False,
+         "axes.spines.bottom": False, "pdf.fonttype": 42}
 
 
-def figure(title, subtitle):
-    fig, ax = plt.subplots(figsize=(10, 6.5))
-    fig.subplots_adjust(left=.12, right=.94, bottom=.15, top=.79)
-    fig.text(.12, .93, title, fontsize=23, weight="bold", color="#203344")
-    fig.text(.12, .875, subtitle, fontsize=11, color="#65717C")
-    fig.text(.12, .035, "Positive gain = improvement", fontsize=10, color="#65717C")
+def figure(title, subtitle, footnote="Positive gain = improvement", *, width=10):
+    fig, ax = plt.subplots(figsize=(width, 6.5))
+    left = 1.2 / width
+    fig.subplots_adjust(left=left, right=1 - .6 / width, bottom=.15, top=.79)
+    fig.text(left, .93, title, fontsize=23, weight="bold", color="#203344")
+    fig.text(left, .875, subtitle, fontsize=11, color="#65717C")
+    fig.text(left, .035, footnote, fontsize=10, color="#65717C")
     ax.set_axisbelow(True)
     ax.tick_params(axis="both", length=0, pad=8)
     return fig, ax
@@ -34,18 +40,43 @@ def save(fig, output, name):
     plt.close(fig)
 
 
-def histogram(ax, values, color, label):
+def histogram(ax, values, color, label, *, reference_lines=True):
     counts, edges, bars = ax.hist(values, bins=100, color=color, edgecolor="white", linewidth=.7)
     for edge, bar in zip(edges[1:], bars):
         if edge <= 0:
             bar.set_facecolor("#C76F62")
-    ax.axvline(0, color="#8A949C", linewidth=1, linestyle="--")
-    ax.axvline(np.median(values), color="#C28E40", linewidth=1.8, linestyle="--")
+    if reference_lines:
+        ax.axvline(0, color="#8A949C", linewidth=1, linestyle="--")
+        ax.axvline(np.median(values), color="#C28E40", linewidth=1.8, linestyle="--")
     ax.text(.97, .94, f"Median {np.median(values):+.4g}\n{np.mean(values > 0):.1%} improve",
             transform=ax.transAxes, ha="right", va="top", linespacing=1.7, color="#40505D")
     ax.set(xlabel=label, ylabel="Candidate views", ylim=(0, max(counts) * 1.12))
     ax.yaxis.set_major_locator(MaxNLocator(nbins=5, integer=True))
     ax.grid(axis="y", color="#E9EDF0", linewidth=.8)
+
+
+def class_boundary_histogram(values, subtitle, six_cutoffs, eleven_cutoffs, *, xlim):
+    fig, ax = figure(
+        "PSNR gain · class boundaries",
+        subtitle,
+        f"Two-tone lines mark shared cutoffs  ·  Display capped at {xlim[1]:g} dB",
+        width=16,
+    )
+    histogram(ax, values, COLORS["PSNR"], "PSNR gain (dB)", reference_lines=False)
+    ax.set_xlim(xlim)
+    ax.xaxis.set_major_locator(MultipleLocator(.5))
+    ax.xaxis.set_minor_locator(MultipleLocator(.1))
+    ax.xaxis.set_major_formatter(StrMethodFormatter("{x:g}"))
+    ax.tick_params(axis="x", which="major", length=4, color="#8A949C")
+    ax.tick_params(axis="x", which="minor", length=2, color="#8A949C")
+    eleven_lines = [ax.axvline(x, color="#D97706", linewidth=1.5, zorder=3)
+                    for x in eleven_cutoffs]
+    six_lines = [ax.axvline(x, color="#7E3ACA", linewidth=1.5, linestyle=(0, (5, 3)), zorder=4)
+                 for x in six_cutoffs]
+    ax.legend([six_lines[0], eleven_lines[0]], ["6 classes", "11 classes"],
+              loc="upper right", bbox_to_anchor=(.98, .78), frameon=False,
+              labelcolor="#40505D")
+    return fig
 
 
 def boxplot(ax, samples, objects, color, label, precision):
@@ -107,11 +138,7 @@ def main():
     except ValueError as error:
         parser.error(str(error))
     args.output.mkdir(parents=True, exist_ok=True)
-    plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 11,
-                         "axes.labelcolor": "#40505D", "xtick.color": "#53616C",
-                         "ytick.color": "#53616C", "axes.spines.top": False,
-                         "axes.spines.right": False, "axes.spines.left": False,
-                         "axes.spines.bottom": False, "pdf.fonttype": 42})
+    plt.rcParams.update(STYLE)
     objects = sorted({r["object"] for r in rows})
     panels = [("PSNR", gains[:, 0], COLORS["PSNR"], "psnr"),
               ("Relative PSNR", relative_psnr, "#477DA8", "relative_psnr"),

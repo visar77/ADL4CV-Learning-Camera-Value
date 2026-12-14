@@ -72,12 +72,12 @@ def classification_loss(logits, levels, loss, *, label_smoothing=0.0):
 
 def ranked_probability_score(probabilities, levels):
     cdf = probabilities.cumsum(dim=1)[:, :-1]
-    observed = levels[:, None] <= torch.arange(CLASSES - 1, device=levels.device)
+    observed = levels[:, None] <= torch.arange(cdf.shape[1], device=levels.device)
     return (cdf - observed.to(cdf.dtype)).square().mean()
 
 
 def decode_probabilities(logits, representatives):
     probabilities = logits.softmax(dim=1)
-    tiers = torch.arange(CLASSES, dtype=probabilities.dtype, device=probabilities.device)
+    tiers = torch.arange(probabilities.shape[1], dtype=probabilities.dtype, device=probabilities.device)
     return Prediction(probabilities, probabilities.argmax(dim=1), probabilities @ tiers,
                       probabilities @ representatives.to(probabilities.device))

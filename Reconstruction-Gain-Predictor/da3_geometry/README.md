@@ -1,98 +1,90 @@
-# DA3 geometry for FastGS view-gain prediction
+# DA3 token, geometry and visual-hull features for FastGS view-gain prediction
 
-Extract a frozen 20-value geometry descriptor for each scored physical action on the cluster. Download the final `features.pt` and fit the LVSM-only, DA3-only and fused six-tier classifiers locally. The classifier consumes that file, the matching LVSM cache and the exact label manifest. It can train on CPU with the images, DA3 source and backbone weights absent.
+The question: does a frozen, object-trained geometry backbone give the gain-tier
+classifier candidate-specific information that the pose-only set encoder lacks?
+DA3 (Depth Anything 3) is DINOv2-based and was trained on object data as well as
+scenes: Objaverse, Trellis, OmniObject3D and Co3Dv2. It takes our known cameras
+as a per-view camera token. We use the
+[DA3-LARGE-1.1](https://huggingface.co/depth-anything/DA3-LARGE-1.1) weights, which
+were retrained after an upstream training-bug fix. Its config is identical to the
+deprecated DA3-LARGE that the earlier 20-value experiment used.
 
-Run the commands below from `Reconstruction-Gain-Predictor/`. The experiment uses the shared predictor's manifest reader, camera conventions, LVSM fingerprints, gain-tier calibration and head training loop. All DA3-specific code lives here.
+Run all commands from `Reconstruction-Gain-Predictor/`.
 
-## Small local run
+## What is cached (`tokens.py`)
 
-Use an existing predictor Python with the packages from `requirements.txt`. On this workstation the interpreter is `$HOME/ad4cv/.venv/bin/python`. Preparation installs the inference dependencies into a dedicated runtime directory, fetches the pinned DA3 source and verifies the SHA-256 of the 1.64 GB official DA3-Large weights. Preparation needs internet access. Extraction and head training run offline.
+There is one pose-conditioned DA3 forward per context at 504 px; with GPUs it runs in BF16. Only
+the context renders are read. The candidate image, FastGS outputs and labels never
+enter extraction. G/H test objects are dropped from the raw manifest before any path
+rebasing, and the job refuses to run if none match.
 
-```bash
-export PREDICTOR_PYTHON="$HOME/ad4cv/.venv/bin/python"
-export OMP_NUM_THREADS=3 OPENBLAS_NUM_THREADS=1
-bash da3_geometry/prepare.sh da3_geometry/runtime
+| Field | Shape | Content |
+| --- | --- | --- |
+| `visible` | per action `[2, 1024]` | Unit-normalized patch tokens of layers 15 and 23. DA3 depth (scaled to corpus units by the known camera baselines) and the known cameras project context surfaces into a 32×32 candidate grid. The frontmost source sample per cell picks its patch token; cells are weighted equally. Zero if nothing projects. |
+| `geometry` | per action `[20]` | The earlier projected-depth descriptor: unknown, single-view and multi-view fractions, confidence and depth spread per quadrant, on a 64×64 grid. |
+| `hull` | per action `[10]` | Visual hull carved from context alpha masks (`hull.py`, 64³ voxels, 32×32 z-buffer). Columns: hull silhouette area, the novel fraction of silhouette pixels, of candidate-visible surface and of all surface, the seen-surface fraction, the candidate-visible fraction, mean log seen-view count, the multi-view fraction, occupancy and a cube-boundary check. "Novel" means no context camera sees that surface voxel. |
+| `texture` | per action `[8]` | Image statistics without a model (`texture.py`). Only interior object pixels count; the mask is shrunk by 2 px so outline edges are not texture. Six values per base-view set: mean and 90th-percentile luminance gradient, mean absolute Laplacian, luminance spread, colour spread, textured-pixel share (gradient > 0.05). Two per candidate: gradient and Laplacian energy of the already-seen surfaces projected into the candidate, using the same weights as `visible`. |
+| `context_tokens` | per context `[2, 1024]` | Foreground mean of the unit-normalized patch tokens (object appearance, like LVSM's context). |
 
-"$PREDICTOR_PYTHON" -m da3_geometry.extract --device cpu \
-  --runtime da3_geometry/runtime --resolution 140 --stride 2 --grid 32 \
-  --smoke-objects 6 --output da3_geometry/outputs/smoke
+The artifact is keyed by the same image-and-camera fingerprints as the LVSM cache.
+It therefore joins the local manifest even if path spellings differ. It also records
+the median forward time per view count, for the inference-speed requirement.
 
-"$PREDICTOR_PYTHON" -m da3_geometry.compare --smoke --epochs 2 --seeds 77 \
-  --da3 da3_geometry/outputs/smoke/features.pt \
-  --output da3_geometry/outputs/smoke-heads
-```
+## Cluster run
 
-The smoke subset includes all scored candidates from one small context per object. It verifies the real model forward, cache join and head training. Its single held-out object is too small to estimate generalization. Run the geometry regression tests with `python -m unittest -v da3_geometry.test_geometry`.
-
-## Full extraction on Slurm
-
-DA3 defaults to the directory used by the completed six-sweep LVSM job, `/scratch/vc15/$USER/fastgs-lvsm-all`. The job created an `all-psnr.jsonl` symlink pointing to an `inputs-*` snapshot. DA3 follows it so relative image paths resolve against that snapshot and reach the original sweep renders. A valid snapshot and its source images let you run directly from the cluster's existing files. Use `FASTGS_SCRATCH_ROOT` to change the scratch root or pass a different corpus directory as the first Slurm argument.
-
-After pulling the code, run on the **cluster login node**:
+On the **login node**, provision the runtime, which downloads the pinned 1.64 GB weights and checks their SHA-256:
 
 ```bash
 cd /rhome/pr26nl00/project/ADL4CV-Learning-Camera-Value/Reconstruction-Gain-Predictor
-root=/scratch/vc15/pr26nl00
-data="$root/fastgs-lvsm-all"
-readlink -e "$data/all-psnr.jsonl"
-source "$HOME/miniforge3/etc/profile.d/conda.sh"
-conda activate adl4cv-learning
-bash da3_geometry/prepare.sh "$root/da3-runtime"
-sbatch da3_geometry/extract.sbatch "$data" "$root/da3-runtime" "$root/fastgs-da3-cache"
+source "$HOME/miniforge3/etc/profile.d/conda.sh" && conda activate adl4cv-learning
+bash da3_geometry/prepare.sh /scratch/vc15/pr26nl00/da3-runtime-1.1
+sbatch da3_geometry/tokens.sbatch
 ```
 
-If the original cluster files have expired, stage the workstation manifest and views into a separate directory. Run this from the workstation and pass the resulting `fastgs-all` directory as the first Slurm argument. The launcher detects its `views/` directory and rebases all image paths there.
+The job defaults to the LVSM input directory `/scratch/vc15/$USER/fastgs-lvsm-all` and
+writes to `/scratch/vc15/$USER/fastgs-da3-tokens/tokens.pt`. Each finished context is a
+shard, so resubmitting resumes. The log is `da3-tokens-<job>.out`. The earlier DA3-Large
+job needed 450 s for 1,735 contexts. This run adds about 0.1 s of CPU readout per context.
+
+## Local cross-validation (`cv_tokens.py`)
 
 ```bash
-remote=pr26nl00@student-login.vc.cit.tum.de
-data=/scratch/vc15/pr26nl00/fastgs-all
-rsync -aL --mkpath --partial data/fastgs-all/all-psnr.jsonl "$remote:$data/"
-rsync -aL --mkpath --partial --include='*/' --include='*.png' --exclude='*' \
-  data/fastgs-all/views/ "$remote:$data/views/"
+rsync -avP pr26nl00@student-login.vc.cit.tum.de:/scratch/vc15/pr26nl00/fastgs-da3-tokens/tokens.pt \
+  da3_geometry/outputs/tokens/tokens.pt
+~/ad4cv/.venv/bin/python -m da3_geometry.cv_tokens --tokens da3_geometry/outputs/tokens/tokens.pt \
+  --output da3_geometry/outputs/cv-tokens
 ```
 
-The job requests one RTX 5090 for six hours and processes full contexts at 504×504 with BF16 backbone inference. Each completed context is saved atomically under `shards/`. If the job reaches its time limit, resubmit the same command. One allocation's duration and peak GPU memory have not been measured. A lock prevents overlapping extractors writing the same directory. The final `features.pt` appears once all selected descriptors have been checked. Use a separate output directory for different settings. The Slurm log is `da3-extract-<job-id>.out` in the submission directory.
+It uses the five development-object folds of
+`experiments/fastgs_extended_data/cv_fusion.py`. The folds are rebuilt and checked
+against `cv-fusion-20261213/folds.json`, and G/H are excluded. It also shares that
+runner's seeds 77–79, fixed 6- and 5-tier cutoffs, 32-unit heads and validation-RPS
+checkpointing. Arms:
 
-## Download and fit the three heads
-
-Run on the **workstation** after extraction completes:
-
-```bash
-mkdir -p da3_geometry/outputs/full
-rsync -avP pr26nl00@student-login.vc.cit.tum.de:/scratch/vc15/pr26nl00/fastgs-da3-cache/features.pt \
-  da3_geometry/outputs/full/features.pt
-
-OMP_NUM_THREADS=2 "$HOME/ad4cv/.venv/bin/python" -m da3_geometry.compare \
-  --dataset data/fastgs-all/all-psnr.jsonl --lvsm data/fastgs-all/features.pt \
-  --da3 da3_geometry/outputs/full/features.pt --output da3_geometry/outputs/full-heads
-```
-
-The three heads take 768, 20 and 788 inputs respectively with the existing LVSM cache. The classifier joins by the same ordered context-image-content and camera fingerprint as LVSM. The DA3 bundle also maps manifest action IDs to fingerprints, allowing local training without re-reading images. A manifest hash mismatch, missing LVSM key or incomplete full cache stops training.
-
-The comparison uses clean cached poses in every arm. The global tiers and feature normalization are fitted only on training objects. All three arms share the seed-77 object split, training seeds 77/78/79, 32-unit GELU head, dropout 0.20, softmax CE with smoothing 0.10, batch 128, AdamW at 0.003 with weight decay 0.1, and 100 epochs with validation RPS checkpoint selection. `results.json` includes per-seed validation/test top-1 and top-2, test means, and paired test differences with object-bootstrap intervals. Each head checkpoint contains its normalization, gain calibration, cache identities and selected weights.
-
-Fresh per-epoch camera jitter changes both the DA3 context geometry and the LVSM candidate embedding. Reproducing that augmentation would require matched extraction for those poses, either online or in a separately prepared augmentation cache.
-
-## What DA3 contributes
-
-The extractor reads only observed RGBA renders. It composites them over black, converts the calibrated Blender cameras to OpenCV, and runs pose-conditioned DA3-Large on the whole context. It converts predicted depth to the corpus length unit using the median ratio of known to predicted camera baselines. This works for two-view contexts. It then uses the known cameras for projection. The pinned upstream network supplies depth, depth confidence and predicted cameras. [DA3 source](https://github.com/ByteDance-Seed/Depth-Anything-3) · [Official DA3-Large weights](https://huggingface.co/depth-anything/DA3-LARGE)
-
-Foreground samples use alpha ≥ 0.5. Local normals reject surfaces facing away from the candidate and samples spanning an alpha edge or a depth jump of 10% or more. At full resolution the extractor samples every fourth depth pixel and projects into a 64×64 candidate grid. Each source view contributes its frontmost sample per cell. Source depths within 2% of the frontmost candidate depth count as supporting the same surface.
-
-Each quadrant (top-left, top-right, bottom-left, bottom-right) contributes five values:
-
-| Value | Meaning |
+| Arm | Inputs |
 | --- | --- |
-| Unknown fraction | Fraction of quadrant cells without a projected observation. This includes background, missing depth and potentially unseen surfaces. |
-| Single-view fraction | Fraction of cells supported by exactly one context view. |
-| Multi-view fraction | Fraction supported by two or more distinct context views. |
-| Mean log confidence | Average of log(1 + DA3 confidence) over supporting views per observed cell, then across observed cells. |
-| Mean relative depth spread | Average of (furthest supporting depth / nearest depth − 1) over multi-supported cells. |
+| `pose` | Relative-pose set encoder; reproduces cv_fusion `pose` |
+| `pose_hull` | Pose encoder plus 30 hull and geometry features in its correction MLP |
+| `pose_da3` | Plus PCA-64 of each token block (visible L15, visible L23, context L23), fitted on the fold's training rows |
+| `da3` | MLP-32 on the `pose_da3` extras alone |
+| `lvsm` | MLP 768-32 on the production LVSM cache; reproduces cv_fusion `lvsm` |
 
-The first three values sum to one per quadrant. An empty conditional average is zero. Each cached row is a CPU float32 tensor of shape `[20]`. The cache contains pooled descriptors for the supplied candidate poses. No candidate RGB, candidate alpha, FastGS checkpoint, PSNR or tier enters the descriptor.
+`--texture` adds two arms: `pose_texture` (pose encoder plus the 8 texture values) and
+`pose_da3_texture` (the `pose_da3` extras plus texture). It reports paired deltas
+against `pose`, `pose_da3` and `lvsm`. Without the flag the texture field is ignored.
 
-## Local verification on 2026-12-07
+It also ranks two training-free scores, the hull novel-pixel and novel-surface fractions.
+Outputs: `cv_summary.csv`, `cv_by_seed.csv` and `cv_paired_deltas.csv`
+(paired object bootstrap, for `pose_hull`/`pose_da3` against `pose`, `pose_da3`/`da3`
+against `lvsm`, and `lvsm` against `pose`).
+`--synthetic` replaces the DA3 features with noise to test the pipeline. The `pose` and
+`lvsm` rows must then reproduce the cv_fusion reference.
 
-The complete local manifest contains 17,347 deduplicated scored actions in 1,735 contexts. All action fingerprints exist in the existing LVSM cache. The 11,371 distinct observed image paths are 512×512 RGBA. The fixed split has 13,909 training, 1,719 validation and 1,719 test actions.
+Tests: `python -m unittest da3_geometry.test_hull da3_geometry.test_texture da3_geometry.test_geometry`.
 
-A pretrained CPU extraction produced 60 finite 20-value descriptors from six two-view contexts at 140 pixels. Reconstructing the final bundle from its six completed shards reproduced every tensor exactly. The three two-epoch smoke heads trained using only the two caches and manifest in a clean checkout of the predictor. Separate real forwards also produced nonempty candidate projections with 15 context images at 140 pixels and two images at the production resolution of 504 pixels. Full-corpus DA3 accuracy and RTX 5090 throughput await the cluster run.
+## Earlier 20-value descriptor (`extract.py`, `compare.py`)
+
+`extract.py`/`extract.sbatch` still build the 20-value descriptor alone, now with the
+1.1 weights. On the old split it scored 42.4% top-1 against 57.0% for LVSM (diary
+2026-12-09). That run used the deprecated checkpoint, and its 112-px token pilot used
+only 356 objects.

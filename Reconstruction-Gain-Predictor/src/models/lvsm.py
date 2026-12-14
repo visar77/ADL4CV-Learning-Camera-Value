@@ -157,7 +157,8 @@ class _LVSMSceneEncoder(nn.Module):
             encoded = layer(encoded, valid)
         return {"latents": encoded[:, :self.latent_tokens], "frame": frame, "scale": scale}
 
-    def decode_candidates(self, context, candidate_pose, candidate_intrinsics, height, width):
+    def decode_tokens(self, context, candidate_pose, candidate_intrinsics, height, width):
+        """Candidate patch tokens [B*C, (H/8)*(W/8), D] in row-major patch order."""
         batch, candidates = candidate_pose.shape[:2]
         poses = apply_frame(candidate_pose.reshape(batch, candidates, 4, 4),
                             context["frame"], context["scale"])
@@ -168,7 +169,12 @@ class _LVSMSceneEncoder(nn.Module):
         values = self.transformer_input_layernorm_decoder(torch.cat((tokens, latent), dim=1))
         for layer in self.transformer_decoder:
             values = layer(values)
-        return values[:, :tokens.shape[1]].mean(dim=1).reshape(batch, candidates, -1)
+        return values[:, :tokens.shape[1]]
+
+    def decode_candidates(self, context, candidate_pose, candidate_intrinsics, height, width):
+        batch, candidates = candidate_pose.shape[:2]
+        tokens = self.decode_tokens(context, candidate_pose, candidate_intrinsics, height, width)
+        return tokens.mean(dim=1).reshape(batch, candidates, -1)
 
     def forward(self, images, context_poses, candidate_pose, mask,
                 context_intrinsics, candidate_intrinsics):

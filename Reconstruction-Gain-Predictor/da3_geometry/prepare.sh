@@ -17,11 +17,11 @@ git -C "$runtime/source" checkout --quiet --detach "$revision"
   omegaconf==2.3.0 antlr4-python3-runtime==4.9.3 PyYAML==6.0.2 addict==2.4.0 \
   safetensors==0.8.0 einops==0.8.2 tqdm==4.67.1 opencv-python-headless==4.11.0.86
 weights="$runtime/model/model.safetensors"
-checksum=eaf2ae06df55889ad23eb245c82e2dd2a30c0cbf7e3d873a118fa5ed27a3e421
+checksum=739905c423cf0d6ccaf9e61a8401d82ba1ac32d7f4d3ee6dca8f92b377633f64
 check_weights() { echo "$checksum  $1" | sha256sum --check --status; }
 if [[ ! -f "$weights" ]] || ! check_weights "$weights"; then
   curl -fL --retry 3 -o "$weights.part" \
-    https://huggingface.co/depth-anything/DA3-LARGE/resolve/c54c26b16ec04d218e8d584ecf4bce082a9fcc20/model.safetensors
+    https://huggingface.co/depth-anything/DA3-LARGE-1.1/resolve/0e109ae307c5982f319a67cf6f9f99ccdc0ec97c/model.safetensors
   check_weights "$weights.part"
   mv "$weights.part" "$weights"
 fi

@@ -1,0 +1,41 @@
+{
+ "runner_sha256": "becf22773b19766f047ea6144673f79ed5dd79b87578ab4c08e403c20911519f",
+ "feature_identity": "a99146e28cdac9865bb77651ce0c20f8290a82c93a593ad4bb6631745614ccdc",
+ "models": {
+  "pose": "relative-pose set encoder, width 32",
+  "lvsm": "MLP 768-32",
+  "fusion": "relative-pose set encoder with the normalized LVSM embedding in its correction MLP, width 32"
+ },
+ "class_counts": [
+  6,
+  5
+ ],
+ "cutoffs": {
+  "5": [
+   0,
+   0.5,
+   1,
+   1.5
+  ],
+  "6": [
+   0,
+   0.5,
+   1,
+   1.5,
+   2
+  ]
+ },
+ "folds": 5,
+ "seeds": [
+  77,
+  78,
+  79
+ ],
+ "epochs": 100,
+ "batch_size": 128,
+ "label_smoothing": 0.1,
+ "dropout": 0.2,
+ "checkpoint_metric": "validation RPS on the next fold",
+ "development_objects": 767,
+ "development_actions": 22895
+}
