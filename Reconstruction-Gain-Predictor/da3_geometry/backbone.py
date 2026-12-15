@@ -15,6 +15,26 @@ WEIGHTS_REV = "0e109ae307c5982f319a67cf6f9f99ccdc0ec97c"
 WEIGHTS_SHA = "739905c423cf0d6ccaf9e61a8401d82ba1ac32d7f4d3ee6dca8f92b377633f64"
 
 
+def load_colors(paths, resolution):
+    """Alpha-premultiplied RGB [V, R, R, 3] in [0, 1] (black background) and alpha >= 128 masks [V, R, R]."""
+    colors, masks = [], []
+    for path in paths:
+        with Image.open(path) as im:
+            if im.width != im.height or "A" not in im.getbands():
+                raise ValueError(f"Expected a square render with foreground alpha: {path}")
+            rgba = np.asarray(im.convert("RGBA").resize((resolution, resolution), Image.Resampling.BILINEAR))
+        alpha = rgba[..., 3]
+        colors.append(rgba[..., :3].astype(np.float32) * (alpha[..., None] / 65025.))
+        masks.append(alpha >= 128)
+    return np.stack(colors).astype(np.float32), np.stack(masks)
+
+
+def imagenet_normalized(colors):
+    """[V, R, R, 3] colors in [0, 1] -> [V, 3, R, R] with the ImageNet mean/std used by DA3 and DINOv3."""
+    rgb = torch.from_numpy(colors).permute(0, 3, 1, 2)
+    return (rgb - rgb.new_tensor([.485, .456, .406])[:, None, None]) / rgb.new_tensor([.229, .224, .225])[:, None, None]
+
+
 def depth_scale(pred_w2c, true_c2w):
     """Recover the length unit from distinct context baselines, including two-view orbits."""
     rotations, translations = pred_w2c[:, :3, :3], pred_w2c[:, :3, 3:4]
@@ -57,17 +77,8 @@ class Extractor:
     @torch.inference_mode()
     def run(self, sample, resolution, layers=()):
         """Pose-conditioned forward. Depth is in corpus units; tokens are [layers, views, h, w, C]."""
-        colors, masks = [], []
-        for path in sample.image_paths:
-            with Image.open(path) as im:
-                if im.width != im.height or "A" not in im.getbands():
-                    raise ValueError(f"Expected a square render with foreground alpha: {path}")
-                rgba = np.asarray(im.convert("RGBA").resize((resolution, resolution), Image.Resampling.BILINEAR))
-            alpha = rgba[..., 3]
-            colors.append(rgba[..., :3].astype(np.float32) * (alpha[..., None] / 65025.))
-            masks.append(alpha >= 128)
-        rgb = torch.from_numpy(np.stack(colors).astype(np.float32)).permute(0, 3, 1, 2)
-        rgb = (rgb - rgb.new_tensor([.485, .456, .406])[:, None, None]) / rgb.new_tensor([.229, .224, .225])[:, None, None]
+        colors, masks = load_colors(sample.image_paths, resolution)
+        rgb = imagenet_normalized(colors)
         poses = cameras(sample.context_poses, sample.camera_convention)
         extrinsics = torch.from_numpy(np.linalg.inv(poses) @ poses[:1])
         # DA3 conditions on translations in the first camera frame, normalized by the median distance.
@@ -84,8 +95,7 @@ class Extractor:
         depth *= depth_scale(predicted, poses)
         tokens = (torch.stack([out.aux[f"feat_layer_{layer}"][0].float().cpu() for layer in layers])
                   if layers else None)
-        return dict(depth=depth, confidence=confidence, masks=np.stack(masks), poses=poses, tokens=tokens,
-                    colors=np.stack(colors))
+        return dict(depth=depth, confidence=confidence, masks=masks, poses=poses, tokens=tokens, colors=colors)
 
     def context(self, sample, resolution, stride):
         out = self.run(sample, resolution)

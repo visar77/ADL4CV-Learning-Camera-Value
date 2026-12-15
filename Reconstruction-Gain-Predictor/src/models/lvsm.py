@@ -136,6 +136,14 @@ class _LVSMSceneEncoder(nn.Module):
         return tokenizer[1](values.reshape(batch * views, -1, channels * patch * patch))
 
     def encode_context(self, images, context_poses, mask, context_intrinsics):
+        encoded, frame, scale = self._encode(images, context_poses, mask, context_intrinsics)
+        return {"latents": encoded[:, :self.latent_tokens], "frame": frame, "scale": scale}
+
+    def encode_image_tokens(self, images, context_poses, mask, context_intrinsics):
+        """Encoder outputs at the context image patches [B, V*(H/8)*(W/8), D]: view-major, then row-major."""
+        return self._encode(images, context_poses, mask, context_intrinsics)[0][:, self.latent_tokens:]
+
+    def _encode(self, images, context_poses, mask, context_intrinsics):
         batch, views, _, height, width = images.shape
         if height % LVSM_PATCH_SIZE or width % LVSM_PATCH_SIZE:
             raise ValueError("LVSM image dimensions must be divisible by 8.")
@@ -155,7 +163,7 @@ class _LVSMSceneEncoder(nn.Module):
         encoded = torch.cat((latent, tokens), dim=1)
         for layer in self.transformer_encoder:
             encoded = layer(encoded, valid)
-        return {"latents": encoded[:, :self.latent_tokens], "frame": frame, "scale": scale}
+        return encoded, frame, scale
 
     def decode_tokens(self, context, candidate_pose, candidate_intrinsics, height, width):
         """Candidate patch tokens [B*C, (H/8)*(W/8), D] in row-major patch order."""

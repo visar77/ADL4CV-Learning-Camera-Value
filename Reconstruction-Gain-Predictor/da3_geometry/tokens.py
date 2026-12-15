@@ -8,6 +8,9 @@ One pose-conditioned DA3 forward per context. Per candidate camera it stores:
   texture   [8]             foreground image texture of the context (6) and of the seen surfaces
                             projected into the candidate (2), from texture.py; optional in cv_tokens
 and per context the foreground mean of the unit-normalized patch tokens [layers, 1024].
+With --extra dinov3,lvsm the same DA3 projection also reads out DINOv3 and LVSM-encoder patch
+tokens (views.py): visible_<name> per action and context_tokens_<name> per context.
+Each backbone has its own resumable shards; adding an extra later keeps finished DA3 shards.
 The candidate image is never read. The frozen G/H test cohorts are skipped.
 """
 import argparse
@@ -29,11 +32,13 @@ from .extract import smoke_samples
 from .geometry import COLUMNS, cameras, descriptor, surface_clouds
 from .hull import HULL_COLUMNS, ContextHull
 from .texture import TEXTURE_COLUMNS, texture_maps, visible_texture
+from .views import EXTRAS, checkpoint_spec, foreground, load_extra
 
-FORMAT = "fastgs_da3_tokens_v1"
+FORMAT = "fastgs_da3_tokens_v2"
 TEST_SWEEPS = ("fastgs-new100-g-20261208", "fastgs-new100-h-20261208")
 LAYERS = (15, 23)
 CHANNELS = 1024
+EXTRA_SHAPES = {"dinov3": (2, 1024), "lvsm": (1, 768)}
 PATCH = 14
 PROJECTION_GRID = 32
 DESCRIPTOR_GRID = 64
@@ -86,49 +91,80 @@ def projected_weights(clouds, source_poses, source_intrinsics, query_pose, query
     return torch.from_numpy((weights / max(1, np.count_nonzero(counts))).astype(np.float32))
 
 
-def context_rows(network, candidates, resolution, device):
-    """All cached values for one context: {fingerprint: row}, context tokens, timing."""
+def synchronized(device):
+    if device == "cuda":
+        torch.cuda.synchronize()
+    return time.perf_counter()
+
+
+def context_rows(network, extras, candidates, resolution, device, need):
+    """Shards for the backbones in `need` ("da3" and/or extras) of one context: {name: shard}."""
     first = next(iter(candidates.values()))
-    if device == "cuda":
-        torch.cuda.synchronize()
-    started = time.perf_counter()
+    started = synchronized(device)
     out = network.run(first, resolution, LAYERS)
-    if device == "cuda":
-        torch.cuda.synchronize()
-    forward = time.perf_counter() - started
+    forward = synchronized(device) - started
     started = time.perf_counter()
     tokens = torch.nn.functional.normalize(out["tokens"], dim=-1)  # [L, V, h, w, C]
     layers, views, side, width, channels = tokens.shape
     if (layers, side, width, channels) != (len(LAYERS), resolution // PATCH, resolution // PATCH, CHANNELS):
         raise ValueError(f"Unexpected DA3 token shape {tuple(tokens.shape)}")
     masks = out["masks"]
-    foreground = torch.from_numpy(masks.reshape(views, side, PATCH, side, PATCH).mean((2, 4)) > .5)
-    if not foreground.any():
-        foreground = torch.ones_like(foreground)
-    context_tokens = tokens[:, foreground].mean(1)
-    flat = tokens.reshape(layers, views * side * side, channels)
     poses, intrinsics = out["poses"], first.context_intrinsics
     clouds = surface_clouds(out["depth"], out["confidence"], masks, poses, intrinsics, STRIDE)
-    texture_context, patch_energy = texture_maps(out["colors"], masks, PATCH)
-    quarter = resolution // 4
-    hull = ContextHull(masks.reshape(views, quarter, 4, quarter, 4).any((2, 4)), poses, intrinsics)
-    rows = {}
-    for key, sample in candidates.items():
-        query = cameras(sample.candidate_pose, sample.camera_convention)[0]
-        weights = projected_weights(clouds, poses, intrinsics, query, sample.candidate_intrinsics, side)
-        rows[key] = dict(visible=(weights @ flat).half(),
-                         geometry=descriptor(clouds, query, sample.candidate_intrinsics, DESCRIPTOR_GRID,
-                                             DEPTH_TOLERANCE),
-                         hull=torch.from_numpy(hull.features(query, sample.candidate_intrinsics)),
-                         texture=torch.from_numpy(np.concatenate(
-                             (texture_context, visible_texture(weights.numpy(), patch_energy)))))
-    timing = dict(views=views, forward_seconds=forward, readout_seconds=time.perf_counter() - started,
-                  candidates=len(rows))
-    return rows, context_tokens.half(), timing
+    queries = {key: cameras(sample.candidate_pose, sample.camera_convention)[0] for key, sample in candidates.items()}
+    cache = {}
+
+    def weights(key, grid):
+        if (key, grid) not in cache:
+            cache[key, grid] = projected_weights(clouds, poses, intrinsics, queries[key],
+                                                 candidates[key].candidate_intrinsics, grid)
+        return cache[key, grid]
+
+    shared = time.perf_counter() - started
+    shards = {}
+    if "da3" in need:
+        started = time.perf_counter()
+        context_tokens = tokens[:, foreground(masks, side)].mean(1)
+        flat = tokens.reshape(layers, views * side * side, channels)
+        texture_context, patch_energy = texture_maps(out["colors"], masks, PATCH)
+        quarter = resolution // 4
+        hull = ContextHull(masks.reshape(views, quarter, 4, quarter, 4).any((2, 4)), poses, intrinsics)
+        rows = {}
+        for key, sample in candidates.items():
+            w = weights(key, side)
+            rows[key] = dict(visible=(w @ flat).half(),
+                             geometry=descriptor(clouds, queries[key], sample.candidate_intrinsics, DESCRIPTOR_GRID,
+                                                 DEPTH_TOLERANCE),
+                             hull=torch.from_numpy(hull.features(queries[key], sample.candidate_intrinsics)),
+                             texture=torch.from_numpy(np.concatenate(
+                                 (texture_context, visible_texture(w.numpy(), patch_energy)))))
+        shards["da3"] = dict(rows=rows, context=context_tokens.half(), timing=dict(
+            views=views, forward_seconds=forward, candidates=len(rows),
+            readout_seconds=shared + time.perf_counter() - started))
+    for name in EXTRAS:
+        if name not in need:
+            continue
+        started = synchronized(device)
+        extra_tokens, extra_foreground = extras[name](first)
+        extra_forward = synchronized(device) - started
+        started = time.perf_counter()
+        layers, _, grid, _, channels = extra_tokens.shape
+        flat = extra_tokens.reshape(layers, views * grid * grid, channels)
+        rows = {key: (weights(key, grid) @ flat).half() for key in candidates}
+        shards[name] = dict(rows=rows, context=extra_tokens[:, extra_foreground].mean(1).half(), timing=dict(
+            views=views, forward_seconds=extra_forward, candidates=len(rows),
+            readout_seconds=time.perf_counter() - started))
+    return shards
 
 
-def check_shard(shard, keys):
+def check_shard(name, shard, keys):
     rows = shard["rows"]
+    if name != "da3":
+        shape = EXTRA_SHAPES[name]
+        if set(rows) != set(keys) or shard["context"].shape != shape or any(
+                row.shape != shape or not torch.isfinite(row.float()).all() for row in rows.values()):
+            raise ValueError(f"{name} token shard is invalid.")
+        return
     shapes = dict(visible=(len(LAYERS), CHANNELS), geometry=(len(COLUMNS),), hull=(len(HULL_COLUMNS),),
                   texture=(len(TEXTURE_COLUMNS),))
     if set(rows) != set(keys) or shard["context"].shape != (len(LAYERS), CHANNELS):
@@ -166,59 +202,94 @@ def build(args):
                                        for name in ("tokens.py", "hull.py", "texture.py", "geometry.py",
                                                     "backbone.py")]))
     identity = digest(spec)
+    # Extra readouts depend on the DA3 projection, so their identities include the DA3 one.
+    extra_specs = {name: dict(base=identity, **checkpoint_spec(name, args.runtime, args.lvsm_checkpoint),
+                              implementation=file_sha256(Path(__file__).with_name("views.py")))
+                   for name in args.extra}
+    identities = {"da3": identity, **{name: digest(extra) for name, extra in extra_specs.items()}}
+    full_identity = digest(identities)
     scope = "smoke" if args.smoke_objects else "full"
     selection = digest(sorted(action_keys.items()))
     artifact = args.output / "tokens.pt"
     if artifact.exists():
         existing = torch.load(artifact, map_location="cpu", weights_only=True)
-        if (existing["identity"], existing["selection"], existing["scope"]) != (identity, selection, scope):
+        if (existing["identity"], existing["selection"], existing["scope"]) == (full_identity, selection, scope):
+            print(f"Verified completed cache for {len(action_keys)} actions at {artifact}")
+            return
+        if (existing.get("identities", {}).get("da3"), existing["selection"], existing["scope"]) != (
+                identity, selection, scope):
             raise ValueError(f"{artifact} belongs to another configuration. Choose another output directory.")
-        print(f"Verified completed cache for {len(action_keys)} actions at {artifact}")
-        return
-    network, reused, timings = None, 0, []
-    rows, contexts, context_of = {}, [], {}
+        print(f"{artifact} has other extra backbones; rebuilding it from the shards.", flush=True)
+    network, extras, reused, timings = None, {}, defaultdict(int), defaultdict(list)
+    rows, contexts, context_of = defaultdict(dict), defaultdict(list), {}
     for i, (ctx, candidates) in enumerate(groups.items(), 1):
-        path = args.output / "shards" / identity / f"{ctx}-{digest(sorted(candidates))}.pt"
-        if path.is_file():
-            shard = torch.load(path, map_location="cpu", weights_only=True)
-            check_shard(shard, candidates)
-            reused += 1
-        else:
+        name_of = f"{ctx}-{digest(sorted(candidates))}.pt"
+        paths = {name: args.output / "shards" / identities[name] / name_of for name in identities}
+        need = [name for name, path in paths.items() if not path.is_file()]
+        computed = {}
+        if need:
             if network is None:
                 network = Extractor(args.runtime, args.device)
+            for name in need:
+                if name != "da3" and name not in extras:
+                    extras[name] = load_extra(name, args)
+            computed = context_rows(network, extras, candidates, args.resolution, args.device, need)
             first = next(iter(candidates.values()))
-            shard_rows, context_tokens, timing = context_rows(network, candidates, args.resolution, args.device)
-            shard = dict(rows=shard_rows, context=context_tokens, timing=timing)
-            check_shard(shard, candidates)
-            atomic_save(shard, path)
-            print(f"[{i}/{len(groups)}] {first.scene_id} / {first.experiment_id}: {timing['views']} views, "
-                  f"forward {timing['forward_seconds']:.3f}s, readout {timing['readout_seconds']:.2f}s "
-                  f"for {timing['candidates']} candidates", flush=True)
-        timings.append(shard["timing"])
-        for key, row in shard["rows"].items():
-            rows[key] = row
-            context_of[key] = len(contexts)
-        contexts.append(shard["context"])
-    keys = sorted(rows)
-    by_views = defaultdict(list)
-    for t in timings:
-        by_views[t["views"]].append(t["forward_seconds"])
-    stats = dict(actions=len(action_keys), unique_features=len(keys), contexts=len(groups), reused_contexts=reused,
-                 excluded_test_objects=len(frozen), seconds=round(time.monotonic() - started, 1),
-                 forward_seconds_by_views={v: float(np.median(s)) for v, s in sorted(by_views.items())},
-                 readout_seconds_per_candidate=float(sum(t["readout_seconds"] for t in timings)
-                                                     / max(1, sum(t["candidates"] for t in timings))))
-    atomic_save(dict(format=FORMAT, identity=identity, spec=spec, keys=keys,
-                     visible=torch.stack([rows[k]["visible"] for k in keys]),
-                     geometry=torch.stack([rows[k]["geometry"] for k in keys]),
-                     hull=torch.stack([rows[k]["hull"] for k in keys]),
-                     texture=torch.stack([rows[k]["texture"] for k in keys]),
-                     context_index=torch.tensor([context_of[k] for k in keys]),
-                     context_tokens=torch.stack(contexts), action_keys=action_keys,
-                     excluded_sweeps=list(TEST_SWEEPS), selection=selection, scope=scope,
-                     manifest_sha256=file_sha256(args.dataset), stats=stats), artifact)
+            print(f"[{i}/{len(groups)}] {first.scene_id} / {first.experiment_id}: "
+                  f"{computed[need[0]]['timing']['views']} views; " + ", ".join(
+                      f"{name} forward {shard['timing']['forward_seconds']:.3f}s readout "
+                      f"{shard['timing']['readout_seconds']:.2f}s" for name, shard in computed.items())
+                  + f" for {len(candidates)} candidates", flush=True)
+        for name, path in paths.items():
+            if name in computed:
+                shard = computed[name]
+                check_shard(name, shard, candidates)
+                atomic_save(shard, path)
+            else:
+                shard = torch.load(path, map_location="cpu", weights_only=True)
+                check_shard(name, shard, candidates)
+                reused[name] += 1
+            timings[name].append(shard["timing"])
+            rows[name].update(shard["rows"])
+            contexts[name].append(shard["context"])
+        for key in candidates:
+            context_of[key] = i - 1
+    keys = sorted(rows["da3"])
+    stats = dict(actions=len(action_keys), unique_features=len(keys), contexts=len(groups),
+                 reused_contexts=dict(reused), excluded_test_objects=len(frozen),
+                 seconds=round(time.monotonic() - started, 1))
+    for name, items in timings.items():
+        by_views = defaultdict(list)
+        for t in items:
+            by_views[t["views"]].append(t["forward_seconds"])
+        prefix = "" if name == "da3" else f"{name}_"
+        stats[f"{prefix}forward_seconds_by_views"] = {v: float(np.median(s)) for v, s in sorted(by_views.items())}
+        stats[f"{prefix}readout_seconds_per_candidate"] = float(
+            sum(t["readout_seconds"] for t in items) / max(1, sum(t["candidates"] for t in items)))
+    da3 = rows["da3"]
+    bundle = dict(format=FORMAT, identity=full_identity, identities=identities, spec=spec, extra_specs=extra_specs,
+                  extras=list(args.extra), keys=keys,
+                  visible=torch.stack([da3[k]["visible"] for k in keys]),
+                  geometry=torch.stack([da3[k]["geometry"] for k in keys]),
+                  hull=torch.stack([da3[k]["hull"] for k in keys]),
+                  texture=torch.stack([da3[k]["texture"] for k in keys]),
+                  context_index=torch.tensor([context_of[k] for k in keys]),
+                  context_tokens=torch.stack(contexts["da3"]), action_keys=action_keys,
+                  excluded_sweeps=list(TEST_SWEEPS), selection=selection, scope=scope,
+                  manifest_sha256=file_sha256(args.dataset), stats=stats)
+    for name in args.extra:
+        bundle[f"visible_{name}"] = torch.stack([rows[name][k] for k in keys])
+        bundle[f"context_tokens_{name}"] = torch.stack(contexts[name])
+    atomic_save(bundle, artifact)
     print(json.dumps(stats), flush=True)
     print(f"Portable cache: {artifact}")
+
+
+def extra_list(text):
+    names = tuple(dict.fromkeys(n for n in text.split(",") if n))
+    if any(n not in EXTRAS for n in names):
+        raise argparse.ArgumentTypeError(f"Choose extras from {', '.join(EXTRAS)}.")
+    return tuple(n for n in EXTRAS if n in names)
 
 
 def main():
@@ -229,12 +300,16 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--device", choices=["cpu", "cuda"], default="cuda")
     parser.add_argument("--resolution", type=int, default=504)
+    parser.add_argument("--extra", type=extra_list, default=(), help="Comma list of extra backbones: dinov3,lvsm")
+    parser.add_argument("--lvsm-checkpoint", type=Path, help="LVSM weights (needed with --extra lvsm)")
     parser.add_argument("--smoke-objects", type=int, help="One small context per selected development object")
     args = parser.parse_args()
     if args.views_root is None and (args.dataset.parent / "views").is_dir():
         args.views_root = args.dataset.parent / "views"
     if args.resolution < 112 or args.resolution % (4 * PATCH):
         parser.error(f"Use a resolution of at least 112 divisible by {4 * PATCH}.")
+    if "lvsm" in args.extra and (args.lvsm_checkpoint is None or not args.lvsm_checkpoint.is_file()):
+        parser.error("--extra lvsm needs --lvsm-checkpoint pointing at the LVSM weights.")
     if args.device == "cuda" and (not torch.cuda.is_available() or not torch.cuda.is_bf16_supported()):
         parser.error("CUDA extraction needs a bf16-capable GPU. Use --device cpu for the smoke test.")
     args.output.mkdir(parents=True, exist_ok=True)

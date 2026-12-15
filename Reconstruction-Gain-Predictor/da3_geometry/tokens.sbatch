@@ -5,14 +5,17 @@
 #SBATCH --ntasks=1
 #SBATCH --gres=gpu:1
 #SBATCH --cpus-per-task=8
-#SBATCH --mem=40G
-#SBATCH --time=03:00:00
+#SBATCH --mem=48G
+#SBATCH --time=06:00:00
 #SBATCH --output=da3-tokens-%j.out
 
 # Submit from Reconstruction-Gain-Predictor:  sbatch da3_geometry/tokens.sbatch
 # Optional arguments: [data dir with all-psnr.jsonl] [runtime from prepare.sh] [output dir].
 # G/H test objects are skipped inside the script. Finished contexts are saved as shards,
 # so resubmitting the same command resumes.
+# Extra backbones: DA3_EXTRAS (default dinov3,lvsm; empty for DA3 only). DINOv3 needs
+# prepare.sh RUNTIME dinov3. The LVSM weights are found like cache_lvsm_sweeps.sbatch does,
+# or set LVSM_CHECKPOINT.
 set -eo pipefail
 cd "${SLURM_SUBMIT_DIR:?Submit from Reconstruction-Gain-Predictor}"
 scratch="${FASTGS_SCRATCH_ROOT:-/scratch/vc15/${USER:?}}"
@@ -29,6 +32,25 @@ if [[ ! -s "$runtime/model/model.safetensors" ]]; then
   exit 1
 fi
 
+extras="${DA3_EXTRAS-dinov3,lvsm}"
+extra_args=(--extra "$extras")
+if [[ ",$extras," == *,dinov3,* && ! -s "$runtime/dinov3/model.safetensors.sha256" ]]; then
+  echo "Missing DINOv3 at $runtime/dinov3. Run on the login node: bash da3_geometry/prepare.sh $runtime dinov3" >&2
+  exit 1
+fi
+if [[ ",$extras," == *,lvsm,* ]]; then
+  lvsm="${LVSM_CHECKPOINT:-$PWD/lvsm_scene_encoder_decoder_res512.pt}"
+  if [[ ! -s "$lvsm" ]]; then
+    lvsm="$PWD/data/weights/lvsm_scene_encoder_decoder_res512.pt"
+  fi
+  if [[ ! -s "$lvsm" ]]; then
+    echo "Missing LVSM weights. Set LVSM_CHECKPOINT to lvsm_scene_encoder_decoder_res512.pt." >&2
+    exit 1
+  fi
+  extra_args+=(--lvsm-checkpoint "$lvsm")
+fi
+echo "Extra backbones: ${extras:-none}"
+
 view_args=()
 if [[ -d "$data/views" ]]; then
   view_args=(--views-root "$data/views")
@@ -42,4 +64,4 @@ export OMP_NUM_THREADS="${SLURM_CPUS_PER_TASK:-4}"
 export OPENBLAS_NUM_THREADS=1
 nvidia-smi --query-gpu=name,memory.total --format=csv,noheader
 exec python -u -m da3_geometry.tokens --dataset "$manifest" "${view_args[@]}" \
-  --runtime "$runtime" --output "$out" --device cuda --resolution 504
+  --runtime "$runtime" --output "$out" --device cuda --resolution 504 "${extra_args[@]}"
