@@ -11,7 +11,7 @@
 
 # Submit from Reconstruction-Gain-Predictor:  sbatch da3_geometry/tokens.sbatch
 # Optional arguments: [data dir with all-psnr.jsonl] [runtime from prepare.sh] [output dir].
-# G/H test objects are skipped inside the script. Finished contexts are saved as shards,
+# Every object is extracted (no labels are read). Finished contexts are saved as shards,
 # so resubmitting the same command resumes.
 # Extra backbones: DA3_EXTRAS (default dinov3,lvsm; empty for DA3 only). DINOv3 needs
 # prepare.sh RUNTIME dinov3. The LVSM weights are found like cache_lvsm_sweeps.sbatch does,

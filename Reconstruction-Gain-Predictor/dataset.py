@@ -38,7 +38,9 @@ def _intrinsics(payload, frame, image_path=None, *, image_size=None):
             float(values.get("cy", height / 2)) / height)
 
 
-def build_manifest(results_root: Path, views_root: Path, output: Path) -> list[GainSample]:
+def build_manifest(results_root: Path, views_root: Path, output: Path,
+                   metrics_key: str = "metrics") -> list[GainSample]:
+    """metrics_key selects the score block: "metrics" (8 corner test views) or "metrics_14view"."""
     samples = []
     skipped_experiments = []
     approximated_redundancy_candidates = []
@@ -56,7 +58,7 @@ def build_manifest(results_root: Path, views_root: Path, output: Path) -> list[G
             view_dir = views_root / scene_id
             reconstructions = raw.get("reconstructions", {})
             base_reconstruction = reconstructions.get("base", {})
-            metrics = raw.get("metrics") or {}
+            metrics = raw.get(metrics_key) or {}
             base_metrics = metrics.get("base") or {}
             base_psnr = (base_metrics.get("averages") or {}).get("PSNR")
             status = raw.get("status")
@@ -171,9 +173,11 @@ def main(argv=None):
     parser.add_argument("--results-root", type=Path, required=True)
     parser.add_argument("--views-root", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--metrics-key", default="metrics", choices=("metrics", "metrics_14view"),
+                        help="Score block: 8 corner test views (default) or all 14 test views")
     args = parser.parse_args(argv)
     try:
-        samples = build_manifest(args.results_root, args.views_root, args.output)
+        samples = build_manifest(args.results_root, args.views_root, args.output, args.metrics_key)
     except (ValueError, FileNotFoundError) as error:
         parser.error(str(error))
     print(f"Saved {len(samples)} samples to {args.output}")

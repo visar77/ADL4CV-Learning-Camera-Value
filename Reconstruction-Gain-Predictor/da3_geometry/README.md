@@ -16,7 +16,8 @@ Run all commands from `Reconstruction-Gain-Predictor/`.
 There is one pose-conditioned DA3 forward per context at 504 px; with GPUs it runs in BF16. Only
 the context renders are read. The candidate image, FastGS outputs and labels never
 enter extraction. G/H test objects are dropped from the raw manifest before any path
-rebasing, and the job refuses to run if none match.
+rebasing, and the job refuses to run if none match. (From 2026-12-16 nothing is excluded by default; the
+cohort split is I/J validation, K/L test, see `experiments/fastgs_ijkl_split/`. `--exclude-sweeps` restores the skip.)
 
 | Field | Shape | Content |
 | --- | --- | --- |

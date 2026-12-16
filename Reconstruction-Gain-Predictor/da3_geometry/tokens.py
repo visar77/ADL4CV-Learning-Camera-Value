@@ -11,7 +11,8 @@ and per context the foreground mean of the unit-normalized patch tokens [layers,
 With --extra dinov3,lvsm the same DA3 projection also reads out DINOv3 and LVSM-encoder patch
 tokens (views.py): visible_<name> per action and context_tokens_<name> per context.
 Each backbone has its own resumable shards; adding an extra later keeps finished DA3 shards.
-The candidate image is never read. The frozen G/H test cohorts are skipped.
+The candidate image and the labels are never read, so every object is extracted by default
+(train, validation and test cohorts alike); --exclude-sweeps can still skip sweeps.
 """
 import argparse
 from collections import defaultdict
@@ -35,7 +36,6 @@ from .texture import TEXTURE_COLUMNS, texture_maps, visible_texture
 from .views import EXTRAS, checkpoint_spec, foreground, load_extra
 
 FORMAT = "fastgs_da3_tokens_v2"
-TEST_SWEEPS = ("fastgs-new100-g-20261208", "fastgs-new100-h-20261208")
 LAYERS = (15, 23)
 CHANNELS = 1024
 EXTRA_SHAPES = {"dinov3": (2, 1024), "lvsm": (1, 768)}
@@ -46,7 +46,7 @@ STRIDE = 2
 DEPTH_TOLERANCE = .02
 
 
-def frozen_objects(dataset, sweeps=TEST_SWEEPS):
+def frozen_objects(dataset, sweeps):
     """Objects whose raw manifest image paths name an excluded sweep (read before any path rebasing)."""
     frozen = set()
     with open(dataset) as lines:
@@ -177,13 +177,13 @@ def check_shard(name, shard, keys):
 
 def build(args):
     started = time.monotonic()
-    frozen = frozen_objects(args.dataset)
-    if not frozen:
-        raise ValueError("No G/H objects matched the raw manifest; refusing to run without the test exclusion.")
+    frozen = frozen_objects(args.dataset, args.exclude_sweeps) if args.exclude_sweeps else set()
+    if args.exclude_sweeps and not frozen:
+        raise ValueError("No objects of the excluded sweeps matched the raw manifest.")
     samples = [s for s in load_actions(args.dataset, args.views_root) if s.scene_id not in frozen]
     if args.smoke_objects:
         samples = smoke_samples(samples, args.smoke_objects)
-    print(f"{len(samples)} development actions; {len(frozen)} G/H objects excluded. Hashing images.", flush=True)
+    print(f"{len(samples)} actions; {len(frozen)} objects of excluded sweeps skipped. Hashing images.", flush=True)
     hashes = image_hashes(samples)
     groups, action_keys = defaultdict(dict), {}
     for s in samples:
@@ -275,7 +275,7 @@ def build(args):
                   texture=torch.stack([da3[k]["texture"] for k in keys]),
                   context_index=torch.tensor([context_of[k] for k in keys]),
                   context_tokens=torch.stack(contexts["da3"]), action_keys=action_keys,
-                  excluded_sweeps=list(TEST_SWEEPS), selection=selection, scope=scope,
+                  excluded_sweeps=list(args.exclude_sweeps), selection=selection, scope=scope,
                   manifest_sha256=file_sha256(args.dataset), stats=stats)
     for name in args.extra:
         bundle[f"visible_{name}"] = torch.stack([rows[name][k] for k in keys])
@@ -302,6 +302,7 @@ def main():
     parser.add_argument("--resolution", type=int, default=504)
     parser.add_argument("--extra", type=extra_list, default=(), help="Comma list of extra backbones: dinov3,lvsm")
     parser.add_argument("--lvsm-checkpoint", type=Path, help="LVSM weights (needed with --extra lvsm)")
+    parser.add_argument("--exclude-sweeps", nargs="*", default=(), help="Sweep names whose objects are skipped")
     parser.add_argument("--smoke-objects", type=int, help="One small context per selected development object")
     args = parser.parse_args()
     if args.views_root is None and (args.dataset.parent / "views").is_dir():
