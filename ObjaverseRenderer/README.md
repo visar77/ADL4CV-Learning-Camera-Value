@@ -59,6 +59,35 @@ an ID or unique substring; duplicate names receive ID suffixes. `--output-dir`,
 `--index`, and `--mapping` override the destination and metadata sources.
 Metadata is streamed/held in memory rather than retained as a local dataset.
 
+### Selecting new cohorts
+
+[select_cohort.py](select_cohort.py) builds the disjoint 100-object rosters in
+`objects/` that production sweeps reconstruct. Cohorts A–L were made with this
+procedure, and the script reproduces the I–L rosters byte for byte.
+
+```bash
+python select_cohort.py --cohorts m n --seed 20261214 --write-sweeps
+```
+
+The script builds the eligible pool from the pinned Objaverse++ annotations
+(score 3, realistic/cartoon/stylized, no multi-object/scene/transparent/
+single-color flag) and the G-buffer mapping, and checks both SHA-256 hashes.
+It removes every asset in a prior roster by source ID or UID; by default
+every roster in `objects/` counts, `--exclude` names a subset. It shuffles the
+rest with the seed and screens candidates in that order: Objaverse name,
+animation count, 120–350k faces, GLB at most 30 MB, self-contained buffers and
+images, and no glTF animations. GLB size and SHA-256 come from Hub HEAD
+headers and the GLB header from HTTP range requests, so no GLB is downloaded.
+Names and hashes may not repeat a prior roster or an earlier pick. Cohorts
+are consecutive ranges of the accepted sequence.
+
+The pinned files (about 260 MB) and metadata shards are cached under
+`~/.cache/objaverse_cohort_selection` (`--cache-dir`). The script refuses to
+overwrite a roster or reuse a cohort label. `--dry-run` selects and reports
+without writing; `--rejections` records per-asset rejection reasons. With
+`--write-sweeps` it also writes `sweeps/fastgs-new100-<cohort>-<seed>.json`
+with three experiments per object.
+
 Render one object by passing its GLB explicitly:
 
 ```bash
@@ -390,6 +419,8 @@ The result layout is:
 ```text
 reconstructions/<object-id>/<experiment-id>/
   base/
+    train/ours_<iteration>/renders/00000.png ...
+    test/ours_<iteration>/renders/00000.png ...
   random-1/
   next-1/
   ...
@@ -400,10 +431,71 @@ FastGS locations, training budgets, and the small set of optimizer defaults
 are in [training_config.json](training_config.json). `training_fastgs.py` uses
 FastGS's native trainer for scratch training and the FastGS adapter for
 PLY-initialized training. `evaluate_metrics.py` can also be run independently
-to evaluate saved reconstructions. It runs FastGS's `render.py` on the held-out
-cameras, then uses [fastgs_metrics.py](fastgs_metrics.py) to score the rendered
-and reference PNGs. New evaluations store PSNR and SSIM as both per-view scores
-and averages in `results.json`.
+to evaluate saved reconstructions. It runs FastGS's `render.py` on the selected
+training cameras and the held-out cameras, then uses
+[fastgs_metrics.py](fastgs_metrics.py) to score the held-out predictions
+against their references. PNG numbering follows the order of the saved
+training indices or the held-out camera manifest. New evaluations store PSNR
+and SSIM as both per-view scores and averages in `results.json`.
+
+### Supplementary cube-face test views
+
+The eight held-out cameras sit on the cube corners. Six supplementary cameras
+sit on the same orbit at the cube-face centers (+x, -x, +y, -y, +z, -z), so
+held-out scores depend less on particular view directions. They are added to
+existing corpora without changing any corpus file, the eight-view test
+fingerprint, or the eight-view `metrics`:
+
+```text
+views/<object-id>/images/test_faces/000.png ... 005.png
+views/<object-id>/global_transforms/transforms_test_faces.json
+views/<object-id>/face_views.json   # receipt, written last
+```
+
+`render_face_views.py` reopens each object's saved `rendered_scene.blend`, so
+lights, materials, normalization and Cycles settings are the corpus's own.
+Without it, the scene is rebuilt from the GLB with the light energies recorded
+in `metadata.json`. It renders on the recorded device (`render_device`).
+Every object also re-renders stored corner view 000. If that render misses the
+stored PNG by more than `--min-parity-psnr` (35 dB), the object is recorded
+as failed in its receipt and gets no face views. The orbit center and distance
+come from the stored corner cameras. The +z/-z cameras use world +Y as image up,
+because the corpus's world-+Z-up rule is undefined at the poles.
+
+`score_face_views.py` renders the face cameras from every complete checkpoint
+in `results.json` with the pipelined evaluator's renderer and PSNR/SSIM code.
+It adds `face_metrics[<name>]` (`averages`, `per_view` keyed `00000`–`00005`
+in the face order above) and `face_metrics_provenance[<name>]`. It also stores
+`metrics_14view[<name>]`: PSNR and SSIM averaged over all eight corner and six
+face per-view scores, with their `view_counts`. These are recomputed from the
+stored per-view scores on every run, so a training run can choose between
+`metrics` (8 views) and `metrics_14view` (14 views). Redundant
+candidates copy the base scores. Scores are reused while the checkpoint hash,
+face-view fingerprint and scorer tag match, so reruns resume. Checkpoints are
+read from `<run-root>/reconstructions/`, falling back to the recorded path.
+Both stages take the run root's sync lock, so they refuse to run beside a
+reconstruction batch or export of the same run. The orchestrator keeps these
+fields when it resumes a run and drops them with retrained checkpoints. The Hub
+export includes face scores and recomputed 14-view averages in result archives
+when they match the current face views. View archives do not include the face images.
+
+Submit one array job from the repository root. Each task takes one run root,
+so up to four run roots (one per node) proceed in parallel. Rerun the same
+command to resume:
+
+```bash
+runs=(fastgs-100-objects fastgs-20-original-80-new
+      fastgs-new100-{a,b}-20261205 fastgs-new100-{c,d}-20261206
+      fastgs-new100-{e,f}-20261207 fastgs-new100-{g,h}-20261208)
+sbatch --array=0-$(( ${#runs[@]} - 1 ))%4 face_views.sbatch "${runs[@]/#//scratch/vc15/$USER/}"
+```
+
+Rendering is CPU-only (Cycles uses all 16 cores of a task); scoring needs the
+GPU because the FastGS rasterizer is CUDA-only. For a quick check, run one run
+root interactively on a GPU node with `--limit 2` on `render_face_views.py`.
+
+`FACE_VIEWS_STAGE=render` or `score` runs one stage only. Whether the gain
+labels use eight or fourteen held-out views is decided downstream.
 
 ### Sync views and scores from Slurm
 
@@ -420,6 +512,55 @@ finished views and scored candidates when the GPU job exits, including on
 timeout. After both jobs finish, run the same command to resume the sweep.
 Run `bash run_reconstruction_sync.sh --help` to see the configured partition,
 Hub repository, and dataset ID.
+
+#### Two new 100-object sweeps
+
+From the cluster checkout, launch both sweeps with their named configurations.
+
+```bash
+FASTGS_SWEEP=fastgs-new100-a-20261205 FASTGS_PIPELINED=1 bash run_reconstruction_sync.sh &
+FASTGS_SWEEP=fastgs-new100-b-20261205 FASTGS_PIPELINED=1 bash run_reconstruction_sync.sh &
+wait
+```
+
+Each sweep uses the corresponding directory under `/scratch/vc15/${USER}/`
+and Hub prefix `runs/<sweep-name>/`. The two rosters contain 100 distinct
+objects each and exclude the two preceding 100-object rosters and the
+30-object extension. Each new sweep schedules 300 object/experiment pairs
+and submits its own one-GPU job and dependent CPU sync job. Rerun the same
+command for a sweep to resume it after its jobs exit.
+
+#### Cohorts I–L
+
+Cohorts I, J, K, and L use seed 20261212 and the same screening. They are
+consecutive 100-asset ranges of one shuffled, screened sequence. They exclude
+every earlier roster in `objects/`, including cohorts A–H. Launch them the same
+way. Each one submits its own GPU job and sync job.
+
+```bash
+for cohort in i j k l; do
+  FASTGS_SWEEP=fastgs-new100-${cohort}-20261212 FASTGS_PIPELINED=1 bash run_reconstruction_sync.sh &
+done
+wait
+```
+
+#### Pipelined reconstruction
+
+`FASTGS_PIPELINED=1 bash run_reconstruction_sync.sh` opts into the pipeline
+for a prepared sweep. Blender renders one object ahead on six CPU threads.
+FastGS trains the current object and renders train and test predictions on the
+GPU. The CPU stage saves the prediction PNGs and scores the held-out views
+while the next model trains. The queue holds at most two pending checkpoints.
+Canonical train and test PNGs are stored once in the object’s view directory.
+The resume path backfills missing predictions from existing checkpoints and
+reuses compatible scores. For a targeted backfill, run the standalone
+`evaluate_metrics.py` with its object, experiment, and reconstruction filters.
+
+The pipeline records the renderer device in new view metadata and reuses
+complete corpora on resume. It publishes model directories and score receipts
+atomically. The sync job publishes the finished scores and shared view corpora.
+
+#### Hugging Face environment
 
 The sync job uses the login shell's `python`. Set `FASTGS_SYNC_PYTHON` to
 an absolute interpreter path to use a specific environment. Install `zstd`
@@ -483,7 +624,8 @@ independent view and score archives. The export includes camera manifests,
 referenced train and test PNGs, scene metadata, and predictor-ready PSNR and
 SSIM scores. Older records can also carry LPIPS scores through export.
 Cluster-local source paths are omitted or made relative in the exported
-JSON. Training directories and 3D geometry stay on the cluster. The uploader
+JSON. Reconstruction directories, including prediction PNGs and point clouds,
+stay on the cluster. The uploader
 uses the Hub index to skip unchanged payloads and publishes the index and
 changed archives in one commit. The CPU job log records the revision and the
 number and size of the archives submitted.
@@ -528,6 +670,8 @@ python prepare_data.py --views-root "$HOME/fastgs-data/current/views" \
 | `fastgs_adapter.py`, `fastgs_schedule.py` | PLY initialization and the adaptation loop/schedule. |
 | `gaussian_initialization.py` | Optional cached extra-Gaussian initialization. |
 | `sampling.py` | Training lattice, fixed test directions, base/candidate selection. |
+| `select_cohort.py` | Screened, seeded selection of new object rosters disjoint from every prior roster, plus sweep configs. |
+| `face_views.py`, `render_face_views.py`, `face_views_blender.py`, `score_face_views.py` | Supplementary cube-face test views: cameras, Blender rendering with parity check, checkpoint scoring. |
 
 Generated objects, corpora, reconstruction/results trees, benchmark outputs,
 and Python caches are excluded by `.gitignore` for the standard output names.

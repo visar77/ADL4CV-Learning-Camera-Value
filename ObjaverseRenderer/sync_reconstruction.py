@@ -15,6 +15,7 @@ import sys
 import tarfile
 import tempfile
 
+from face_views import update_combined
 from gaussian_initialization import sha256
 
 
@@ -167,7 +168,18 @@ def valid_indices(indices, count):
     return bool(indices) and all(type(index) is int and 0 <= index < count for index in indices)
 
 
-def export_result(result, object_id, experiment_id, train_count, test_hash):
+def export_face_scores(result, names, face_hash):
+    """Keep supplementary cube-face scores that match the current face views."""
+    metrics = result.get("face_metrics", {})
+    provenance = result.get("face_metrics_provenance", {})
+    kept = [name for name in names
+            if face_hash is not None and isinstance(provenance.get(name), dict)
+            and provenance[name].get("face_data_sha256") == face_hash
+            and complete_scores({}, metrics.get(name, {}), {}, None)]
+    return ({name: metrics[name] for name in kept}, {name: provenance[name] for name in kept})
+
+
+def export_result(result, object_id, experiment_id, train_count, test_hash, face_hash=None):
     if (result.get("object_id"), result.get("experiment_id")) != (object_id, experiment_id):
         raise ValueError("Result IDs differ from their directory names")
     metrics = result.get("metrics", {})
@@ -204,7 +216,7 @@ def export_result(result, object_id, experiment_id, train_count, test_hash):
         exported[name] = {**record, "status": "complete"}
         scored[name] = metrics[name]
 
-    return {
+    exported_result = {
         "object_id": object_id,
         "experiment_id": experiment_id,
         "dataset_path": f"views/{object_id}",
@@ -219,9 +231,15 @@ def export_result(result, object_id, experiment_id, train_count, test_hash):
             name: iteration for name, iteration in result.get("metrics_iterations", {}).items() if name in scored
         },
     }
+    face_metrics, face_provenance = export_face_scores(result, scored, face_hash)
+    if face_metrics:
+        exported_result.update(face_metrics=face_metrics, face_metrics_provenance=face_provenance)
+        # Recompute from the exported scores, so the 14-view averages always match them.
+        update_combined(exported_result)
+    return exported_result
 
 
-def collect_results(directory, object_id, train_count, test_hash, experiment_ids=None):
+def collect_results(directory, object_id, train_count, test_hash, experiment_ids=None, face_hash=None):
     files = {}
     for path in sorted(directory.glob("*/results.json")):
         if experiment_ids is not None and path.parent.name not in experiment_ids:
@@ -229,7 +247,8 @@ def collect_results(directory, object_id, train_count, test_hash, experiment_ids
         try:
             if path.resolve() != path:
                 raise ValueError("Symlink in result path")
-            result = export_result(read_json(path), object_id, path.parent.name, train_count, test_hash)
+            result = export_result(read_json(path), object_id, path.parent.name, train_count, test_hash,
+                                   face_hash)
             if result is not None:
                 files[f"{path.parent.name}/results.json"] = json_bytes(result)
         except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
@@ -279,6 +298,7 @@ def stage_archive(staging_dir, kind, object_id, files, previous):
 
 def stage(args):
     from evaluate_metrics import evaluation_fingerprint
+    from face_views import face_fingerprint, faces_complete
 
     index_path = args.staging_dir / "index.json"
     with run_lock(args.run_root), exclusive_lock(args.staging_dir / "stage.lock"):
@@ -297,12 +317,13 @@ def stage(args):
             try:
                 view_files, train_count = collect_views(directory)
                 test_hash = evaluation_fingerprint(directory)
+                face_hash = face_fingerprint(directory) if faces_complete(directory) else None
             except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
                 print(f"Skipping views for {object_id}: {error}", file=sys.stderr)
                 continue
             experiment_ids = assignments[object_id] if assignments is not None else None
             result_files = collect_results(
-                args.results_root / object_id, object_id, train_count, test_hash, experiment_ids
+                args.results_root / object_id, object_id, train_count, test_hash, experiment_ids, face_hash
             )
             for kind, files in (("views", view_files), ("results", result_files)):
                 if files:

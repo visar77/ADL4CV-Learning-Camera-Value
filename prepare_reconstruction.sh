@@ -18,7 +18,7 @@ elif [[ "${1:-}" == --extend-to-50 ]]; then
 fi
 if (( $# )); then
   echo "Usage: prepare_reconstruction.sh [--extend-to-50 | --check-scratch | --relocate-from OLD_RUN_ROOT]" >&2
-  echo "Set the destination run paths in ObjaverseRenderer/orchestrator_config.json." >&2
+  echo "Set FASTGS_SWEEP to select a named sweep or edit ObjaverseRenderer/orchestrator_config.json." >&2
   exit 2
 fi
 scratch_root="${FASTGS_SCRATCH_ROOT:-/scratch/vc15/${USER:?}}"
@@ -95,7 +95,7 @@ extend = int(sys.argv[2])
 experiment_count = orchestrator.CONFIG.get('experiments_per_object')
 assets_path = orchestrator.CONFIG.get('objects_manifest')
 original_index = 'ObjaverseRenderer/objects/unflagged20_20261113.json'
-config_path = Path('ObjaverseRenderer/orchestrator_config.json')
+config_path = orchestrator.CONFIG_PATH.relative_to(Path.cwd())
 extension30 = 'ObjaverseRenderer/objects/extension30_20261121.json'
 
 
@@ -143,7 +143,8 @@ def save_prepared_run(objects, source_ids, experiment_ids, selection_seed=77):
     print(f'Prepared {len(objects)} objects x {experiment_count or len(experiment_ids)} experiments.')
     print(f'Run directory: {root}')
     print('Objects:', ', '.join(objects))
-    print('Submit from the repository root: sbatch reconstruct.sbatch')
+    sweep = f'FASTGS_SWEEP={orchestrator.SWEEP} ' if orchestrator.SWEEP else ''
+    print(f'Submit from the repository root: {sweep}sbatch reconstruct.sbatch')
 
 
 if extend == 50:

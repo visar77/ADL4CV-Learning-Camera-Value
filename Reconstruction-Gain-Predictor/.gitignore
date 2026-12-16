@@ -3,3 +3,8 @@ __pycache__/
 /runs/
 /data/
 /.venv/
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+/da3_geometry/
