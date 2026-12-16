@@ -1,7 +1,10 @@
 {
+  "run_root": "/scratch/vc15/${USER}/fastgs-20-original-80-new",
   "objects_root": "objects",
+  "objects_manifest": "objects/objects100_with_original20_20261204.json",
   "views_root": "views",
   "experiments_dir": "experiments",
+  "experiments_per_object": 3,
   "reconstructions_root": "reconstructions",
   "results_root": "results",
   "base_cloud_ply": null

@@ -1,0 +1,1079 @@
+{
+  "seed": 20261204,
+  "selection": {
+    "original_object_list": "unflagged20_20261113.json",
+    "new_asset_count": 80,
+    "excluded_prior_manifests": [
+      "objects100_20261202.json",
+      "extension30_20261121.json"
+    ]
+  },
+  "annotation_source": "https://huggingface.co/datasets/cindyxl/ObjaversePlusPlus/resolve/main/annotated_800k.json",
+  "annotation_sha256": "c166c93556d3b42550c048942a80d686153692196b9ea37261ed2c4c70a86669",
+  "mapping_source": "https://virutalbuy-public.oss-cn-hangzhou.aliyuncs.com/share/aigc3d/gobjaverse_280k_index_to_objaverse.json",
+  "mapping_sha256": "8367944b32bba1e1971036701b04299a84bf705a3cb7045f06ee5d56a73a4c73",
+  "eligible_count": 78024,
+  "screening_for_new_assets": {
+    "required_score": 3,
+    "accepted_styles": [
+      "realistic",
+      "cartoon",
+      "stylized"
+    ],
+    "excluded_annotations": [
+      "is_multi_object",
+      "is_scene",
+      "is_transparent",
+      "is_single_color"
+    ],
+    "face_count_range": [
+      120,
+      350000
+    ],
+    "max_glb_size_bytes": 30000000,
+    "animations_allowed": false,
+    "self_contained_glb": true
+  },
+  "objects": [
+    {
+      "source_id": "4/32207",
+      "mapped_path": "000-004/7138f5e13b2e4e17975c23ba5584164b.glb",
+      "uid": "7138f5e13b2e4e17975c23ba5584164b",
+      "object_id": "Measuring Tape",
+      "size_bytes": 5368280,
+      "sha256": "12b4be1c4c33aebfef6bea09522f82918ab50c993a747d2fc1654a67936f3305"
+    },
+    {
+      "source_id": "49/259265",
+      "mapped_path": "000-049/d8e253a546284c14b6d1be41a3bdf8ac.glb",
+      "uid": "d8e253a546284c14b6d1be41a3bdf8ac",
+      "object_id": "personaje_vr",
+      "size_bytes": 659488,
+      "sha256": "2c307912c7fd4d56c9ce38d43d56ccf2ef8597725a51f238eb6a942491388d82"
+    },
+    {
+      "source_id": "124/631829",
+      "mapped_path": "000-124/5c0253ce98214d079413a13c1a2ecf36.glb",
+      "uid": "5c0253ce98214d079413a13c1a2ecf36",
+      "object_id": "Emo dream pony",
+      "size_bytes": 3089144,
+      "sha256": "c88ecf0df4ff37f775e459b9be77b4ca76df040ffe51da017f4a5edaa39f8bfc"
+    },
+    {
+      "source_id": "12/70382",
+      "mapped_path": "000-012/1387aba882fe4e66be20518b8aeb71ef.glb",
+      "uid": "1387aba882fe4e66be20518b8aeb71ef",
+      "object_id": "Goldman BEAR",
+      "size_bytes": 2711088,
+      "sha256": "31de175ea71cbf848532a1ef0f79be626bb4654b994264389522ab3075119daf"
+    },
+    {
+      "source_id": "150/763767",
+      "mapped_path": "000-150/c08225ac42c94e7e98f9c98535eab754.glb",
+      "uid": "c08225ac42c94e7e98f9c98535eab754",
+      "object_id": "HCR2 superbike (rudolf)",
+      "size_bytes": 800392,
+      "sha256": "d73ecb66cb56c4ce3d5c9780f865705d367a6d15d7526950f23a4e161207d387"
+    },
+    {
+      "source_id": "139/707759",
+      "mapped_path": "000-139/8f8c913bce29419397f9a18c2a92dd6d.glb",
+      "uid": "8f8c913bce29419397f9a18c2a92dd6d",
+      "object_id": "Sci-fi _ Retro Future Car",
+      "size_bytes": 5607384,
+      "sha256": "2b61bbd327acbaae4bd57de2b069b77e7a0504e449a58724e24779ba02d80dfb"
+    },
+    {
+      "source_id": "16/91238",
+      "mapped_path": "000-016/43e6058c00f943f1bebeb2c051fe53a1.glb",
+      "uid": "43e6058c00f943f1bebeb2c051fe53a1",
+      "object_id": "Dinavac DV-19",
+      "size_bytes": 22309428,
+      "sha256": "ae87dccee5ea4923b655af00aa02ef7cc885a167e14511f0256a6fc499802fba"
+    },
+    {
+      "source_id": "110/562998",
+      "mapped_path": "000-110/98ba7df850b84b638cdb6a57a4e0129e.glb",
+      "uid": "98ba7df850b84b638cdb6a57a4e0129e",
+      "object_id": "Sentient Sci-Fi Ninja",
+      "size_bytes": 7365968,
+      "sha256": "0e7ea63787ab9160b6c17a46e6dd336c7c4d513e2f9e0fb2c81fe66ffc2aa14d"
+    },
+    {
+      "source_id": "93/477096",
+      "mapped_path": "000-093/6a0a93cf64ef4cfdb06fef0641286a06.glb",
+      "uid": "6a0a93cf64ef4cfdb06fef0641286a06",
+      "object_id": "PC Computer - Garfield 2 Tale of Two Kitties - G",
+      "size_bytes": 183244,
+      "sha256": "f34e7580280f4959be7153f5826c8d410776c5e2609c3531aacdcb2058d25088"
+    },
+    {
+      "source_id": "121/619509",
+      "mapped_path": "000-121/e75ff22fd7694e2ca17717ed6314b446.glb",
+      "uid": "e75ff22fd7694e2ca17717ed6314b446",
+      "object_id": "AncientHammer (denisss456)",
+      "size_bytes": 13984,
+      "sha256": "778f3855b857cd98e476578a0ee1358f63218321af71d724546ab2a198ae8608"
+    },
+    {
+      "source_id": "135/688813",
+      "mapped_path": "000-135/c390915cc46c4200a6ab0c70774183d7.glb",
+      "uid": "c390915cc46c4200a6ab0c70774183d7",
+      "object_id": "Crate",
+      "size_bytes": 1112136,
+      "sha256": "3bd2f5288964604dac4cc13a043416d1cb935a44a75996e9164e078484f04e5a"
+    },
+    {
+      "source_id": "31/169116",
+      "mapped_path": "000-031/cfaed4ba749a46f2baf4012bedd00b6d.glb",
+      "uid": "cfaed4ba749a46f2baf4012bedd00b6d",
+      "object_id": "lathe",
+      "size_bytes": 3252376,
+      "sha256": "e8997cae9f901b0c30ca59d0e3ad3935fa6aa40c1026da941da1aecc986f7226"
+    },
+    {
+      "source_id": "153/779929",
+      "mapped_path": "000-153/fcc83a44f9894457827ffb110571afff.glb",
+      "uid": "fcc83a44f9894457827ffb110571afff",
+      "object_id": "Peanut alien gun",
+      "size_bytes": 3092160,
+      "sha256": "23afc9ff385aa292f24b002077b6dbe45dadb3f3ad330193fd17853a57587463"
+    },
+    {
+      "source_id": "127/646967",
+      "mapped_path": "000-127/672f7cd60edf414e933a4383ed5506bb.glb",
+      "uid": "672f7cd60edf414e933a4383ed5506bb",
+      "object_id": "Kyle Broflovski",
+      "size_bytes": 603732,
+      "sha256": "6813e579cc95e1e9ae05811ce369830a84d499639640605bf8b5467f29ce6ca4"
+    },
+    {
+      "source_id": "103/529188",
+      "mapped_path": "000-103/d5b60b23824643bda4028b1f4bc010aa.glb",
+      "uid": "d5b60b23824643bda4028b1f4bc010aa",
+      "object_id": "HW 9",
+      "size_bytes": 14330436,
+      "sha256": "5a0721aa6096bc1dfac5c86fb26faa6789a291ad0b900c74735e37c20fd05071"
+    },
+    {
+      "source_id": "43/226608",
+      "mapped_path": "000-043/5431bb42de5743088c849ba080e7ac33.glb",
+      "uid": "5431bb42de5743088c849ba080e7ac33",
+      "object_id": "vespa_HP",
+      "size_bytes": 11413924,
+      "sha256": "e400d232cc7e4011d3ef726be2058c96cc55674ef13ce0c131c5716c9b69f859"
+    },
+    {
+      "source_id": "137/697389",
+      "mapped_path": "000-137/7a7e28a7cdb34c8486f68e73791f11be.glb",
+      "uid": "7a7e28a7cdb34c8486f68e73791f11be",
+      "object_id": "Scarab",
+      "size_bytes": 2656928,
+      "sha256": "0ccfac65e4bb6fe497cf7b942b8cd90867565d9069d7a2ba04481e982e061cb1"
+    },
+    {
+      "source_id": "78/402188",
+      "mapped_path": "000-078/6bc44ff156a743cba6703b8caf2a1b51.glb",
+      "uid": "6bc44ff156a743cba6703b8caf2a1b51",
+      "object_id": "Wood Box",
+      "size_bytes": 2299628,
+      "sha256": "bfcd60ba1a9e328eaefdbdbc9e603e678c1d811ecb95190156437054ae500fe0"
+    },
+    {
+      "source_id": "16/91406",
+      "mapped_path": "000-016/4c5e1845990045e0a5ad238bafbe353c.glb",
+      "uid": "4c5e1845990045e0a5ad238bafbe353c",
+      "object_id": "wooden candlestick",
+      "size_bytes": 3367548,
+      "sha256": "36d60765779acbb19c5a48b3da402ed886d5ecc9bb2f0235ae0b6357678b8b0a"
+    },
+    {
+      "source_id": "118/600842",
+      "mapped_path": "000-118/2bee7992d266456aaef1f1394b0ebb98.glb",
+      "uid": "2bee7992d266456aaef1f1394b0ebb98",
+      "object_id": "Gearbox (Planetary)",
+      "size_bytes": 10955940,
+      "sha256": "6df6c393e8b9c90d240c9032f03095ae069f4e7251b8124d1ca348ee8bddb8ca"
+    },
+    {
+      "source_id": "61/318404",
+      "mapped_path": "000-061/ad06f3ec91a24943ad4a38dd70413cda.glb",
+      "uid": "ad06f3ec91a24943ad4a38dd70413cda",
+      "object_id": "Old Green Payphone",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 3815,
+      "size_bytes": 3096364,
+      "sha256": "3d7ad8eef16e22b00f74e21b6a98e28743b9295d8082f7d7b4acef112d3bae9f"
+    },
+    {
+      "source_id": "158/801888",
+      "mapped_path": "000-158/622c6e3ba1cc43d4bf4fdfe29265fdb9.glb",
+      "uid": "622c6e3ba1cc43d4bf4fdfe29265fdb9",
+      "object_id": "Kilonoid",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 1242,
+      "size_bytes": 103704,
+      "sha256": "6cc34b6a1958257dfb99a0d6efd0efbc43e6421f212b46534a4fa46d739c12fe"
+    },
+    {
+      "source_id": "36/192235",
+      "mapped_path": "000-036/738d2d1a40ac41279e07c4c5bc34dc51.glb",
+      "uid": "738d2d1a40ac41279e07c4c5bc34dc51",
+      "object_id": "Cuchillo de Combate",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 1812,
+      "size_bytes": 265004,
+      "sha256": "4df60891ce5f908ce393c28b109382225f5eee327fbb26bdc28eec10fdbf0a0f"
+    },
+    {
+      "source_id": "83/425201",
+      "mapped_path": "000-083/0b527de641114a4790751fa72b69d915.glb",
+      "uid": "0b527de641114a4790751fa72b69d915",
+      "object_id": "Razor Sword And Scabbard (Majoras mask)",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 400,
+      "size_bytes": 29580,
+      "sha256": "5240796801e5dc05f3c2c375ddef76df3a1679ec0361386c8560b32625ab03c2"
+    },
+    {
+      "source_id": "58/302513",
+      "mapped_path": "000-058/7f36c6cda81241438f3ac9e2871ac045.glb",
+      "uid": "7f36c6cda81241438f3ac9e2871ac045",
+      "object_id": "Tapijano",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 864,
+      "size_bytes": 458620,
+      "sha256": "2556d1d72a096a591c7a7da804e8c6c69d0110f1c1aa1d018f08b86d7b984f06"
+    },
+    {
+      "source_id": "148/754891",
+      "mapped_path": "000-148/fa088081546441c383e55a9b38726b33.glb",
+      "uid": "fa088081546441c383e55a9b38726b33",
+      "object_id": "4 5 METER FABRIC SPREADING FLOWER COLEK",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 10962,
+      "size_bytes": 668220,
+      "sha256": "1c0b868b67dc60dd19cc2361c0a7a702ad4c70ff92e7be3524528223e5f8c6de"
+    },
+    {
+      "source_id": "68/352244",
+      "mapped_path": "000-068/71ef1231822d496db48056df307fe61f.glb",
+      "uid": "71ef1231822d496db48056df307fe61f",
+      "object_id": "\u0411\u0440\u0430 3919_1W Odeon Light",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 203388,
+      "size_bytes": 5825804,
+      "sha256": "c467d1bfcc478114364ab9ebd14419f62ed469102cf042ff777eb58ac1805053"
+    },
+    {
+      "source_id": "100/511422",
+      "mapped_path": "000-100/47bc4c8a175345b5b8b2db6002adffb1.glb",
+      "uid": "47bc4c8a175345b5b8b2db6002adffb1",
+      "object_id": "20955212",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 764,
+      "size_bytes": 2224884,
+      "sha256": "5ecaf53b0604ff3d8bb850f38f053d8d729349850158a613505e2fdf255aaf9b"
+    },
+    {
+      "source_id": "102/521489",
+      "mapped_path": "000-102/4d2087f4694947ac86d6f590453dcf88.glb",
+      "uid": "4d2087f4694947ac86d6f590453dcf88",
+      "object_id": "eyedropper.fbx",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 65024,
+      "size_bytes": 1910248,
+      "sha256": "749f19b66c7b40b2c4d5b9f0ab7e8335df33ecfd796086e9b9168e6a921dfe96"
+    },
+    {
+      "source_id": "37/195588",
+      "mapped_path": "000-037/1c1cea2b499c4ca6becedf77065c37c4.glb",
+      "uid": "1c1cea2b499c4ca6becedf77065c37c4",
+      "object_id": "Wk7a Finished Mug Wills",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 104764,
+      "size_bytes": 3849240,
+      "sha256": "effe06c16c3f4f3d40c2b6899e4e0511c059979d1a225e55c1b3e166dd71117f"
+    },
+    {
+      "source_id": "101/516692",
+      "mapped_path": "000-101/55b9776915594b80a4b1a1a8c20dcdb6.glb",
+      "uid": "55b9776915594b80a4b1a1a8c20dcdb6",
+      "object_id": "CPMP arch type 4",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 2592,
+      "size_bytes": 4083240,
+      "sha256": "f0e5fe9dacb0ad2b21a0073f2695d8db32afcc3304358c6d6d4c082f78c29db9"
+    },
+    {
+      "source_id": "56/291975",
+      "mapped_path": "000-056/669a9ec9920743e4939903d8aa3c7526.glb",
+      "uid": "669a9ec9920743e4939903d8aa3c7526",
+      "object_id": "Stylized snake",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 134235,
+      "size_bytes": 14629720,
+      "sha256": "56cba0f4534938cc4cfab83315575ca0a44d5f16b8ee36bc2cde66faf4a9e183"
+    },
+    {
+      "source_id": "42/221904",
+      "mapped_path": "000-042/5f70308fe550473687b4f9138d0d735b.glb",
+      "uid": "5f70308fe550473687b4f9138d0d735b",
+      "object_id": "Headphones",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 37404,
+      "size_bytes": 1867044,
+      "sha256": "758f305c1da57392b64d5c2ebbb2232fe5f9607bf13a8c040a048a712549dccd"
+    },
+    {
+      "source_id": "112/574498",
+      "mapped_path": "000-112/e4f6183bccbc46019f2b64636ea54739.glb",
+      "uid": "e4f6183bccbc46019f2b64636ea54739",
+      "object_id": "_Boy Out Of Danger_ Figurine",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 199994,
+      "size_bytes": 6733340,
+      "sha256": "753def02867f9321396cb707997921b8de80870683ca189034eb451208f4ce95"
+    },
+    {
+      "source_id": "128/652661",
+      "mapped_path": "000-128/87409d43659c4de0afa1c23f04b8ed88.glb",
+      "uid": "87409d43659c4de0afa1c23f04b8ed88",
+      "object_id": "Napkin Holder",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 4282,
+      "size_bytes": 800792,
+      "sha256": "27e0c0642291f8294772f9a77bcc1ef3a3609b4ba8910b2fffe37a29dd32ff42"
+    },
+    {
+      "source_id": "128/651468",
+      "mapped_path": "000-128/4ab8bad4dba74c80881adc8a96ac33fd.glb",
+      "uid": "4ab8bad4dba74c80881adc8a96ac33fd",
+      "object_id": "Cerberus Repeating Pistol",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 18194,
+      "size_bytes": 28005816,
+      "sha256": "2c7efabf5de898196889fac813378bf0fc38a6ece3bd1e8676562a48f98c08ac"
+    },
+    {
+      "source_id": "49/258315",
+      "mapped_path": "000-049/a8def4fb92ee4b3383726d053ff0f0e1.glb",
+      "uid": "a8def4fb92ee4b3383726d053ff0f0e1",
+      "object_id": "[Horror game] Flashlight [Download Game-ready]",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 464,
+      "size_bytes": 2073684,
+      "sha256": "90a8c45829dfee512e41d3fd08fbd52b5d400e5d1ec530b41e412c94e9e5f573"
+    },
+    {
+      "source_id": "157/798982",
+      "mapped_path": "000-157/cbfd5acb48744f6ab92b019c09939f07.glb",
+      "uid": "cbfd5acb48744f6ab92b019c09939f07",
+      "object_id": "US quarter",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 304,
+      "size_bytes": 99412,
+      "sha256": "87ad0275dd9f13beca9160b5e8af4b002c4000d12bc1a4f7dffdaa4d7a1a43fe"
+    },
+    {
+      "source_id": "28/151908",
+      "mapped_path": "000-028/5efffa69bc1a45cfad22fd4a781e9dbb.glb",
+      "uid": "5efffa69bc1a45cfad22fd4a781e9dbb",
+      "object_id": "Fire Island Low Poly",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 4263,
+      "size_bytes": 439520,
+      "sha256": "0b593c761a10387e26629bf500b5ce03113a13125cebd05408f2522a736c4057"
+    },
+    {
+      "source_id": "120/610200",
+      "mapped_path": "000-120/0a3e122170504d1dbddbde0a49f549e7.glb",
+      "uid": "0a3e122170504d1dbddbde0a49f549e7",
+      "object_id": "1DAE07_Niels_Tombeur_5probs",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 9149,
+      "size_bytes": 6813132,
+      "sha256": "5f916b9afa8b5f652e265c146c2a74fa769746f5d61ec527c8d42015d47a9ab8"
+    },
+    {
+      "source_id": "141/718852",
+      "mapped_path": "000-141/c63c7de06339453d8fdd5097c2d86e06.glb",
+      "uid": "c63c7de06339453d8fdd5097c2d86e06",
+      "object_id": "BarrelTest01",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 2448,
+      "size_bytes": 3392664,
+      "sha256": "b33a1cc6814f93d3b2d3c18890a4c02d607242722094ebce15187e0148143190"
+    },
+    {
+      "source_id": "131/666628",
+      "mapped_path": "000-131/5259344fa5e84832b8c7286ea1163774.glb",
+      "uid": "5259344fa5e84832b8c7286ea1163774",
+      "object_id": "Lockheed Model 9",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 28643,
+      "size_bytes": 1704892,
+      "sha256": "23e6340908a129773bee8566bea51c89ef385c635a2ec6654cf4cf6a9adf7e17"
+    },
+    {
+      "source_id": "17/99098",
+      "mapped_path": "000-017/d0565d0fe2a346288d95c98e26e21b72.glb",
+      "uid": "d0565d0fe2a346288d95c98e26e21b72",
+      "object_id": "Aileron Dragonplane",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 27258,
+      "size_bytes": 1620292,
+      "sha256": "5e303a225f14a39344013932419491218ce065d4d9220a84b3c4388e2e9d9e30"
+    },
+    {
+      "source_id": "30/160527",
+      "mapped_path": "000-030/19fc7652c2ca42c1bf0a5c1bc9a622a9.glb",
+      "uid": "19fc7652c2ca42c1bf0a5c1bc9a622a9",
+      "object_id": "The Planet of confusion",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 840,
+      "size_bytes": 269228,
+      "sha256": "f4773fb8c8bd14a3aa76b82e431ef5d84f0499fa0537ec07784594668cb49434"
+    },
+    {
+      "source_id": "89/459081",
+      "mapped_path": "000-089/cf48d209b7bf4e30973a4c6123422200.glb",
+      "uid": "cf48d209b7bf4e30973a4c6123422200",
+      "object_id": "G'kar bust",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 195968,
+      "size_bytes": 11208756,
+      "sha256": "69eef5ac9f2b3489319d8f765037fa9b5643ba954ade53452cdfc752923f42a5"
+    },
+    {
+      "source_id": "143/725542",
+      "mapped_path": "000-143/1db73bf804144208b0447464a0d7b10c.glb",
+      "uid": "1db73bf804144208b0447464a0d7b10c",
+      "object_id": "284_Jadot _Tom_Polygroup",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 62100,
+      "size_bytes": 2427824,
+      "sha256": "90517418bb95cc7624932646308cbcb13e6862f9cdde2b1a4eebf12f3b31dbcb"
+    },
+    {
+      "source_id": "134/683429",
+      "mapped_path": "000-134/b132171cbeb745968c66103816f7fb64.glb",
+      "uid": "b132171cbeb745968c66103816f7fb64",
+      "object_id": "Bloody Towel",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 4800,
+      "size_bytes": 4660084,
+      "sha256": "ab1dbcb8a49af836835007649968601b82773f1dfa456a356766af82950dfa84"
+    },
+    {
+      "source_id": "91/466741",
+      "mapped_path": "000-091/5ce4459b281349598659c6c32914e690.glb",
+      "uid": "5ce4459b281349598659c6c32914e690",
+      "object_id": "SARAWAK BEADS 3",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 171680,
+      "size_bytes": 7463720,
+      "sha256": "d3a2df676d86416ee6f2b13890b8bbf2b95200bc9d4adb4a9d2468a531dd757f"
+    },
+    {
+      "source_id": "20/111916",
+      "mapped_path": "000-020/62f1af1e02634b02a1a447bfefed047e.glb",
+      "uid": "62f1af1e02634b02a1a447bfefed047e",
+      "object_id": "Graffiti van",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 2818,
+      "size_bytes": 2413192,
+      "sha256": "ed81c5348c52a666221fb382dca59a2c0c1f02c3bcb3ee4690ef7eeee1cd7736"
+    },
+    {
+      "source_id": "121/615773",
+      "mapped_path": "000-121/26af5555c661453e8a9c355c52ca7801.glb",
+      "uid": "26af5555c661453e8a9c355c52ca7801",
+      "object_id": "Roses are Red",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 1361,
+      "size_bytes": 269392,
+      "sha256": "422eed6ddafc738f2c0746f6663ba0b7628aa8f19fe91b5b01dfd494cab18cf4"
+    },
+    {
+      "source_id": "86/440786",
+      "mapped_path": "000-086/299aa52c03ad49d9b5a4811187580238.glb",
+      "uid": "299aa52c03ad49d9b5a4811187580238",
+      "object_id": "Lightsaber",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 6120,
+      "size_bytes": 476976,
+      "sha256": "cfae269f9b581a212f7dc51ac8345a893805dbba5e93bb6c461d453829dc3eee"
+    },
+    {
+      "source_id": "1/19225",
+      "mapped_path": "000-001/d9f66a5fd13945429f1a1896c1102e9f.glb",
+      "uid": "d9f66a5fd13945429f1a1896c1102e9f",
+      "object_id": "Candle Checker",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 4524,
+      "size_bytes": 745876,
+      "sha256": "b10a03624b6f4125815d3699f2a412e994422509f6bd0c3d96ffcb418ce7568a"
+    },
+    {
+      "source_id": "77/396018",
+      "mapped_path": "000-077/33a7de01343c4678b63b1455164f256d.glb",
+      "uid": "33a7de01343c4678b63b1455164f256d",
+      "object_id": "bone for chester",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 4824,
+      "size_bytes": 126220,
+      "sha256": "cfebe568b7ec748ac73fda784dd49a641a85f9c0239048c23538b708f5281eb3"
+    },
+    {
+      "source_id": "13/78901",
+      "mapped_path": "000-013/c6b46ee2134f4d4bbc0137e718d305c1.glb",
+      "uid": "c6b46ee2134f4d4bbc0137e718d305c1",
+      "object_id": "OREJA",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 2526,
+      "size_bytes": 55048,
+      "sha256": "56348a666d1ed905a29679a6698b9ab5fa488949c6bbb4967a05d8e1b5324920"
+    },
+    {
+      "source_id": "49/259545",
+      "mapped_path": "000-049/e7b447b679ec40af970356db5d413116.glb",
+      "uid": "e7b447b679ec40af970356db5d413116",
+      "object_id": "Barrul",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 2692,
+      "size_bytes": 85228,
+      "sha256": "3d0e45f46e37600ae87923d8d5de906e4e47daf92076f5cd58555b0548b62fae"
+    },
+    {
+      "source_id": "22/124861",
+      "mapped_path": "000-022/f8ec95d281d44e09b65c8674133e44ad.glb",
+      "uid": "f8ec95d281d44e09b65c8674133e44ad",
+      "object_id": "Italo Superhits Vinyl",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 78336,
+      "size_bytes": 5957036,
+      "sha256": "de4e9d7aebb3b6e7bf9b18032dca34c24f3c7615c711625540ead22ad6bc3af9"
+    },
+    {
+      "source_id": "95/485132",
+      "mapped_path": "000-095/06cce1fa9d214c25ad2cce59847d4081.glb",
+      "uid": "06cce1fa9d214c25ad2cce59847d4081",
+      "object_id": "300",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 1240,
+      "size_bytes": 88468,
+      "sha256": "815b2fedc8764154b95cc407dd8075aad3bb59c44d8c9232c6655bdb825456d7"
+    },
+    {
+      "source_id": "68/352657",
+      "mapped_path": "000-068/85eebe4e82ee47149edd76599c6505ce.glb",
+      "uid": "85eebe4e82ee47149edd76599c6505ce",
+      "object_id": "INDOMAS SCREEN PRINTING",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 312,
+      "size_bytes": 100828,
+      "sha256": "4578c868832c9dbcc688a69b477b9d221ebe496816d277dc6f3ad660e4a988a9"
+    },
+    {
+      "source_id": "59/308959",
+      "mapped_path": "000-059/ca5b2e1e4b934197a4b858a2a82200a2.glb",
+      "uid": "ca5b2e1e4b934197a4b858a2a82200a2",
+      "object_id": "Bag Pack",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 8338,
+      "size_bytes": 424288,
+      "sha256": "a5665ea7e43343613507b129fec1f4da80ef1c2f08b1243c799dcea6668f03f0"
+    },
+    {
+      "source_id": "0/12282",
+      "mapped_path": "000-000/52abb39db0a74a708e8167dbf6386059.glb",
+      "uid": "52abb39db0a74a708e8167dbf6386059",
+      "object_id": "Junkyard Dog Mk-3",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 7574,
+      "size_bytes": 904916,
+      "sha256": "a595ba6b0fcf268ac85d155cc9f1d3c89cfc3514ee7e5495f8cb9311f7945cb3"
+    },
+    {
+      "source_id": "45/235807",
+      "mapped_path": "000-045/27c641bdd0c64fcca854234f5a533dcf.glb",
+      "uid": "27c641bdd0c64fcca854234f5a533dcf",
+      "object_id": "Hw Detal Cannon",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 64098,
+      "size_bytes": 2126236,
+      "sha256": "92dd880059401803863f74f1f60cf783a11b4e25a302db38b879b8ce3bff4ebf"
+    },
+    {
+      "source_id": "28/151819",
+      "mapped_path": "000-028/59d7e2b28b8b45ec8b179fff0134ceec.glb",
+      "uid": "59d7e2b28b8b45ec8b179fff0134ceec",
+      "object_id": "leg prosthesis",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 12841,
+      "size_bytes": 3384432,
+      "sha256": "55ba98a5a066028ea528e4e42b120310f6eddb538fbc4d9b7cc409203be4972d"
+    },
+    {
+      "source_id": "11/69458",
+      "mapped_path": "000-011/e3c36dfc4398459883da6560979d046f.glb",
+      "uid": "e3c36dfc4398459883da6560979d046f",
+      "object_id": "RB",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 68692,
+      "size_bytes": 24803284,
+      "sha256": "8efa0c014816b0662dcf1cf187bf230b96b26f79bce8ab1bfca73f0acdf85f34"
+    },
+    {
+      "source_id": "94/481292",
+      "mapped_path": "000-094/3f2f64d3071c491bbb6e6856010e9718.glb",
+      "uid": "3f2f64d3071c491bbb6e6856010e9718",
+      "object_id": "Dc8",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 68426,
+      "size_bytes": 4666836,
+      "sha256": "fe2c4d82e80d3d970493875b3e335aa1342680b5425252441c057aa2ed06de2e"
+    },
+    {
+      "source_id": "12/72033",
+      "mapped_path": "000-012/6816fc845985442d9595ffe397be948c.glb",
+      "uid": "6816fc845985442d9595ffe397be948c",
+      "object_id": "Mossberg 500",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 11699,
+      "size_bytes": 2157056,
+      "sha256": "23cdb3737fd05090ecd1977c6e85662deb33d0ca552d4d807789fc8561cdad2a"
+    },
+    {
+      "source_id": "47/248004",
+      "mapped_path": "000-047/9a4d37ae71c343bfaf2d26ef50e33b1a.glb",
+      "uid": "9a4d37ae71c343bfaf2d26ef50e33b1a",
+      "object_id": "51776830 - copy 16",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 764,
+      "size_bytes": 1988052,
+      "sha256": "266825773cdd7201c301e64bb4b3c397f74cd69289f4d40c1054f0e39442d377"
+    },
+    {
+      "source_id": "108/554213",
+      "mapped_path": "000-108/d8ec9bb3dfce444a8dd8a34d673c6feb.glb",
+      "uid": "d8ec9bb3dfce444a8dd8a34d673c6feb",
+      "object_id": "Medieval Shield (Cross)",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 1506,
+      "size_bytes": 3287412,
+      "sha256": "f257116304efdebf841bea32542f8674321da01e2a6922b99f6324cbf3eebc54"
+    },
+    {
+      "source_id": "53/276452",
+      "mapped_path": "000-053/49b2c6c36c7947f6be4d22295fecb2c3.glb",
+      "uid": "49b2c6c36c7947f6be4d22295fecb2c3",
+      "object_id": "Thu, 14 Feb 2019 17_38_18",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 5120,
+      "size_bytes": 124640,
+      "sha256": "b5dd1d0a4837c1a456f187a0ccf1cdfae19eb131825723d68928f0b6c435f6f2"
+    },
+    {
+      "source_id": "5/39746",
+      "mapped_path": "000-005/f42aa80e36a44ccab242aa6868b3b5c2.glb",
+      "uid": "f42aa80e36a44ccab242aa6868b3b5c2",
+      "object_id": "Dory Soft Toy",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 97245,
+      "size_bytes": 4542396,
+      "sha256": "cec18d7cc37e0badd602e6c31fb5b1b8886c07ea97eb1494b0815360c71bab99"
+    },
+    {
+      "source_id": "15/85406",
+      "mapped_path": "000-015/14d74ce0f25a49449f59e9fc44250533.glb",
+      "uid": "14d74ce0f25a49449f59e9fc44250533",
+      "object_id": "Basic House SM",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 252,
+      "size_bytes": 747992,
+      "sha256": "5cb38798eed4c144e0a01eaedb62a11e829a5ebfc032056c55be6396f80c0ab9"
+    },
+    {
+      "source_id": "82/421605",
+      "mapped_path": "000-082/50dc932b0eea4647b6ef6c632f8d2602.glb",
+      "uid": "50dc932b0eea4647b6ef6c632f8d2602",
+      "object_id": "Lighter Case",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 2240,
+      "size_bytes": 554856,
+      "sha256": "b33307fbad240b166281a526ed572955f6563f10bf9689df3e50261f090a01ff"
+    },
+    {
+      "source_id": "2/24260",
+      "mapped_path": "000-002/d95e30f94bcc4a89a1c1242f92aaabee.glb",
+      "uid": "d95e30f94bcc4a89a1c1242f92aaabee",
+      "object_id": "CS20 _ Special Ops Famas",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 10383,
+      "size_bytes": 3009556,
+      "sha256": "bc91f5b565dbae61b93e18aba5b8c8d514c4a4b125db239dbc2a58429807154e"
+    },
+    {
+      "source_id": "155/787931",
+      "mapped_path": "000-155/97b09c13d2fd4f77a39b9a5a016d2f14.glb",
+      "uid": "97b09c13d2fd4f77a39b9a5a016d2f14",
+      "object_id": "Prototype (1)",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 41026,
+      "size_bytes": 2105656,
+      "sha256": "a01b4649c0a23ede0dd0edba39a45f78f52838e357c803e310731925ac3e34dd"
+    },
+    {
+      "source_id": "104/532708",
+      "mapped_path": "000-104/8b99e182aa1e4d03899aaceac9779009.glb",
+      "uid": "8b99e182aa1e4d03899aaceac9779009",
+      "object_id": "Divan-1",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 5092,
+      "size_bytes": 4526304,
+      "sha256": "95ae2e56f16ce859e9def0dcd28a83ec4b62429f91e3ea718ac5ba8bc41707d6"
+    },
+    {
+      "source_id": "88/450354",
+      "mapped_path": "000-088/120a24f1949f4301ac8607b68e5b2e65.glb",
+      "uid": "120a24f1949f4301ac8607b68e5b2e65",
+      "object_id": "\u6905\u5b50",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 780,
+      "size_bytes": 115728,
+      "sha256": "70ea4ea7371f16b0fd48a8d3e0fcbe78ed6a581d98baab152fb2b6f2a060c2cc"
+    },
+    {
+      "source_id": "106/543008",
+      "mapped_path": "000-106/99bb3b13d0274e548629de85a5ebf364.glb",
+      "uid": "99bb3b13d0274e548629de85a5ebf364",
+      "object_id": "RoboCat",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 5422,
+      "size_bytes": 3699864,
+      "sha256": "a0bdb60d644c091bd1b8eb4fcb8da35e60b810b9b3c18c670968334e10555921"
+    },
+    {
+      "source_id": "29/159392",
+      "mapped_path": "000-029/dfcc01463d7743c49bd8412701e6263c.glb",
+      "uid": "dfcc01463d7743c49bd8412701e6263c",
+      "object_id": "Uber Air",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 31792,
+      "size_bytes": 6091608,
+      "sha256": "7a5541291b5b673447c70074f3fa6a74904a204ebb66813a30ad57d1344ebcdd"
+    },
+    {
+      "source_id": "126/643601",
+      "mapped_path": "000-126/bab2ea5a16cb423ab26990c9fba6e911.glb",
+      "uid": "bab2ea5a16cb423ab26990c9fba6e911",
+      "object_id": "Low Poly Acoustic guitar",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 6844,
+      "size_bytes": 625748,
+      "sha256": "a0c21caac31651f0e95bb514205e77101e55e65b49f528ed03fbc14e12fe41ca"
+    },
+    {
+      "source_id": "141/715386",
+      "mapped_path": "000-141/12dedf92a9264b1c8ba411916fa0f52f.glb",
+      "uid": "12dedf92a9264b1c8ba411916fa0f52f",
+      "object_id": "Magma infused toaster",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 4265,
+      "size_bytes": 2577092,
+      "sha256": "5f205c0dbeb05de362977f6d597bb17d9ad7424cb2ee5da7a95e632401fdf77f"
+    },
+    {
+      "source_id": "143/729667",
+      "mapped_path": "000-143/efdb319898174c10901755fb71886bfb.glb",
+      "uid": "efdb319898174c10901755fb71886bfb",
+      "object_id": "Saurya - Free Model",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 1644,
+      "size_bytes": 3935988,
+      "sha256": "5ae58b7789b099a193bd95844efed3a129ae0608bbc383e1ee43641833bf0574"
+    },
+    {
+      "source_id": "11/68783",
+      "mapped_path": "000-011/c3519d87dd5c4b59b356036d01f07ef1.glb",
+      "uid": "c3519d87dd5c4b59b356036d01f07ef1",
+      "object_id": "Apple Gun",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 1182,
+      "size_bytes": 122092,
+      "sha256": "ca048200fbfc8da2d6761c31f0302ce75f5f808e0ddfbc0a75fdaea91ab2d05f"
+    },
+    {
+      "source_id": "111/569094",
+      "mapped_path": "000-111/d2c04597c64e48b587ec48be7d29cf35.glb",
+      "uid": "d2c04597c64e48b587ec48be7d29cf35",
+      "object_id": "LSA300",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 52723,
+      "size_bytes": 9177508,
+      "sha256": "1b622d34dc9dee6fbac60d340659e8cc326d330668de4f53e470ff7f668ef470"
+    },
+    {
+      "source_id": "80/413218",
+      "mapped_path": "000-080/a3b19d1cb2f04cd087eb81f2e1e90e1b.glb",
+      "uid": "a3b19d1cb2f04cd087eb81f2e1e90e1b",
+      "object_id": "Tesla CyberTruck 256Poly",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 256,
+      "size_bytes": 44788,
+      "sha256": "00948b0998c465a4f171bd4e176a5a248d223374eb12ef65b2bdea49175fc057"
+    },
+    {
+      "source_id": "88/451284",
+      "mapped_path": "000-088/409c443c6a5241bc997a88582336a543.glb",
+      "uid": "409c443c6a5241bc997a88582336a543",
+      "object_id": "OA-93",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 3974,
+      "size_bytes": 1771804,
+      "sha256": "3a1c5c7844b7efbb4dcad073fe24b8938c47f80559af23bf7ac007922f5d8664"
+    },
+    {
+      "source_id": "15/89980",
+      "mapped_path": "000-015/ff2721de56c843eba070c45935b44af2.glb",
+      "uid": "ff2721de56c843eba070c45935b44af2",
+      "object_id": "Lanza_Fuegos",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 2716,
+      "size_bytes": 391160,
+      "sha256": "bad987acf476a94b554ba4f662012e60b749d3cf17a85435144d82c0194b9ac3"
+    },
+    {
+      "source_id": "127/648800",
+      "mapped_path": "000-127/c55740d735e84645af9e7ca3a1c35806.glb",
+      "uid": "c55740d735e84645af9e7ca3a1c35806",
+      "object_id": "Dragon",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 42338,
+      "size_bytes": 4742472,
+      "sha256": "4f3165d386a7347e3e730daf04d71371c7187fcb43523723d9fd121e778f2c53"
+    },
+    {
+      "source_id": "47/247754",
+      "mapped_path": "000-047/8d68e28c42ac46e6928e4ae502ba8292.glb",
+      "uid": "8d68e28c42ac46e6928e4ae502ba8292",
+      "object_id": "Ruffled vase",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 27096,
+      "size_bytes": 656884,
+      "sha256": "be866033d2f34ff4f1a049beb53a23a0d990123cb2eb4ed757621cb3d9168529"
+    },
+    {
+      "source_id": "113/579241",
+      "mapped_path": "000-113/d8a0b99e4f424c8fbe81559f459f8833.glb",
+      "uid": "d8a0b99e4f424c8fbe81559f459f8833",
+      "object_id": "Corinthian Skyphos",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 30904,
+      "size_bytes": 1598456,
+      "sha256": "6439e6c683d2ff125b4a7a149a74ab8ae5302b4d6c63bb26ba931f0062009502"
+    },
+    {
+      "source_id": "52/274638",
+      "mapped_path": "000-052/ed6fa3b19c0543d9acef33eb46507488.glb",
+      "uid": "ed6fa3b19c0543d9acef33eb46507488",
+      "object_id": "Untitled",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 262140,
+      "size_bytes": 8602552,
+      "sha256": "c132803a55ffd2fd0f08ddb4e3c79121bf45b5e5c6aa294118b089176f5ef43f"
+    },
+    {
+      "source_id": "27/149266",
+      "mapped_path": "000-027/dbd41ee5cb69453eb97e84e2786321b2.glb",
+      "uid": "dbd41ee5cb69453eb97e84e2786321b2",
+      "object_id": "12_Ro-Bo_m_15",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 21290,
+      "size_bytes": 799612,
+      "sha256": "674cd4cc04cd7f3ec89a620bd87997c9bf1764306e63e535852d6cf643640be8"
+    },
+    {
+      "source_id": "42/222527",
+      "mapped_path": "000-042/7f99656726ce4d2bacc56fa19434cbb7.glb",
+      "uid": "7f99656726ce4d2bacc56fa19434cbb7",
+      "object_id": "09172021_Walker_P2_Model",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 880,
+      "size_bytes": 28152,
+      "sha256": "d91f341bc33e7d6ed8b742cebfd3043f92d383e1f267a1364acf359b34300f29"
+    },
+    {
+      "source_id": "33/177987",
+      "mapped_path": "000-033/98411f5953ad4bb681f3897663f66a06.glb",
+      "uid": "98411f5953ad4bb681f3897663f66a06",
+      "object_id": "Guppy Class - Hospital ship proposal",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 3179,
+      "size_bytes": 87400,
+      "sha256": "87cf585ca979373781d199489aa1c26bcb86d0b27af3267d4e724ca2fac80311"
+    },
+    {
+      "source_id": "135/685384",
+      "mapped_path": "000-135/1227b023235e4396b03a53cef042a18b.glb",
+      "uid": "1227b023235e4396b03a53cef042a18b",
+      "object_id": "Jia wine vessel, 12th C BCE",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 64000,
+      "size_bytes": 2584136,
+      "sha256": "b8c7417bbe61363a4c441fa7ee8e3b820ded82d9a0bc0f2197ac8e9e85335863"
+    },
+    {
+      "source_id": "151/768082",
+      "mapped_path": "000-151/9f444033c02c4325bf1a9761a8453ce6.glb",
+      "uid": "9f444033c02c4325bf1a9761a8453ce6",
+      "object_id": "Mushroom House",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 15576,
+      "size_bytes": 702344,
+      "sha256": "92cb68a849103dd0c96ee2f027c6a128b2608a4b092867f9e84f7eae051c7395"
+    },
+    {
+      "source_id": "41/217681",
+      "mapped_path": "000-041/863d64300b224f8ea286ef75a2a13aeb.glb",
+      "uid": "863d64300b224f8ea286ef75a2a13aeb",
+      "object_id": "Delorean",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 881,
+      "size_bytes": 141196,
+      "sha256": "5cd1b28bf832cc289f90322b333160ca895776214006fbb4e8d38c93d4d8cefa"
+    },
+    {
+      "source_id": "144/732866",
+      "mapped_path": "000-144/9248d0af22ff42fd830adbaf9b586dde.glb",
+      "uid": "9248d0af22ff42fd830adbaf9b586dde",
+      "object_id": "high_Poly_barrel",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 280,
+      "size_bytes": 3225992,
+      "sha256": "42c488432c72d0b0db311da5994c6dbd834da091304ab86cff3dba82bc3692fb"
+    },
+    {
+      "source_id": "76/394367",
+      "mapped_path": "000-076/e0b52b8c68d1404281798e6d32049f71.glb",
+      "uid": "e0b52b8c68d1404281798e6d32049f71",
+      "object_id": "pantelas",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 6944,
+      "size_bytes": 380120,
+      "sha256": "7723c640060b7e55753e6387a031ff6a2202cbb7dd400114f0e9934881e06e41"
+    },
+    {
+      "source_id": "85/438351",
+      "mapped_path": "000-085/a898b0883f14450abaa808023afdf5e3.glb",
+      "uid": "a898b0883f14450abaa808023afdf5e3",
+      "object_id": "[DP4 XYZ] Small robot",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 32519,
+      "size_bytes": 1646404,
+      "sha256": "4f58a139c2bda4fc6ea037115f971771bef701c7fcef1c02e5b4c1c8765bb8af"
+    },
+    {
+      "source_id": "139/705056",
+      "mapped_path": "000-139/02c5b762742d4047ac033911998ae180.glb",
+      "uid": "02c5b762742d4047ac033911998ae180",
+      "object_id": "doujii_Lesson2_Exercise3_Homework",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 10676,
+      "size_bytes": 359756,
+      "sha256": "88ff7f0dc70f3d38f8b0bc0aaad6936c9cc63b0cce7387de1e05427232bf0cb8"
+    },
+    {
+      "source_id": "157/799005",
+      "mapped_path": "000-157/cd32b63043ba495a825a2659c665e8c0.glb",
+      "uid": "cd32b63043ba495a825a2659c665e8c0",
+      "object_id": "Firefight Water gun",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 4348,
+      "size_bytes": 1780872,
+      "sha256": "636a9ebc00b5038865a68a71a9663e51eed54366ae5a724c4b757984a068be6a"
+    }
+  ]
+}

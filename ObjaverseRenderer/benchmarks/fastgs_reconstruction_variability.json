@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "repetitions": 5,
+  "repetitions": 10,
   "objects": [
-    "Crate", "HCR2 superbike (rudolf)"
+    "vespa_HP", "HCR2 superbike (rudolf)", "Dinavac DV-19"
   ],
   "experiments": [
-    "random_3_seed_77", "trajectory_6_seed_77", "furthest_14_seed_77"
+    "random_3_seed_77", "trajectory_6_seed_77", "furthest_8_seed_77"
   ],
   "candidate_ids": [
-    "blindspot-1", "random-1", "next-1"
+    "blindspot-1", "random-1", "next-1", "base"
   ]
 }

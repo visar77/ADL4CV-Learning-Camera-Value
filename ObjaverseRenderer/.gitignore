@@ -10,3 +10,4 @@ results
 results_*/
 __pycache__
 *.zip
+tests/
