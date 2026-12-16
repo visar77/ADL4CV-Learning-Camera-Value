@@ -4,8 +4,8 @@
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
 #SBATCH --gres=gpu:1
-#SBATCH --cpus-per-task=8
-#SBATCH --mem=48G
+#SBATCH --cpus-per-task=16
+#SBATCH --mem=59G
 #SBATCH --time=06:00:00
 #SBATCH --output=da3-tokens-%j.out
 
@@ -62,6 +62,5 @@ conda activate "${DA3_ENV:-adl4cv-learning}"
 export LD_LIBRARY_PATH="$CONDA_PREFIX/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 export OMP_NUM_THREADS="${SLURM_CPUS_PER_TASK:-4}"
 export OPENBLAS_NUM_THREADS=1
-nvidia-smi --query-gpu=name,memory.total --format=csv,noheader
 exec python -u -m da3_geometry.tokens --dataset "$manifest" "${view_args[@]}" \
   --runtime "$runtime" --output "$out" --device cuda --resolution 504 "${extra_args[@]}"
