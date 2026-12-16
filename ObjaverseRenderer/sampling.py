@@ -36,6 +36,21 @@ def test_view_directions():
     ]
 
 
+FACE_VIEW_LABELS = ("+x", "-x", "+y", "-y", "+z", "-z")
+
+
+def face_view_directions():
+    """Return the six cube-face-center directions of the supplementary test set."""
+    return [
+        (1.0, 0.0, 0.0),
+        (-1.0, 0.0, 0.0),
+        (0.0, 1.0, 0.0),
+        (0.0, -1.0, 0.0),
+        (0.0, 0.0, 1.0),
+        (0.0, 0.0, -1.0),
+    ]
+
+
 def _distance_squared(a, b):
     return sum((a[k] - b[k]) ** 2 for k in range(3))
 

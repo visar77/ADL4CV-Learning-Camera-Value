@@ -1,14 +1,23 @@
 """Render datasets and train selected FastGS reconstructions."""
 
 import argparse
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
+from functools import partial
 import json
+import os
 from pathlib import Path
 import random
+import re
 import shutil
 import subprocess
 import sys
+from tempfile import TemporaryDirectory
+import time
+import traceback
 
+from blender_worker import check_output_frame
+from bounding_box_initialization import restore_bounding_box_points
+from object_skips import ObjectSkips
 from sampling import (
     candidate_configurations,
     fibonacci_lattice,
@@ -19,11 +28,19 @@ from training_fastgs import CONFIG as TRAINING_CONFIG
 
 
 ROOT = Path(__file__).resolve().parent
-CONFIG_PATH = ROOT / "orchestrator_config.json"
+SWEEP = os.environ.get("FASTGS_SWEEP")
+if SWEEP and not re.fullmatch(r"[a-z0-9][a-z0-9-]*", SWEEP):
+    raise SystemExit("FASTGS_SWEEP must be a sweep name using lowercase letters, digits, and hyphens.")
+CONFIG_PATH = ROOT / "sweeps" / f"{SWEEP}.json" if SWEEP else ROOT / "orchestrator_config.json"
+RUN_FOLDERS = ("objects", "views", "reconstructions", "results")
 TRAINER = ROOT / "training_fastgs.py"
 RENDERER = ROOT / "renderer.py"
 EVALUATOR = ROOT / "evaluate_metrics.py"
 PYTHON = TRAINING_CONFIG["python"]
+
+
+def resolve_config_path(path, relative_to=ROOT):
+    return (relative_to / Path(os.path.expandvars(path)).expanduser()).resolve()
 
 
 def load_config():
@@ -31,21 +48,35 @@ def load_config():
         config = json.load(file)
     if not isinstance(config, dict):
         raise ValueError(f"Orchestrator config must be a JSON object: {CONFIG_PATH}")
-
-    for key in (
-        "objects_root",
-        "views_root",
-        "experiments_dir",
-        "reconstructions_root",
-        "results_root",
-    ):
-        config[key] = (ROOT / config[key]).resolve()
+    config["run_root"] = resolve_config_path(config.get("run_root", "."))
+    for folder in RUN_FOLDERS:
+        key = f"{folder}_root"
+        config[key] = resolve_config_path(config[key], config["run_root"])
+    config["experiments_dir"] = resolve_config_path(config["experiments_dir"])
+    if "objects_manifest" in config:
+        config["objects_manifest"] = resolve_config_path(config["objects_manifest"])
+    if "experiments_per_object" in config:
+        count = config["experiments_per_object"]
+        if type(count) is not int or count < 1:
+            raise ValueError("experiments_per_object must be a positive integer")
     if config.get("base_cloud_ply") is not None:
-        config["base_cloud_ply"] = (ROOT / config["base_cloud_ply"]).resolve()
+        config["base_cloud_ply"] = resolve_config_path(config["base_cloud_ply"])
     return config
 
 
 CONFIG = load_config()
+
+
+def config_snapshot():
+    # The resolved data paths include run_root. Store them in the format used
+    # by existing run manifests, so the VC18 run can be moved without redoing it.
+    snapshot = {key: value for key, value in CONFIG.items() if key != "run_root"}
+    for key, value in snapshot.items():
+        if isinstance(value, Path):
+            if key in ("experiments_dir", "base_cloud_ply", "objects_manifest") and value.is_relative_to(ROOT):
+                value = value.relative_to(ROOT)
+            snapshot[key] = str(value)
+    return snapshot
 
 
 def build_parser():
@@ -55,6 +86,13 @@ def build_parser():
     parser.add_argument("--candidate-id", "--candidate_id")
     parser.add_argument("--retrain", action="store_true")
     parser.add_argument("--rerender", action="store_true")
+    parser.add_argument(
+        "--no-normalize-scene",
+        dest="normalize_scene",
+        action="store_false",
+        default=None,
+        help="Render in source GLB coordinates for an unprepared legacy corpus.",
+    )
     parser.add_argument(
         "--use-candidate-base",
         "--use_candidate_base",
@@ -69,15 +107,21 @@ def build_parser():
         help="Skip automatic evaluation after reconstructions.",
     )
     parser.add_argument("--redo", action="store_true", help="Redo metric evaluation.")
-    parser.add_argument(
+    on_error = parser.add_mutually_exclusive_group()
+    on_error.add_argument(
         "--continue-on-error",
         action="store_true",
         help="Continue to other reconstructions after all retries for a job fail.",
     )
+    on_error.add_argument(
+        "--skip-failed-object",
+        action="store_true",
+        help="Move to the next object when a reconstruction or evaluation exhausts its retries.",
+    )
     parser.add_argument(
         "--retries",
         type=int,
-        default=3,
+        default=2,
         help="Number of retries after the initial attempt for FastGS/evaluation failures.",
     )
     return parser
@@ -126,6 +170,60 @@ def load_json(path):
         return json.load(file)
 
 
+def prepared_render_modes(run_root):
+    manifest_path = run_root / "run_manifest.json"
+    if manifest_path.is_file():
+        manifest = load_json(manifest_path)
+        return manifest.get("normalize_scene", False), manifest.get("bounding_box_init", False)
+    return None, None
+
+
+def sample_experiments_by_object(objects, experiment_ids, count, seed):
+    if not 1 <= count <= len(experiment_ids):
+        raise ValueError(f"Cannot choose {count} experiments from {len(experiment_ids)} definitions")
+    assignments = {}
+    for object_id in objects:
+        selected = set(random.Random(f"{seed}:{object_id}").sample(experiment_ids, count))
+        assignments[object_id] = [experiment_id for experiment_id in experiment_ids if experiment_id in selected]
+    return assignments
+
+
+def check_experiment_assignments(manifest):
+    assignments = manifest.get("experiments_by_object")
+    count = CONFIG.get("experiments_per_object")
+    if assignments is None and count is None:
+        return {}
+    if not isinstance(assignments, dict) or assignments.keys() != set(manifest["objects"]):
+        raise ValueError("Prepared experiment assignments must cover every prepared object")
+    experiments = set(manifest["experiments"])
+    for object_id, selected in assignments.items():
+        if (
+            not isinstance(selected, list)
+            or not selected
+            or (count is not None and len(selected) != count)
+            or any(not isinstance(item, str) or item not in experiments for item in selected)
+            or len(set(selected)) != len(selected)
+        ):
+            raise ValueError(f"Invalid prepared experiment assignment for {object_id}")
+    return assignments
+
+
+def check_prepared_run(extra_objects=()):
+    manifest = load_json(CONFIG["run_root"] / "run_manifest.json")
+    for filename, expected in manifest["configs"].items():
+        path = Path(filename)
+        current = config_snapshot() if path.resolve() == CONFIG_PATH else load_json(path)
+        if current != expected:
+            raise SystemExit(f"Configuration changed since preparation: {filename}")
+    extras = set(extra_objects).difference(manifest["objects"])
+    if [name for name in discover_objects() if name not in extras] != manifest["objects"]:
+        raise SystemExit("Object selection changed since preparation.")
+    if [item["id"] for item in load_experiments()] != manifest["experiments"]:
+        raise SystemExit("Experiment selection changed since preparation.")
+    check_experiment_assignments(manifest)
+    return manifest
+
+
 def save_json(path, value):
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix(path.suffix + ".tmp")
@@ -133,28 +231,46 @@ def save_json(path, value):
     temporary.replace(path)
 
 
-def ensure_views(object_id, rerender):
+def ensure_views(object_id, rerender, normalize_scene=None, bounding_box_init=None, *, cpu_threads=None):
     object_dir = CONFIG["views_root"] / object_id
+    # Without a prepared run, require the renderer's default: normalized views with the tight-bounds seed.
+    if normalize_scene is None:
+        normalize_scene, bounding_box_init = True, True
+    check_output_frame(object_dir, normalize_scene, bounding_box_init)
     global_dir = object_dir / "global_transforms"
     train_manifest = global_dir / "transforms_train.json"
     test_manifest = global_dir / "transforms_test.json"
-    if rerender or not (train_manifest.is_file() and test_manifest.is_file()):
+    ready = train_manifest.is_file() and test_manifest.is_file()
+    if cpu_threads is not None:
+        from sync_reconstruction import collect_views
+
+        if ready and not rerender:
+            collect_views(object_dir)
+        elif not rerender and (CONFIG["reconstructions_root"] / object_id).exists():
+            raise RuntimeError(f"Restore the views for existing reconstructions of {object_id} before resuming.")
+    if rerender or not ready:
         glb_path = CONFIG["objects_root"] / f"{object_id}.glb"
         if not glb_path.is_file():
             raise FileNotFoundError(f"GLB not found for {object_id}: {glb_path}")
-        subprocess.run(
-            [
-                sys.executable,
-                str(RENDERER),
-                "--glb-path",
-                str(glb_path),
-                "--object-id",
-                object_id,
-                "--output-root",
-                str(CONFIG["views_root"]),
-            ],
-            check=True,
-        )
+        command = [
+            sys.executable,
+            str(RENDERER),
+            "--glb-path",
+            str(glb_path),
+            "--object-id",
+            object_id,
+            "--output-root",
+            str(CONFIG["views_root"]),
+        ]
+        if normalize_scene is False:
+            command.append("--no-normalize-scene")
+        elif bounding_box_init is False:
+            command.append("--no-bounding-box-init")
+        if cpu_threads is not None:
+            command.extend(["--cpu-threads", str(cpu_threads)])
+        subprocess.run(command, check=True)
+        if cpu_threads is not None:
+            collect_views(object_dir)
     if not (train_manifest.is_file() and test_manifest.is_file()):
         raise FileNotFoundError(f"Rendered train/test manifests not found: {global_dir}")
     return object_dir, load_json(train_manifest)
@@ -184,6 +300,20 @@ def checkpoint_path(model_dir, iterations):
     return model_dir / "point_cloud" / f"iteration_{iterations}" / "point_cloud.ply"
 
 
+def discard_metrics(result, name):
+    names = {name}
+    if name == "base":
+        names.update(key for key, record in result["reconstructions"].items()
+                     if record.get("status") == "redundant")
+    for field in ("metrics", "metrics_iterations", "metrics_provenance",
+                  "face_metrics", "face_metrics_provenance", "metrics_14view"):
+        entries = result.get(field, {})
+        for key in names:
+            entries.pop(key, None)
+    if not result.get("metrics"):
+        result.pop("metrics_iteration", None)
+
+
 def safely_remove_output(path):
     if path.is_symlink():
         raise ValueError(f"Refusing to remove symlink output: {path}")
@@ -195,37 +325,52 @@ def safely_remove_output(path):
         shutil.rmtree(path)
 
 
-def run_training(object_dir, model_dir, indices, iterations, init_ply, retrain):
+def run_training(object_dir, model_dir, indices, iterations, init_ply, retrain, *, pipeline=None):
     expected = checkpoint_path(model_dir, iterations)
     if expected.is_file() and not retrain:
         return expected
+    if init_ply is None:
+        restore_bounding_box_points(object_dir)
 
     if model_dir.exists():
         safely_remove_output(model_dir)
-    model_dir.mkdir(parents=True, exist_ok=True)
-    arguments = [
-        PYTHON,
-        str(TRAINER),
-        "--source-path",
-        str(object_dir),
-        "--model-path",
-        str(model_dir),
-        "--iterations",
-        str(iterations),
-        "--fastgs-dir",
-        str(TRAINING_CONFIG["fastgs_dir"]),
-    ]
-    if init_ply is not None:
-        arguments.extend(["--init-ply", str(init_ply)])
-    with training_manifests(
-        object_dir,
-        load_json(object_dir / "global_transforms/transforms_train.json"),
-        load_json(object_dir / "global_transforms/transforms_test.json"),
-        indices,
-    ):
-        subprocess.run(arguments, check=True)
-    if not expected.is_file():
-        raise RuntimeError(f"FastGS did not write the expected checkpoint: {expected}")
+    model_dir.parent.mkdir(parents=True, exist_ok=True)
+    staging = TemporaryDirectory(prefix=f".{model_dir.name}-", dir=model_dir.parent) if pipeline else nullcontext()
+    with staging as directory:
+        output = Path(directory) / model_dir.name if directory else model_dir
+        output.mkdir()
+        arguments = [
+            "--source-path", str(object_dir),
+            "--model-path", str(output),
+            "--iterations", str(iterations),
+            "--fastgs-dir", str(TRAINING_CONFIG["fastgs_dir"]),
+        ]
+        if init_ply is not None:
+            arguments.extend(["--init-ply", str(init_ply)])
+        with training_manifests(
+            object_dir,
+            load_json(object_dir / "global_transforms/transforms_train.json"),
+            load_json(object_dir / "global_transforms/transforms_test.json"),
+            indices,
+        ):
+            if pipeline is None:
+                subprocess.run([PYTHON, str(TRAINER), *arguments], check=True)
+            else:
+                from fastgs_pipeline import FASTGS_ENV
+                from training_fastgs import main as train_fastgs
+
+                train_fastgs(
+                    arguments,
+                    run_adapter=partial(pipeline.worker.request, "adapt"),
+                    subprocess_env=FASTGS_ENV,
+                )
+        if not checkpoint_path(output, iterations).is_file():
+            raise RuntimeError(f"FastGS did not write the expected checkpoint: {expected}")
+        if output != model_dir:
+            # Keep cfg_args portable after the complete model directory is published.
+            config = output / "cfg_args"
+            config.write_text(config.read_text().replace(repr(str(output)), repr(str(model_dir))))
+            output.replace(model_dir)
     return expected
 
 
@@ -331,9 +476,19 @@ def plan_candidates(object_id, object_dir, global_train, experiments):
     return plans
 
 
-def run_experiment(object_id, object_dir, experiment_id, base_indices, candidates, args):
+def run_experiment(object_id, object_dir, experiment_id, base_indices, candidates, args, *, pipeline=None):
     base_dir = CONFIG["reconstructions_root"] / object_id / experiment_id
     result_path = CONFIG["results_root"] / object_id / experiment_id / "results.json"
+    train = run_training if pipeline is None else partial(run_training, pipeline=pipeline)
+
+    def evaluate(name):
+        if args.do_not_evaluate:
+            return
+        if pipeline is None:
+            evaluate_reconstruction_with_retries(result_path, result, name, args)
+        else:
+            pipeline.submit_score(result_path, result, name, run_with_retries)
+
     if args.candidate_id is not None:
         candidate_ids = {candidate["id"] for candidate in candidates}
         if args.candidate_id not in candidate_ids:
@@ -369,7 +524,16 @@ def run_experiment(object_id, object_dir, experiment_id, base_indices, candidate
             and previous.get("experiment_id") == experiment_id
         ):
             result["reconstructions"].update(previous.get("reconstructions", {}))
+            for field in ("metrics", "metrics_iteration", "metrics_iterations", "metrics_provenance",
+                          "face_metrics", "face_metrics_provenance", "metrics_14view"):
+                if field in previous:
+                    result[field] = previous[field]
+            if {"averages", "per_view"} <= result.get("metrics", {}).keys():
+                result["metrics"] = {"base": result["metrics"]}
     if run_base:
+        retrain_base = args.retrain and args.candidate_id is None
+        if retrain_base or not base_ply.is_file():
+            discard_metrics(result, "base")
         base_record = {
             "status": "running",
             "iterations": base_iterations,
@@ -380,13 +544,13 @@ def run_experiment(object_id, object_dir, experiment_id, base_indices, candidate
         save_json(result_path, result)
         try:
             checkpoint = run_with_retries(
-                lambda: run_training(
+                lambda: train(
                     object_dir,
                     base_model_dir,
                     base_indices,
                     base_iterations,
                     None,
-                    args.retrain if args.candidate_id is None else False,
+                    retrain_base,
                 ),
                 args.retries,
                 "base reconstruction",
@@ -402,6 +566,8 @@ def run_experiment(object_id, object_dir, experiment_id, base_indices, candidate
                     ),
                 )
                 save_json(result_path, result)
+                if args.skip_failed_object:
+                    raise
                 print(
                     f"Skipping experiment {object_id}/{experiment_id}: "
                     f"candidate base reconstruction failed: {error}"
@@ -418,10 +584,7 @@ def run_experiment(object_id, object_dir, experiment_id, base_indices, candidate
             )
             base_record.pop("error", None)
             save_json(result_path, result)
-            if not args.do_not_evaluate:
-                evaluate_reconstruction_with_retries(
-                    result_path, result, "base", args
-                )
+            evaluate("base")
     if "base" not in result["reconstructions"] and (
         run_base or (uses_internal_base and base_ply.is_file())
     ):
@@ -433,10 +596,8 @@ def run_experiment(object_id, object_dir, experiment_id, base_indices, candidate
             "train_lattice_indices": base_indices,
         }
         save_json(result_path, result)
-        if not run_base and uses_internal_base and not args.do_not_evaluate:
-            evaluate_reconstruction_with_retries(
-                result_path, result, "base", args
-            )
+        if not run_base and uses_internal_base:
+            evaluate("base")
     elif not run_base and uses_internal_base and base_ply.is_file():
         base_record = result["reconstructions"]["base"]
         base_record.update(
@@ -448,10 +609,7 @@ def run_experiment(object_id, object_dir, experiment_id, base_indices, candidate
         )
         base_record.pop("error", None)
         save_json(result_path, result)
-        if not args.do_not_evaluate:
-            evaluate_reconstruction_with_retries(
-                result_path, result, "base", args
-            )
+        evaluate("base")
 
     candidate_base_ply = None
     candidate_iterations = int(TRAINING_CONFIG["candidate_iterations"])
@@ -477,6 +635,10 @@ def run_experiment(object_id, object_dir, experiment_id, base_indices, candidate
     save_json(result_path, result)
 
     for candidate in candidates:
+        if pipeline is not None:
+            pipeline.poll_scores()
+            if object_id in pipeline.failed_objects:
+                break
         candidate_id = candidate["id"]
         if candidate["status"] == "redundant":
             result["reconstructions"][candidate_id] = {
@@ -485,12 +647,16 @@ def run_experiment(object_id, object_dir, experiment_id, base_indices, candidate
                 "reconstruction_path": str(base_model_dir),
                 "train_lattice_indices": candidate["train_indices"],
             }
+            if pipeline is not None:
+                pipeline.copy_redundancy(result)
             save_json(result_path, result)
             continue
 
         model_dir = base_dir / candidate_id
         if model_dir == base_model_dir:
             raise ValueError(f"Candidate ID conflicts with reserved path: {candidate_id}")
+        if args.retrain or not checkpoint_path(model_dir, candidate_iterations).is_file():
+            discard_metrics(result, candidate_id)
         record = {
             "status": "running",
             "iterations": candidate_iterations,
@@ -506,7 +672,7 @@ def run_experiment(object_id, object_dir, experiment_id, base_indices, candidate
             continue
         try:
             checkpoint = run_with_retries(
-                lambda: run_training(
+                lambda: train(
                     object_dir,
                     model_dir,
                     candidate["train_indices"],
@@ -527,10 +693,7 @@ def run_experiment(object_id, object_dir, experiment_id, base_indices, candidate
         record.update(status="complete", checkpoint_path=str(checkpoint))
         record.pop("error", None)
         save_json(result_path, result)
-        if not args.do_not_evaluate:
-            evaluate_reconstruction_with_retries(
-                result_path, result, candidate_id, args
-            )
+        evaluate(candidate_id)
 
 
 def evaluate_one(result_path, result, reconstruction_id, redo):
@@ -593,26 +756,120 @@ def evaluate_reconstruction_with_retries(result_path, result, name, args):
         save_json(result_path, result)
 
 
-def main(argv=None):
+def main(argv=None, *, object_ids=None):
     parser = build_parser()
     args = parser.parse_args(argv)
     if args.retries < 0:
         parser.error("--retries must be non-negative")
-    object_ids = discover_objects(args.object_id)
+    normalize_scene, bounding_box_init = prepared_render_modes(CONFIG["run_root"])
+    if normalize_scene is None:
+        normalize_scene = args.normalize_scene
+    elif normalize_scene and args.normalize_scene is False:
+        parser.error("This prepared run uses normalized scenes. Use a separate run root.")
+    if object_ids is None:
+        object_ids = discover_objects(args.object_id)
     if not object_ids:
         raise FileNotFoundError(f"No GLBs found in {CONFIG['objects_root']}")
     experiments = load_experiments()
     experiment_ids = [experiment["id"] for experiment in experiments]
     if args.experiment_id is not None and args.experiment_id not in experiment_ids:
         raise ValueError(f"Unknown experiment ID: {args.experiment_id}")
-    selected_ids = [args.experiment_id] if args.experiment_id is not None else experiment_ids
+    assignments = {}
+    manifest_path = CONFIG["run_root"] / "run_manifest.json"
+    if manifest_path.is_file():
+        manifest = load_json(manifest_path)
+        if "objects" in manifest:
+            assignments = check_experiment_assignments(manifest)
+    if assignments:
+        unprepared = set(object_ids) - assignments.keys()
+        if unprepared:
+            raise ValueError(f"Objects outside the prepared sweep: {', '.join(sorted(unprepared))}")
+        if args.experiment_id is not None:
+            object_ids = [object_id for object_id in object_ids if args.experiment_id in assignments[object_id]]
+            if not object_ids:
+                raise ValueError(f"No selected object was assigned experiment {args.experiment_id}")
+    skips = ObjectSkips(CONFIG["run_root"], args, load_json, save_json)
 
-    for object_id in object_ids:
-        object_dir, global_train = ensure_views(object_id, args.rerender)
-        plans = plan_candidates(object_id, object_dir, global_train, experiments)
+    object_ids = [object_id for object_id in object_ids if not skips.should_skip(object_id)]
+    if os.environ.get("FASTGS_PIPELINED") == "1":
+        from fastgs_pipeline import FastGSPipeline
+
+        if not assignments or not args.use_candidate_base:
+            parser.error("FASTGS_PIPELINED requires a prepared sweep with --use-candidate-base.")
+        print("FastGS pipeline: CPU view prefetch, CUDA reconstruction, CPU scoring.", flush=True)
+        with FastGSPipeline(PYTHON, TRAINING_CONFIG["fastgs_dir"], EVALUATOR, save_json, skips, args) as pipeline:
+            run_objects(args, object_ids, experiments, assignments=assignments,
+                        modes=(normalize_scene, bounding_box_init), skips=skips, pipeline=pipeline)
+        return {
+            "view_queue_wait_seconds": pipeline.view_wait_seconds,
+            "score_queue_and_drain_wait_seconds": pipeline.score_wait_seconds,
+        }
+    else:
+        run_objects(args, object_ids, experiments, assignments=assignments,
+                    modes=(normalize_scene, bounding_box_init), skips=skips)
+
+
+def run_objects(args, object_ids, experiments, *, assignments, modes, skips, pipeline=None):
+    from fastgs_pipeline import CPU_RENDER_THREADS, ScoreFailure
+
+    experiment_ids = [experiment["id"] for experiment in experiments]
+    normalize_scene, bounding_box_init = modes
+    render = partial(
+        ensure_views, rerender=args.rerender, normalize_scene=normalize_scene, bounding_box_init=bounding_box_init
+    )
+    if pipeline is None:
+        views = ((object_id, partial(render, object_id)) for object_id in object_ids)
+    else:
+        views = pipeline.prefetch_views(object_ids, partial(render, cpu_threads=CPU_RENDER_THREADS))
+    for object_id, get_views in views:
+        if pipeline is not None:
+            pipeline.poll_scores()
+        selected_ids = [args.experiment_id] if args.experiment_id else assignments.get(object_id, experiment_ids)
+        try:
+            started = time.monotonic()
+            object_dir, global_train = get_views()
+            if pipeline is not None:
+                waited = time.monotonic() - started
+                pipeline.view_wait_seconds += waited
+                print(f"View queue wait for {object_id}: {waited:.3f}s", flush=True)
+                pipeline.start_object(object_dir, global_train)
+            # Keep candidate camera assignments identical to the full suite.
+            plans = plan_candidates(object_id, object_dir, global_train, experiments)
+        except Exception as error:
+            if not (args.continue_on_error or args.skip_failed_object):
+                raise
+            skips.record(object_id, None, error)
+            print(f"Skipping object {object_id}: failed to prepare views or cameras", file=sys.stderr)
+            traceback.print_exc()
+            continue
         for experiment_id in selected_ids:
+            if pipeline is not None:
+                pipeline.poll_scores()
+                if object_id in pipeline.failed_objects:
+                    break
             base, candidates = plans[experiment_id]
-            run_experiment(object_id, object_dir, experiment_id, base, candidates, args)
+            print(f"Running {object_id} / {experiment_id}", flush=True)
+            try:
+                if pipeline is None:
+                    run_experiment(object_id, object_dir, experiment_id, base, candidates, args)
+                else:
+                    run_experiment(object_id, object_dir, experiment_id, base, candidates, args, pipeline=pipeline)
+            except ScoreFailure:
+                raise
+            except Exception as error:
+                if not (args.continue_on_error or args.skip_failed_object):
+                    raise
+                if args.skip_failed_object:
+                    skips.record(object_id, experiment_id, error)
+                    print(
+                        f"Skipping remaining work for {object_id} after failure in {experiment_id}",
+                        file=sys.stderr,
+                    )
+                else:
+                    print(f"Skipping failed context {object_id} / {experiment_id}", file=sys.stderr)
+                traceback.print_exc()
+                if args.skip_failed_object:
+                    break
 
 if __name__ == "__main__":
     main()
