@@ -46,7 +46,7 @@ from src.utils.file_io import image_hashes
 from src.utils.scoring import classification_metrics, classifier_inputs
 from da3_geometry.hull import HULL_COLUMNS
 from da3_geometry.texture import TEXTURE_COLUMNS
-from da3_geometry.tokens import EXTRA_SHAPES, FORMAT, LAYERS
+from da3_geometry.tokens import COMPATIBLE_FORMATS, EXTRA_SHAPES, FORMAT, LAYERS
 from da3_geometry.views import EXTRAS
 
 ARMS = ("pose", "pose_hull", "pose_da3", "da3", "lvsm")
@@ -103,7 +103,7 @@ def load_da3(path, samples, rows, synthetic, extra=()):
             block[target] = draw(len(rows), *block.shape[1:], generator=generator)
         return d, {"synthetic": True, "extras": list(extra)}
     cache = torch.load(path, map_location="cpu", weights_only=True)
-    if cache.get("format") != FORMAT:
+    if cache.get("format") not in COMPATIBLE_FORMATS:
         raise ValueError(f"{path} is not a {FORMAT} cache. Re-run tokens.py.")
     absent = [name for name in extra if name not in cache["extras"]]
     if absent:

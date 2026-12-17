@@ -8,8 +8,22 @@ One pose-conditioned DA3 forward per context. Per candidate camera it stores:
   texture   [8]             foreground image texture of the context (6) and of the seen surfaces
                             projected into the candidate (2), from texture.py; optional in cv_tokens
 and per context the foreground mean of the unit-normalized patch tokens [layers, 1024].
+Per context view v (v3, same order as the sample's context poses), for the same candidate:
+  view_visible [V, layers, 1024]  the view's own share of the readout: its weighted patch-token
+                                  mean (zero if it contributes no cell)
+  view_share   [V]                its part of the readout weight (sums to 1 over views)
+  view_cells   [V]                fraction of the 32x32 candidate grid where it has a kept point
+These are ragged in the bundle: rows view_offsets[i]:view_offsets[i + 1] belong to action i.
+Per context view, independent of any candidate (so views can be related before the candidate):
+  context_view_tokens          [V, layers, 1024]  the view's foreground-mean unit token (all patches
+                                                  of the view if it has no foreground)
+  context_view_grid            [V, 4, 4, 1024]    last-layer unit tokens foreground-pooled to 4x4
+  context_view_grid_foreground [V, 4, 4]          foreground fraction of each grid cell
+ragged by context: rows context_view_offsets[j]:context_view_offsets[j + 1] belong to context j
+(the context_index of an action). Extras store the same as context_view_*_<name>.
 With --extra dinov3,lvsm the same DA3 projection also reads out DINOv3 and LVSM-encoder patch
-tokens (views.py): visible_<name> per action and context_tokens_<name> per context.
+tokens (views.py): visible_<name> per action, view_visible_<name> per action and view, and
+context_tokens_<name> per context.
 Each backbone has its own resumable shards; adding an extra later keeps finished DA3 shards.
 The candidate image and the labels are never read, so every object is extracted by default
 (train, validation and test cohorts alike); --exclude-sweeps can still skip sweeps.
@@ -35,7 +49,8 @@ from .hull import HULL_COLUMNS, ContextHull
 from .texture import TEXTURE_COLUMNS, texture_maps, visible_texture
 from .views import EXTRAS, checkpoint_spec, foreground, load_extra
 
-FORMAT = "fastgs_da3_tokens_v2"
+FORMAT = "fastgs_da3_tokens_v3"  # v2 plus the per-view readouts; readers accept both
+COMPATIBLE_FORMATS = ("fastgs_da3_tokens_v2", FORMAT)
 LAYERS = (15, 23)
 CHANNELS = 1024
 EXTRA_SHAPES = {"dinov3": (2, 1024), "lvsm": (1, 768)}
@@ -44,6 +59,7 @@ PROJECTION_GRID = 32
 DESCRIPTOR_GRID = 64
 STRIDE = 2
 DEPTH_TOLERANCE = .02
+VIEW_GRID = 4
 
 
 def frozen_objects(dataset, sweeps):
@@ -57,8 +73,11 @@ def frozen_objects(dataset, sweeps):
     return frozen
 
 
-def projected_weights(clouds, source_poses, source_intrinsics, query_pose, query_intrinsics, side):
-    """Patch weights: one frontmost sample per source and candidate cell, cells weighted equally."""
+def projected_weights(clouds, source_poses, source_intrinsics, query_pose, query_intrinsics, side,
+                      view_cells=False):
+    """Patch weights: one frontmost sample per source and candidate cell, cells weighted equally.
+
+    With view_cells, also the fraction of candidate cells in which each source keeps a point."""
     cell_ids, patch_ids, depths = [], [], []
     qfx, qfy, qcx, qcy = query_intrinsics
     for view, ((points, normals, _), pose, (fx, fy, cx, cy)) in enumerate(
@@ -88,7 +107,53 @@ def projected_weights(clouds, source_poses, source_intrinsics, query_pose, query
     keep = depth <= nearest[cell] * (1 + DEPTH_TOLERANCE)
     counts = np.bincount(cell[keep], minlength=cells)
     weights = np.bincount(patch[keep], weights=1 / counts[cell[keep]], minlength=len(clouds) * side * side)
-    return torch.from_numpy((weights / max(1, np.count_nonzero(counts))).astype(np.float32))
+    weights = torch.from_numpy((weights / max(1, np.count_nonzero(counts))).astype(np.float32))
+    if not view_cells:
+        return weights
+    # Each source keeps at most one point per cell, so kept points per source count its cells.
+    fraction = np.bincount(patch[keep] // (side * side), minlength=len(clouds)) / cells
+    return weights, torch.from_numpy(fraction.astype(np.float32))
+
+
+def per_view_readout(weights, tokens):
+    """weights [V * P], tokens [layers, V, P, C] -> per-view weighted token means [V, layers, C], shares [V]."""
+    layers, views, patches, channels = tokens.shape
+    w = weights.view(views, patches)
+    share = w.sum(1)
+    readout = torch.einsum("vp,lvpc->vlc", w, tokens) / share.clamp_min(1e-12)[:, None, None]
+    return readout, share
+
+
+def per_view_context(tokens, foreground_cells, grid=VIEW_GRID):
+    """Candidate-independent encodings of each context view.
+
+    tokens [layers, V, s, s, C], foreground_cells [V, s, s] bool -> foreground-mean token [V, layers, C],
+    last-layer tokens foreground-pooled to [V, grid, grid, C] and the cells' foreground fraction [V, grid, grid].
+    A view without foreground patches uses all of its patches (its fraction stays zero); empty cells are zero."""
+    layers, views, side, _, channels = tokens.shape
+    if side % grid:
+        raise ValueError(f"Token grid {side} is not divisible by {grid}.")
+    fraction = foreground_cells.to(tokens.dtype)
+    weight = torch.where((fraction.flatten(1).sum(1) == 0)[:, None, None], torch.ones_like(fraction), fraction)
+    mean = torch.einsum("vhw,lvhwc->vlc", weight, tokens) / weight.flatten(1).sum(1)[:, None, None]
+    k = side // grid
+    cells = weight.reshape(views, grid, k, grid, k)
+    pooled = torch.einsum("vakbe,vakbec->vabc", cells, tokens[-1].reshape(views, grid, k, grid, k, channels))
+    count = cells.sum((2, 4))
+    pooled = pooled / count.clamp_min(1)[..., None]
+    return mean, pooled, fraction.reshape(views, grid, k, grid, k).mean((2, 4))
+
+
+def patch_foreground(masks, side):
+    """[V, side, side] bool: patches more than half object, without views.foreground's all-patches fallback."""
+    views, size = masks.shape[:2]
+    patch = size // side
+    return torch.from_numpy(masks.reshape(views, side, patch, side, patch).mean((2, 4)) > .5)
+
+
+def view_context_shard(tokens, foreground_cells):
+    mean, pooled, fraction = per_view_context(tokens, foreground_cells)
+    return dict(tokens=mean.half(), grid=pooled.half(), grid_foreground=fraction.float())
 
 
 def synchronized(device):
@@ -112,12 +177,13 @@ def context_rows(network, extras, candidates, resolution, device, need):
     poses, intrinsics = out["poses"], first.context_intrinsics
     clouds = surface_clouds(out["depth"], out["confidence"], masks, poses, intrinsics, STRIDE)
     queries = {key: cameras(sample.candidate_pose, sample.camera_convention)[0] for key, sample in candidates.items()}
-    cache = {}
+    cache, cells = {}, {}
 
     def weights(key, grid):
         if (key, grid) not in cache:
-            cache[key, grid] = projected_weights(clouds, poses, intrinsics, queries[key],
-                                                 candidates[key].candidate_intrinsics, grid)
+            cache[key, grid], cells[key] = projected_weights(clouds, poses, intrinsics, queries[key],
+                                                             candidates[key].candidate_intrinsics, grid,
+                                                             view_cells=True)
         return cache[key, grid]
 
     shared = time.perf_counter() - started
@@ -126,19 +192,23 @@ def context_rows(network, extras, candidates, resolution, device, need):
         started = time.perf_counter()
         context_tokens = tokens[:, foreground(masks, side)].mean(1)
         flat = tokens.reshape(layers, views * side * side, channels)
+        per_view = tokens.reshape(layers, views, side * side, channels)
         texture_context, patch_energy = texture_maps(out["colors"], masks, PATCH)
         quarter = resolution // 4
         hull = ContextHull(masks.reshape(views, quarter, 4, quarter, 4).any((2, 4)), poses, intrinsics)
         rows = {}
         for key, sample in candidates.items():
             w = weights(key, side)
-            rows[key] = dict(visible=(w @ flat).half(),
+            view_visible, view_share = per_view_readout(w, per_view)
+            rows[key] = dict(visible=(w @ flat).half(), view_visible=view_visible.half(), view_share=view_share,
+                             view_cells=cells[key],
                              geometry=descriptor(clouds, queries[key], sample.candidate_intrinsics, DESCRIPTOR_GRID,
                                                  DEPTH_TOLERANCE),
                              hull=torch.from_numpy(hull.features(queries[key], sample.candidate_intrinsics)),
                              texture=torch.from_numpy(np.concatenate(
                                  (texture_context, visible_texture(w.numpy(), patch_energy)))))
-        shards["da3"] = dict(rows=rows, context=context_tokens.half(), timing=dict(
+        shards["da3"] = dict(rows=rows, context=context_tokens.half(),
+                             view_context=view_context_shard(tokens, patch_foreground(masks, side)), timing=dict(
             views=views, forward_seconds=forward, candidates=len(rows),
             readout_seconds=shared + time.perf_counter() - started))
     for name in EXTRAS:
@@ -150,29 +220,50 @@ def context_rows(network, extras, candidates, resolution, device, need):
         started = time.perf_counter()
         layers, _, grid, _, channels = extra_tokens.shape
         flat = extra_tokens.reshape(layers, views * grid * grid, channels)
+        per_view = extra_tokens.reshape(layers, views, grid * grid, channels)
         rows = {key: (weights(key, grid) @ flat).half() for key in candidates}
-        shards[name] = dict(rows=rows, context=extra_tokens[:, extra_foreground].mean(1).half(), timing=dict(
+        view_rows = {key: per_view_readout(weights(key, grid), per_view)[0].half() for key in candidates}
+        shards[name] = dict(rows=rows, views=view_rows, context=extra_tokens[:, extra_foreground].mean(1).half(),
+                            view_context=view_context_shard(extra_tokens, extra_foreground), timing=dict(
             views=views, forward_seconds=extra_forward, candidates=len(rows),
             readout_seconds=time.perf_counter() - started))
     return shards
 
 
-def check_shard(name, shard, keys):
+def check_view_context(name, shard, candidates):
+    views = len(next(iter(candidates.values())).context_poses)
+    layers, channels = EXTRA_SHAPES.get(name, (len(LAYERS), CHANNELS))
+    context = shard["view_context"]
+    expected = dict(tokens=(views, layers, channels), grid=(views, VIEW_GRID, VIEW_GRID, channels),
+                    grid_foreground=(views, VIEW_GRID, VIEW_GRID))
+    if any(context[key].shape != shape or not torch.isfinite(context[key].float()).all()
+           for key, shape in expected.items()):
+        raise ValueError(f"{name} token shard has an invalid per-view context encoding.")
+
+
+def check_shard(name, shard, candidates):
+    check_view_context(name, shard, candidates)
     rows = shard["rows"]
     if name != "da3":
         shape = EXTRA_SHAPES[name]
-        if set(rows) != set(keys) or shard["context"].shape != shape or any(
-                row.shape != shape or not torch.isfinite(row.float()).all() for row in rows.values()):
+        if set(rows) != set(candidates) or set(shard["views"]) != set(candidates) or shard["context"].shape != shape or any(
+                row.shape != shape or not torch.isfinite(row.float()).all() for row in rows.values()) or any(
+                view.shape != (len(candidates[key].context_poses), *shape) or not torch.isfinite(view.float()).all()
+                for key, view in shard["views"].items()):
             raise ValueError(f"{name} token shard is invalid.")
         return
     shapes = dict(visible=(len(LAYERS), CHANNELS), geometry=(len(COLUMNS),), hull=(len(HULL_COLUMNS),),
                   texture=(len(TEXTURE_COLUMNS),))
-    if set(rows) != set(keys) or shard["context"].shape != (len(LAYERS), CHANNELS):
+    if set(rows) != set(candidates) or shard["context"].shape != (len(LAYERS), CHANNELS):
         raise ValueError("DA3 token shard has the wrong keys or context shape.")
-    for row in rows.values():
+    for key, row in rows.items():
+        views = len(candidates[key].context_poses)
+        expected = dict(shapes, view_visible=(views, len(LAYERS), CHANNELS), view_share=(views,), view_cells=(views,))
         if any(row[name].shape != shape or not torch.isfinite(row[name].float()).all()
-               for name, shape in shapes.items()):
+               for name, shape in expected.items()):
             raise ValueError("DA3 token shard has an invalid row.")
+        if row["view_share"].sum() > 1 + 1e-4 or (row["view_cells"] > 1).any():
+            raise ValueError("DA3 token shard has per-view shares or cell fractions above one.")
 
 
 def build(args):
@@ -221,7 +312,8 @@ def build(args):
             raise ValueError(f"{artifact} belongs to another configuration. Choose another output directory.")
         print(f"{artifact} has other extra backbones; rebuilding it from the shards.", flush=True)
     network, extras, reused, timings = None, {}, defaultdict(int), defaultdict(list)
-    rows, contexts, context_of = defaultdict(dict), defaultdict(list), {}
+    rows, view_rows, contexts, context_of = defaultdict(dict), defaultdict(dict), defaultdict(list), {}
+    view_contexts = defaultdict(list)
     for i, (ctx, candidates) in enumerate(groups.items(), 1):
         name_of = f"{ctx}-{digest(sorted(candidates))}.pt"
         paths = {name: args.output / "shards" / identities[name] / name_of for name in identities}
@@ -251,7 +343,9 @@ def build(args):
                 reused[name] += 1
             timings[name].append(shard["timing"])
             rows[name].update(shard["rows"])
+            view_rows[name].update(shard.get("views", {}))
             contexts[name].append(shard["context"])
+            view_contexts[name].append(shard["view_context"])
         for key in candidates:
             context_of[key] = i - 1
     keys = sorted(rows["da3"])
@@ -275,11 +369,21 @@ def build(args):
                   texture=torch.stack([da3[k]["texture"] for k in keys]),
                   context_index=torch.tensor([context_of[k] for k in keys]),
                   context_tokens=torch.stack(contexts["da3"]), action_keys=action_keys,
+                  view_offsets=torch.tensor([0, *np.cumsum([len(da3[k]["view_share"]) for k in keys])]),
+                  view_visible=torch.cat([da3[k]["view_visible"] for k in keys]),
+                  view_share=torch.cat([da3[k]["view_share"] for k in keys]),
+                  view_cells=torch.cat([da3[k]["view_cells"] for k in keys]),
                   excluded_sweeps=list(args.exclude_sweeps), selection=selection, scope=scope,
                   manifest_sha256=file_sha256(args.dataset), stats=stats)
+    bundle["context_view_offsets"] = torch.tensor([0, *np.cumsum([len(c["tokens"]) for c in view_contexts["da3"]])])
+    for name in ("da3", *args.extra):
+        suffix = "" if name == "da3" else f"_{name}"
+        for field in ("tokens", "grid", "grid_foreground"):
+            bundle[f"context_view_{field}{suffix}"] = torch.cat([c[field] for c in view_contexts[name]])
     for name in args.extra:
         bundle[f"visible_{name}"] = torch.stack([rows[name][k] for k in keys])
         bundle[f"context_tokens_{name}"] = torch.stack(contexts[name])
+        bundle[f"view_visible_{name}"] = torch.cat([view_rows[name][k] for k in keys])
     atomic_save(bundle, artifact)
     print(json.dumps(stats), flush=True)
     print(f"Portable cache: {artifact}")
