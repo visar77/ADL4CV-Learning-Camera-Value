@@ -6,15 +6,17 @@ Arms (PatchAttentionHead, src/models/heads.py):
   patch_xattn_da3  patch_xattn plus the pose_da3 candidate features (hull/depth 30 + PCA of DA3 readouts)
 
 Three steps, because the workstation has no GPU and the labels are not on the cluster:
-  inputs  (workstation)  labels, cameras, split and pose_da3 features -> one portable file
+  inputs  (workstation)  labels, cameras and split -> one portable file
   fit     (cluster)      trains every arm, six-class scheme and seed -> checkpoints and logits for I/J and K/L
-  score   (workstation)  metrics and paired object bootstraps, also against earlier runs
+  score   (workstation)  metrics and paired object bootstraps, also against earlier runs on the same data
+FASTGS_IJKL_DATA selects the data directory, as in run.py (default data/fastgs-ijkl).
 
 Seeds 77-79, checkpoints by validation RPS (I/J). K/L is predicted once, with the selected checkpoint.
 """
 import argparse
 from argparse import Namespace
 import json
+import os
 from pathlib import Path
 import sys
 import time
@@ -31,6 +33,7 @@ from src.models.classifier import classification_loss, decode_probabilities, ran
 from src.models.heads import PatchAttentionHead
 from src.utils.file_io import atomic_save
 
+DATA = Path(os.environ.get("FASTGS_IJKL_DATA", HERE.parents[1] / "data/fastgs-ijkl"))
 SEEDS = (77, 78, 79)
 SCHEMES = ("fixed", "dynamic")
 SPLITS = ("validation", "test")
@@ -38,9 +41,26 @@ ARMS = {"patch_rays": (False, False), "patch_xattn": (True, False), "patch_xattn
 RECIPE = dict(lr=1e-3, weight_decay=.05, smoothing=.1, batch=128, dropout=.2, width=128, layers=2, heads=4, hidden=32,
               epochs=40, warmup_epochs=1, clip=1., keep_patches=.5)
 BASE, CONTEXT = "run-20261216", "context-first-20261218"
-REFERENCES = ((BASE, "pose"), (BASE, "pose_da3"), (CONTEXT, "ctx_pool"), (CONTEXT, "ctx_pool_da3"))
+REFERENCES = (("base", "pose"), ("base", "pose_da3"), ("context", "ctx_pool"), ("context", "ctx_pool_da3"))
 PAIRS = [("patch_xattn", "patch_rays"), ("patch_xattn_da3", "patch_xattn")]
 METRICS = ("within_context_spearman", "selection_regret_db", "accuracy", "top2_accuracy")
+
+
+def pose_da3_features(path, keys, training):
+    """The standardized pose_da3 features of run.py (hull/depth 30 + PCA of the DA3 readouts) from tokens.pt."""
+    from da3_geometry.cv_tokens import pca, token_blocks
+    cache = torch.load(str(path), map_location="cpu", weights_only=True, mmap=True)
+    index = {k: j for j, k in enumerate(cache["keys"])}
+    missing = sum(k not in index for k in keys)
+    if missing:
+        raise ValueError(f"{path} misses {missing} of {len(keys)} actions (images or cameras differ).")
+    order = torch.tensor([index[k] for k in keys])
+    blocks = dict(visible=cache["visible"][order].float(),
+                  context=cache["context_tokens"][cache["context_index"][order], -1].float())
+    raw = torch.cat((cache["hull"][order].float(), cache["geometry"][order].float(),
+                     pca(token_blocks(blocks, "da3"), training)), 1)
+    features = (raw - raw[training].mean(0)) / raw[training].std(0, unbiased=False).clamp_min(1e-5)
+    return features, cache["identity"]
 
 
 def patch_rays(relative, intrinsics, patch):
@@ -142,7 +162,7 @@ def fit(arm, scheme, seed, data, output):
     model.load_state_dict(best_state)
     atomic_save(dict(arm=arm, scheme=scheme, seed=seed, model=best_state, best_epoch=best_epoch, val_rps=best,
                      history=torch.tensor(history), recipe=RECIPE, inputs=data["identity"],
-                     patches=data["patches"]["identity"],
+                     patches=data["patches"]["identity"], tokens=data["tokens"],
                      logits={"validation": predict(model, data, validation, arm), "test": predict(model, data, test, arm)}),
                 output / arm / scheme / f"seed{seed}.pt")
     print(f"{arm}/{scheme} seed={seed} best_epoch={best_epoch} val_rps={best:.5f} "
@@ -151,6 +171,11 @@ def fit(arm, scheme, seed, data, output):
 
 def fit_all(args):
     data = torch.load(args.inputs, map_location="cpu", weights_only=True)
+    data["extra"], data["tokens"] = torch.zeros(len(data["views"]), 0), None
+    if any(ARMS[arm][1] for arm in args.arms.split(",")):
+        if args.tokens is None:
+            raise ValueError("Arms with the pose_da3 features need --tokens.")
+        data["extra"], data["tokens"] = pose_da3_features(args.tokens, data["keys"], data["indices"]["train"])
     started = time.monotonic()
     patches = load_patches(args.patches, data["contexts"], args.device)
     if not torch.equal(patches["views"][data["context_of"]], data["views"]):
@@ -170,15 +195,15 @@ def fit_all(args):
                 path = args.output / arm / scheme / f"seed{seed}.pt"
                 if path.is_file():
                     saved = torch.load(path, map_location="cpu", weights_only=True)
-                    if (saved["inputs"], saved["patches"], saved["recipe"]) != (
-                            data["identity"], patches["identity"], RECIPE):
+                    if (saved["inputs"], saved["patches"], saved["tokens"], saved["recipe"]) != (
+                            data["identity"], patches["identity"], data["tokens"], RECIPE):
                         raise ValueError(f"{path} belongs to another configuration. Choose another output directory.")
                     continue
                 fit(arm, scheme, seed, data, args.output)
 
 
 def local_state(args):
-    """Samples, split, tiers and feature blocks as run.py sets them up."""
+    """Samples, split and tiers as run.py sets them up, with its feature blocks if args.tokens is given."""
     import run
     samples = run.load_actions(run.DATA / "view14.jsonl")
     indices, _ = run.split_indices(samples)
@@ -186,6 +211,8 @@ def local_state(args):
     run.STATE.update(samples=samples, indices=indices, gains=gains, pose=run.classifier_inputs(samples))
     run.STATE["tiers"] = {s: run.tiers(gains, indices["train"], s) for s in SCHEMES}
     rows = sorted(i for part in indices.values() for i in part)
+    if args.tokens is None:
+        return run, samples, indices, gains, rows
     tokens = Namespace(tokens=args.tokens, lvsm_features=run.DATA / "lvsm-features.pt", synthetic=False)
     run.STATE["blocks"], skipped, _ = run.feature_blocks(tokens, samples, rows)
     if "pose_da3" not in run.STATE["blocks"]:
@@ -195,7 +222,7 @@ def local_state(args):
 
 def write_inputs(args):
     from context_first import pose9
-    from lvsm_features import context_identity
+    from lvsm_features import context_identity, feature_identity
     from src.data.batches import collate_cameras
     from src.data.records import digest, sample_key
     from src.utils.file_io import image_hashes
@@ -206,23 +233,22 @@ def write_inputs(args):
     frame, scale = context_frame(cameras["context_poses"].reshape(*mask.shape, 4, 4), mask)
     candidate = pose9(apply_frame(cameras["candidate_pose"].reshape(-1, 1, 4, 4), frame, scale)[:, 0])
     relative = run.STATE["pose"].reshape(len(samples), -1, RELATIVE_POSE_DIM + 1)[..., :-1]
-    raw, training = run.STATE["blocks"]["pose_da3"], indices["train"]
-    extra = (raw - raw[training].mean(0)) / raw[training].std(0, unbiased=False).clamp_min(1e-5)
     hashes = image_hashes(samples)
     keys = [context_identity(s, hashes) for s in samples]
     contexts = list(dict.fromkeys(keys))
     position = {c: j for j, c in enumerate(contexts)}
     held_out = {keys[i] for name in SPLITS for i in indices[name]}
-    if held_out & {keys[i] for i in training}:
+    if held_out & {keys[i] for i in indices["train"]}:
         raise ValueError("A context occurs in training and in validation or test.")
-    data = dict(contexts=contexts, context_of=torch.tensor([position[k] for k in keys]), views=mask.sum(1),
-                relative=relative.clone(), intrinsics=cameras["context_intrinsics"], candidate=candidate, extra=extra,
+    data = dict(contexts=contexts, keys=[feature_identity(s, hashes) for s in samples],
+                context_of=torch.tensor([position[k] for k in keys]), views=mask.sum(1),
+                relative=relative.clone(), intrinsics=cameras["context_intrinsics"], candidate=candidate,
                 indices={k: torch.tensor(v) for k, v in indices.items()},
                 levels={s: run.STATE["tiers"][s][1] for s in SCHEMES},
                 log_prior={s: run.STATE["tiers"][s][2] for s in SCHEMES})
-    data["identity"] = digest([[sample_key(s) for s in samples], keys, gains.tolist(), extra.sum(0).tolist()])
+    data["identity"] = digest([[sample_key(s) for s in samples], data["keys"], gains.tolist()])
     atomic_save(data, args.output)
-    print(f"{args.output}: {len(samples)} actions, {len(contexts)} contexts, {extra.shape[1]} extra features, "
+    print(f"{args.output}: {len(samples)} actions, {len(contexts)} contexts, "
           f"{args.output.stat().st_size / 1e6:.0f} MB", flush=True)
 
 
@@ -261,12 +287,13 @@ def score(args):
                 results[arm, s, split] = np.mean(hits, axis=0), rankings
                 summary.append({"split": split, "arm": arm, "scheme": s,
                                 **{k: float(np.mean([r[k] for r in seeds])) for k in (*METRICS, "rps", "best_epoch")}})
+    compare_runs.TOKENS = args.tokens
     compare_runs.context_state(samples, indices, gains, rows, False)
     for source, arm in REFERENCES:
         for s in SCHEMES:
             for split in SPLITS:
-                scorer = run if source == BASE else context_first
-                seeds, hits, rankings = scorer.score(arm, s, split, HERE / "output" / source / arm / s)
+                scorer, folder = (run, args.base_run) if source == "base" else (context_first, args.context_run)
+                seeds, hits, rankings = scorer.score(arm, s, split, folder / arm / s)
                 results[arm, s, split] = hits, rankings
                 summary.append({"split": split, "arm": arm, "scheme": s,
                                 **{k: float(np.mean([r[k] for r in seeds])) for k in (*METRICS, "rps")}})
@@ -303,24 +330,30 @@ def score(args):
               f"{r['delta']:+.4f} [{r['low']:+.4f}, {r['high']:+.4f}] {mark}", flush=True)
 
 
+def add_score_options(command):
+    command.add_argument("--run", type=Path, required=True, help="Output directory of the fits")
+    command.add_argument("--inputs", type=Path, default=DATA / "patch-inputs.pt")
+    command.add_argument("--tokens", type=Path, default=DATA / "tokens-v3.pt")
+    command.add_argument("--base-run", type=Path, default=HERE / "output" / BASE, help="run.py output on the same data")
+    command.add_argument("--context-run", type=Path, default=HERE / "output" / CONTEXT,
+                         help="context_first.py output on the same data")
+
+
 def main():
-    data = HERE.parents[1] / "data/fastgs-ijkl"
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
     command = commands.add_parser("inputs")
-    command.add_argument("--output", type=Path, default=data / "patch-inputs.pt")
-    command.add_argument("--tokens", type=Path, default=data / "tokens-v3.pt")
+    command.add_argument("--output", type=Path, default=DATA / "patch-inputs.pt")
+    command.set_defaults(tokens=None)
     command = commands.add_parser("fit")
     command.add_argument("--inputs", type=Path, required=True)
     command.add_argument("--patches", type=Path, required=True, help="Output directory of da3_geometry.patch_tokens")
+    command.add_argument("--tokens", type=Path, help="tokens.pt of da3_geometry.tokens, for patch_xattn_da3")
     command.add_argument("--output", type=Path, required=True)
     command.add_argument("--arms", default=",".join(ARMS))
     command.add_argument("--epochs", type=int, default=RECIPE["epochs"])
     command.add_argument("--device", choices=("cpu", "cuda"), default="cuda")
-    command = commands.add_parser("score")
-    command.add_argument("--run", type=Path, required=True, help="Copy of the fit output directory")
-    command.add_argument("--inputs", type=Path, default=data / "patch-inputs.pt")
-    command.add_argument("--tokens", type=Path, default=data / "tokens-v3.pt")
+    add_score_options(commands.add_parser("score"))
     args = parser.parse_args()
     if args.command == "inputs":
         torch.set_num_threads(4)
