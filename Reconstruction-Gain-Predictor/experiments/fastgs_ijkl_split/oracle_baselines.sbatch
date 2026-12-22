@@ -47,7 +47,7 @@ build_rasterizers() {
   export TMPDIR="$scratch/fisherrf-build/${SLURM_JOB_ID:-manual}"  # /tmp is a RAM disk
   mkdir -p "$TMPDIR" "$extensions"
   export CUDA_HOME="$CONDA_PREFIX" CC="$CONDA_PREFIX/bin/x86_64-conda-linux-gnu-cc"
-  export CXX="$CONDA_PREFIX/bin/x86_64-conda-linux-gnu-c++" TORCH_CUDA_ARCH_LIST="12.0" MAX_JOBS="${SLURM_CPUS_PER_TASK:-2}"
+  export CXX="$CONDA_PREFIX/bin/x86_64-conda-linux-gnu-c++" TORCH_CUDA_ARCH_LIST="12.0" MAX_JOBS="${SLURM_CPUS_PER_TASK:-1}"  # 1 on the login node: two at once ran out of memory
   for extension in submodules/diff-gaussian-rasterization diff; do
     # Build a copy, so the checkout stays clean. GCC 13 needs <cstdint> spelled out for std::uintptr_t.
     build="$TMPDIR/$(basename "$extension")"
@@ -56,7 +56,7 @@ build_rasterizers() {
     rm -rf "$build/build" "$build/.git"
     sed -i '0,/#include <iostream>/s//#include <iostream>\n#include <cstdint>/' "$build/cuda_rasterizer/rasterizer_impl.h"
     python -m pip install --no-build-isolation --no-deps --no-index --no-cache-dir --target "$extensions" \
-      --upgrade "$build"
+      --upgrade "$build" || return 1
   done
 }
 activate() {
@@ -86,8 +86,10 @@ if [[ "${1:-}" == --test ]]; then
   [[ -n "$fisherrf" ]] || { echo "No FisherRF checkout. Run with --prepare first." >&2; exit 1; }
   test "$(git -C "$fisherrf" rev-parse HEAD)" = "$revision" || { echo "$fisherrf is not at $revision" >&2; exit 1; }
   bash da3_geometry/check_runtime.sh "$runtime" dinov3
-  python -c "$imports" 2>/dev/null || build_rasterizers
-  python -c "$imports"
+  if ! python -c "$imports" 2>/dev/null && ! build_rasterizers; then
+    echo "FisherRF build failed. If the compiler was \"Killed\", the login node has too little memory for it;" \
+      "the job then builds it itself. Continuing with the other checks."
+  fi
   exec python -u experiments/fastgs_ijkl_split/oracle_baselines_check.py --scratch "$scratch" \
     --runtime "$runtime" --fisherrf "$fisherrf"
 fi
