@@ -16,6 +16,8 @@
 #
 # Once, on the login node, from Reconstruction-Gain-Predictor (downloads FisherRF if no checkout is found):
 #   bash experiments/fastgs_ijkl_split/oracle_baselines.sbatch --prepare
+# Test everything but the rasterization there, and build FisherRF (a few minutes, no GPU):
+#   bash experiments/fastgs_ijkl_split/oracle_baselines.sbatch --test
 # Then:
 #   sbatch experiments/fastgs_ijkl_split/oracle_baselines.sbatch
 # Variables: FISHERRF_DIR (FisherRF checkout), FISHERRF_LIMIT (score only N contexts, smoke test),
@@ -35,6 +37,34 @@ find_fisherrf() {
   done
 }
 
+# FisherRF's two rasterizers go into a private folder, so the shared environment stays unchanged.
+# Compiling needs no GPU: --test builds them on the login node and the job then finds them there.
+extensions="$scratch/fisherrf-extensions/$revision"
+export PYTHONPATH="$extensions${PYTHONPATH:+:$PYTHONPATH}"
+imports='import torch; from diff_gaussian_rasterization import _C as a; from modified_diff_gaussian_rasterization import _C as b'
+build_rasterizers() {
+  echo "Building FisherRF's rasterizers into $extensions"
+  export TMPDIR="$scratch/fisherrf-build/${SLURM_JOB_ID:-manual}"  # /tmp is a RAM disk
+  mkdir -p "$TMPDIR" "$extensions"
+  export CUDA_HOME="$CONDA_PREFIX" CC="$CONDA_PREFIX/bin/x86_64-conda-linux-gnu-cc"
+  export CXX="$CONDA_PREFIX/bin/x86_64-conda-linux-gnu-c++" TORCH_CUDA_ARCH_LIST="12.0" MAX_JOBS="${SLURM_CPUS_PER_TASK:-2}"
+  for extension in submodules/diff-gaussian-rasterization diff; do
+    # Build a copy, so the checkout stays clean. GCC 13 needs <cstdint> spelled out for std::uintptr_t.
+    build="$TMPDIR/$(basename "$extension")"
+    rm -rf "$build"
+    cp -r "$fisherrf/$extension" "$build"
+    rm -rf "$build/build" "$build/.git"
+    sed -i '0,/#include <iostream>/s//#include <iostream>\n#include <cstdint>/' "$build/cuda_rasterizer/rasterizer_impl.h"
+    python -m pip install --no-build-isolation --no-deps --no-index --no-cache-dir --target "$extensions" \
+      --upgrade "$build"
+  done
+}
+activate() {
+  source "${CONDA_SH:-$HOME/miniforge3/etc/profile.d/conda.sh}"
+  conda activate adl4cv-learning
+  export LD_LIBRARY_PATH="$CONDA_PREFIX/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+}
+
 if [[ "${1:-}" == --prepare ]]; then
   fisherrf="$(find_fisherrf)"
   if [[ -z "$fisherrf" ]]; then
@@ -50,13 +80,22 @@ if [[ "${1:-}" == --prepare ]]; then
   exit 0
 fi
 
+if [[ "${1:-}" == --test ]]; then
+  activate
+  fisherrf="$(find_fisherrf)"
+  [[ -n "$fisherrf" ]] || { echo "No FisherRF checkout. Run with --prepare first." >&2; exit 1; }
+  test "$(git -C "$fisherrf" rev-parse HEAD)" = "$revision" || { echo "$fisherrf is not at $revision" >&2; exit 1; }
+  bash da3_geometry/check_runtime.sh "$runtime" dinov3
+  python -c "$imports" 2>/dev/null || build_rasterizers
+  python -c "$imports"
+  exec python -u experiments/fastgs_ijkl_split/oracle_baselines_check.py --scratch "$scratch" \
+    --runtime "$runtime" --fisherrf "$fisherrf"
+fi
+
 cd "${SLURM_SUBMIT_DIR:?Submit from Reconstruction-Gain-Predictor}"
-source "${CONDA_SH:-$HOME/miniforge3/etc/profile.d/conda.sh}"
-conda activate adl4cv-learning
-export LD_LIBRARY_PATH="$CONDA_PREFIX/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+activate
 export OMP_NUM_THREADS="${SLURM_CPUS_PER_TASK:-4}"
 mkdir -p "$out"
-nvidia-smi --query-gpu=name,memory.total --format=csv
 status=0
 
 echo "== 1. Candidate images through DINOv3"
@@ -73,24 +112,11 @@ if [[ -z "$fisherrf" ]]; then
   echo "No FisherRF checkout. Run this script with --prepare on the login node." >&2
   exit 1
 fi
-# The project setup may not have built FisherRF's two rasterizers. Build them into a private folder then,
-# so the shared environment stays unchanged.
-extensions="$scratch/fisherrf-extensions/$revision"
-export PYTHONPATH="$extensions${PYTHONPATH:+:$PYTHONPATH}"
-check='import torch; from diff_gaussian_rasterization import _C as a; from modified_diff_gaussian_rasterization import _C as b
+check="$imports"'
 p = torch.rand(64, 3, device="cuda"); m = torch.eye(4, device="cuda")
 assert a.mark_visible(p, m, m).shape == (64,) and b.mark_visible(p, m, m).shape == (64,)'
 if ! python -c "$check" 2>/dev/null; then
-  echo "Building FisherRF's rasterizers into $extensions"
-  node_name="${SLURMD_NODENAME:-$(hostname -s)}"
-  export TMPDIR="/scratch/${node_name,,}/$USER/fisherrf-build/${SLURM_JOB_ID:-manual}"
-  mkdir -p "$TMPDIR" "$extensions"
-  export CUDA_HOME="$CONDA_PREFIX" CC="$CONDA_PREFIX/bin/x86_64-conda-linux-gnu-cc"
-  export CXX="$CONDA_PREFIX/bin/x86_64-conda-linux-gnu-c++" TORCH_CUDA_ARCH_LIST="12.0" MAX_JOBS=8
-  for extension in "$fisherrf/submodules/diff-gaussian-rasterization" "$fisherrf/diff"; do
-    python -m pip install --no-build-isolation --no-deps --no-index --no-cache-dir --target "$extensions" \
-      --upgrade "$extension"
-  done
+  build_rasterizers
   python -c "$check"
 fi
 if [[ -n "${FISHERRF_LIMIT:-}" ]]; then

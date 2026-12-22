@@ -165,7 +165,7 @@ def main():
                 done.add((row["sweep"], row["scene"], row["experiment"]))
     args.output.parent.mkdir(parents=True, exist_ok=True)
     print(f"FisherRF {revision} on {torch.cuda.get_device_name()}, {len(done)} contexts already scored", flush=True)
-    new = 0
+    new = failed = 0
     with args.output.open("a") as out:
         for sweep in args.sweeps.split(","):
             run_root = args.scratch / sweep
@@ -181,6 +181,7 @@ def main():
                 except Exception as error:  # record and go on; a rerun retries it
                     row = dict(scene=key[1], experiment=key[2], error=repr(error),
                                traceback=traceback.format_exc(limit=3))
+                    failed += 1
                 torch.cuda.empty_cache()
                 out.write(json.dumps(dict(sweep=sweep, **row)) + "\n")
                 out.flush()
@@ -189,7 +190,11 @@ def main():
                     f"{len(row['scores'])} candidates, render check {row['base_view_psnr']:.1f} dB, "
                     f"{row['seconds']['total']:.2f}s")
                 print(f"{sweep} / {key[1]} / {key[2]}: {status}", flush=True)
-    print(f"Scored {new} contexts into {args.output}", flush=True)
+                if failed == new == 5:
+                    raise SystemExit(f"The first 5 contexts all failed:\n{row['traceback']}")
+    print(f"Processed {new} contexts, {failed} failed, into {args.output}", flush=True)
+    if failed:
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

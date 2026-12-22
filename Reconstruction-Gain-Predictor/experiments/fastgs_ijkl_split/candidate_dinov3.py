@@ -71,7 +71,7 @@ def main():
     args.output.mkdir(parents=True, exist_ok=True)
     model = DinoV3(args.runtime, args.device)
     spec = checkpoint_spec("dinov3", args.runtime)
-    shards = []
+    shards, incomplete = [], []
     for sweep in SWEEPS:
         target = args.output / f"{sweep}.pt"
         shards.append(target)
@@ -80,12 +80,20 @@ def main():
         images = candidate_images(args.scratch / sweep)
         missing = [str(p) for p in images.values() if not p.is_file()]
         if missing:
-            raise SystemExit(f"{len(missing)} candidate images missing in {sweep}, e.g. {missing[0]}")
+            incomplete.append(sweep)
+            print(f"{sweep}: skipped, {len(missing)} of {len(images)} images missing, e.g. {missing[0]}", flush=True)
+            continue
+        if not images:
+            incomplete.append(sweep)
+            print(f"{sweep}: skipped, no results under {args.scratch / sweep}", flush=True)
+            continue
         started = time.monotonic()
         shard = encode(model, images)
         torch.save(shard, str(target) + ".part")
         os.replace(str(target) + ".part", target)
         print(f"{sweep}: {len(images)} images in {time.monotonic() - started:.0f}s", flush=True)
+    if incomplete:
+        raise SystemExit(f"Not merged, incomplete sweeps: {', '.join(incomplete)}. The others are saved.")
     parts = [torch.load(p, weights_only=True) for p in shards]
     keys = [k for p in parts for k in p["keys"]]
     if len(set(keys)) != len(keys):
