@@ -191,15 +191,16 @@ if assets_path is not None and not relocate_from:
     assets = asset_manifest['objects']
     objects = sorted(asset['object_id'] for asset in assets)
     source_ids = [asset['source_id'] for asset in assets]
-    if len(assets) != 100 or len(set(source_ids)) != 100 or len(set(objects)) != 100:
-        raise SystemExit(f'Expected 100 distinct assets, source IDs, and filenames in {assets_path}.')
+    expected = orchestrator.CONFIG.get('object_count', 100)
+    if len(assets) != expected or len(set(source_ids)) != expected or len(set(objects)) != expected:
+        raise SystemExit(f'Expected {expected} distinct assets, source IDs, and filenames in {assets_path}.')
     with run_lock(root):
         if manifest_path.is_file():
             manifest = orchestrator.load_json(manifest_path)
             if manifest['objects'] != objects or manifest['source_ids'] != source_ids:
                 raise SystemExit(f'{root} already contains a different object selection. Use a fresh run_root.')
             orchestrator.check_prepared_run()
-            print(f'The 100-object run is already prepared at {root}.')
+            print(f'The {expected}-object run is already prepared at {root}.')
             raise SystemExit(0)
         experiments_ids = [item['id'] for item in orchestrator.load_experiments()]
         if experiment_count is not None and experiment_count > len(experiments_ids):
@@ -208,7 +209,7 @@ if assets_path is not None and not relocate_from:
             raise SystemExit(f'{objects_root} contains GLBs outside the configured selection. Use a fresh run_root.')
         download_screened_assets(assets)
         if orchestrator.discover_objects() != objects:
-            raise SystemExit(f'Expected the 100 selected GLBs in {objects_root}.')
+            raise SystemExit(f'Expected the {expected} selected GLBs in {objects_root}.')
         save_prepared_run(objects, source_ids, experiments_ids, selection_seed=asset_manifest['seed'])
     raise SystemExit(0)
 
