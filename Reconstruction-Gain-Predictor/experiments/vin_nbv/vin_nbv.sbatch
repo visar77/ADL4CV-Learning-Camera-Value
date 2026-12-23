@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+#SBATCH --job-name=vin-nbv
+#SBATCH --partition=rtx_5090
+#SBATCH --nodes=1
+#SBATCH --ntasks=1
+#SBATCH --gres=gpu:1
+#SBATCH --cpus-per-task=16
+#SBATCH --mem=59G
+#SBATCH --time=06:00:00
+#SBATCH --output=vin-nbv-%j.out
+
+# VIN-NBV baseline, from Reconstruction-Gain-Predictor. Needs vin-inputs.pt (inputs.py, on the workstation) in $data.
+#   bash experiments/vin_nbv/vin_nbv.sbatch --test     login node: unit tests, input files, DA3 runtime; no GPU
+#   sbatch experiments/vin_nbv/vin_nbv.sbatch          clouds, then three seeds; resubmit to resume
+# Variables: FASTGS_SCRATCH_ROOT, DA3_RUNTIME, MIN_FREE_GB. Result: $data/vin-nbv/run/vin-scores.pt
+set -eo pipefail
+if [[ "${1:-}" != --test ]]; then
+  cd "${SLURM_SUBMIT_DIR:?Submit from Reconstruction-Gain-Predictor}"
+fi
+scratch="${FASTGS_SCRATCH_ROOT:-/scratch/vc15/${USER:?}}"
+data="$scratch/fastgs-ijkl"
+runtime="${DA3_RUNTIME:-$scratch/da3-runtime-1.1}"
+for file in "$data/all-psnr.jsonl" "$data/vin-inputs.pt" "$runtime/model/model.safetensors"; do
+  if [[ ! -s "$file" ]]; then
+    echo "Missing $file" >&2
+    exit 1
+  fi
+done
+free_gb=$(df --output=avail -BG "$data" | tail -1 | tr -dc 0-9)
+echo "Free space at $data: ${free_gb} GB"
+if [[ ! -f "$data/vin-nbv/clouds/spec.json" ]] && (( free_gb < ${MIN_FREE_GB:-8} )); then
+  echo "Less than ${MIN_FREE_GB:-8} GB free at $data. The clouds need about 3 to 5 GB." >&2
+  exit 1
+fi
+
+source "${CONDA_SH:-$HOME/miniforge3/etc/profile.d/conda.sh}"
+conda activate "${DA3_ENV:-adl4cv-learning}"
+export LD_LIBRARY_PATH="$CONDA_PREFIX/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+export OMP_NUM_THREADS="${SLURM_CPUS_PER_TASK:-4}"
+export OPENBLAS_NUM_THREADS=1
+bash da3_geometry/check_runtime.sh "$runtime"
+if [[ "${1:-}" == --test ]]; then
+  exec python experiments/vin_nbv/test_vin.py
+fi
+
+views=()
+if [[ -d "$data/views" ]]; then
+  views=(--views-root "$data/views")
+fi
+python -u experiments/vin_nbv/depth.py --dataset "$data/all-psnr.jsonl" "${views[@]}" --inputs "$data/vin-inputs.pt" \
+  --runtime "$runtime" --output "$data/vin-nbv/clouds"
+python -u experiments/vin_nbv/train.py --inputs "$data/vin-inputs.pt" --clouds "$data/vin-nbv/clouds" \
+  --output "$data/vin-nbv/run"
