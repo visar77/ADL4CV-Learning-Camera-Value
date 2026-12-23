@@ -1,0 +1,120 @@
+{
+  "seed": 78,
+  "selection": {
+    "source_manifest": "objects100_new_l_20261212.json",
+    "count": 10,
+    "method": "random.Random(seed).shuffle(sorted object IDs), first 10"
+  },
+  "objects": [
+    {
+      "source_id": "44/233492",
+      "mapped_path": "000-044/b293fb6371a949ef99ac00967000b610.glb",
+      "uid": "b293fb6371a949ef99ac00967000b610",
+      "object_id": "FiveSeven",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 11216,
+      "size_bytes": 1612172,
+      "sha256": "ead43a0a84d40c9a70e00bde182b2a1b105fc3f3347325ac7e4e90a244a88d85"
+    },
+    {
+      "source_id": "128/652018",
+      "mapped_path": "000-128/66972651bde34b05a3f4fc2a2465d2c2.glb",
+      "uid": "66972651bde34b05a3f4fc2a2465d2c2",
+      "object_id": "Smartwatch",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 36080,
+      "size_bytes": 1281892,
+      "sha256": "4afba3d5d32de954fee5dfcf3f080bcd5a2273c4c65bfceb59c0ed94de07850f"
+    },
+    {
+      "source_id": "46/242787",
+      "mapped_path": "000-046/8da91806d89b4510aea52c28d402f359.glb",
+      "uid": "8da91806d89b4510aea52c28d402f359",
+      "object_id": "Battery 2P3S 18650",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 44712,
+      "size_bytes": 1893388,
+      "sha256": "50030496583cabc544334cc27f2b945a70fa77c701dc3d218b70eab7d9a4d96e"
+    },
+    {
+      "source_id": "33/176640",
+      "mapped_path": "000-033/549e5784e67f42e79024f9ecc8a421f4.glb",
+      "uid": "549e5784e67f42e79024f9ecc8a421f4",
+      "object_id": "Mailbox_Russian_post",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 861,
+      "size_bytes": 3991864,
+      "sha256": "57ac06d9fd8706432037ce4ff1af29416818242a4e22c274fe3be9905b605c1d"
+    },
+    {
+      "source_id": "110/562877",
+      "mapped_path": "000-110/925ad46b0f54495aacd6540ae3e4bb21.glb",
+      "uid": "925ad46b0f54495aacd6540ae3e4bb21",
+      "object_id": "Justin S Wooden Mug",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 352,
+      "size_bytes": 1950088,
+      "sha256": "6e58004e997c8880330b7f65f88804984d2365f2b1b4ef7aec8c0229f5fa9172"
+    },
+    {
+      "source_id": "82/422135",
+      "mapped_path": "000-082/6c4bcaf500a74c168528e8d8490a80c5.glb",
+      "uid": "6c4bcaf500a74c168528e8d8490a80c5",
+      "object_id": "Plasma_Barrel_LP",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 7094,
+      "size_bytes": 2359672,
+      "sha256": "246d503cddf40d54d285858c107c16175ee4486e019b93780906e16af52c4e2a"
+    },
+    {
+      "source_id": "122/624381",
+      "mapped_path": "000-122/e03d1834ce4c4d4199ebec38ae93e89a.glb",
+      "uid": "e03d1834ce4c4d4199ebec38ae93e89a",
+      "object_id": "Dado",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 15306,
+      "size_bytes": 557960,
+      "sha256": "56eb56df8aee031e5f19f4578516c2643e75f9397f0912204363bf31d45bf23f"
+    },
+    {
+      "source_id": "101/516322",
+      "mapped_path": "000-101/42f6fd6e22b9458ab4fbd84781ca54ec.glb",
+      "uid": "42f6fd6e22b9458ab4fbd84781ca54ec",
+      "object_id": "Parametric Iland Rachel",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 66034,
+      "size_bytes": 1659392,
+      "sha256": "9615adf4706f373cd14aac7d9a3b4635837146e93714a1093bfc669e960fe0cd"
+    },
+    {
+      "source_id": "35/189056",
+      "mapped_path": "000-035/cf8d5bc12f2d44b687d508db4a7c7e66.glb",
+      "uid": "cf8d5bc12f2d44b687d508db4a7c7e66",
+      "object_id": "EMP PRK 28E",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 75292,
+      "size_bytes": 2462268,
+      "sha256": "8168cf586b6df67db9d5fb0878632ce97f8ad1743dd58afb98ffdbd5be9db27b"
+    },
+    {
+      "source_id": "37/195803",
+      "mapped_path": "000-037/266d00dd83c945f5b2675b8524138319.glb",
+      "uid": "266d00dd83c945f5b2675b8524138319",
+      "object_id": "God Of War Axe",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 3188,
+      "size_bytes": 1565136,
+      "sha256": "7a98a3e51447dfaf9171439aeb0427a809096657ee35dec2755efdc500432889"
+    }
+  ]
+}
