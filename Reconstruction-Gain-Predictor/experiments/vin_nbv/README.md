@@ -4,7 +4,12 @@
 without the candidate's image. Its authors have published no code or weights that we could find (2026-12-23), so this is
 a reimplementation trained on our data. Call it that in any table.
 
-**Status:** implemented, tested on the CPU. Not yet run on the GPU; there are no results.
+**Result (2026-12-24), three seeds:** test K/L Spearman .393, regret .259 dB; validation I/J .364, .279 dB. `hl_reg_wide` has .665 and
+.149 dB on test. The full comparison is in [baselines.md](../fastgs_ijkl_split/baselines.md).
+
+**Open:** 60 epochs, the paper's number, look too few on our data. Validation Spearman still rose from about .25 (epoch 20) to
+.37 (epoch 50) without overfitting, and only levelled off as the cosine schedule took the learning rate to zero. A 200-epoch run is
+prepared (`VIN_EPOCHS=200`, about 32 s per epoch, 5.3 h for three seeds). The schedule is chosen by validation loss on I/J.
 
 ## What it does
 
@@ -49,8 +54,7 @@ bash experiments/vin_nbv/vin_nbv.sbatch --test   # login node, no GPU
 sbatch experiments/vin_nbv/vin_nbv.sbatch        # resubmit to resume
 ```
 
-The clouds take an estimated 3 to 5 GB (the job wants 8 GB free). Training time is unknown; the log prints seconds per
-epoch. Training resumes after the last finished epoch.
+The clouds take an estimated 3 to 5 GB (the job wants 8 GB free). An epoch takes 32 s on the RTX 5090. Training resumes after the last finished epoch.
 
 Back on the workstation, the existing comparison picks the scores up as the row `vin_nbv`:
 
@@ -58,6 +62,8 @@ Back on the workstation, the existing comparison picks the scores up as the row 
 rsync -avP pr26nl00@student-login.vc.cit.tum.de:/scratch/vc15/pr26nl00/fastgs-ijkl/vin-nbv/run/vin-scores.pt data/fastgs-ijkl-full/
 python experiments/fastgs_ijkl_split/baselines_table.py --output experiments/fastgs_ijkl_split/output/baselines-vin
 ```
+
+The 200-epoch run writes to `vin-nbv/run-200/`. Save its scores as `vin-scores-200.pt` and pass them with `--vin-scores`.
 
 Tests: `python experiments/vin_nbv/test_vin.py`.
 

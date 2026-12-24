@@ -37,9 +37,8 @@ def nearest_test_camera(samples):
     return -np.degrees(np.arccos(np.clip(centres @ TEST_DIRECTIONS.T, -1, 1))).min(1)
 
 
-def vin_scores(samples, gains):
+def vin_scores(samples, gains, path):
     """{split: (rows, [seeds, rows] expected class)} of VIN-NBV, or None without its scores."""
-    path = run.DATA / "vin-scores.pt"
     if not path.is_file():
         print(f"No {path}: VIN-NBV is left out.")
         return None
@@ -58,6 +57,7 @@ def stored(path, key):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--vin-scores", type=Path, default=run.DATA / "vin-scores.pt")
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     torch.set_num_threads(8)
@@ -66,7 +66,7 @@ def main():
     fisher, _, _, failed = fc.load_scores(run.DATA / "fisherrf-scores.jsonl")
     if failed:
         raise ValueError(f"FisherRF failed on {len(failed)} contexts")
-    vin = vin_scores(samples, gains)
+    vin = vin_scores(samples, gains, args.vin_scores)
     reference = stored(OUT / "run-full/summary.csv",
                        lambda r: r["arm"] if r["scheme"] in ("dynamic", "-") else r["arm"] + "/fixed")
     reference.update(stored(OUT / "fisherrf-compare/summary.csv", lambda r: r["method"]))

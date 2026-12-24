@@ -12,7 +12,8 @@
 # VIN-NBV baseline, from Reconstruction-Gain-Predictor. Needs vin-inputs.pt (inputs.py, on the workstation) in $data.
 #   bash experiments/vin_nbv/vin_nbv.sbatch --test     login node: unit tests, input files, DA3 runtime; no GPU
 #   sbatch experiments/vin_nbv/vin_nbv.sbatch          clouds, then three seeds; resubmit to resume
-# Variables: FASTGS_SCRATCH_ROOT, DA3_RUNTIME, MIN_FREE_GB. Result: $data/vin-nbv/run/vin-scores.pt
+#   VIN_EPOCHS=200 sbatch experiments/vin_nbv/vin_nbv.sbatch    longer schedule, into $data/vin-nbv/run-200
+# Variables: VIN_EPOCHS, FASTGS_SCRATCH_ROOT, DA3_RUNTIME, MIN_FREE_GB. Result: $data/vin-nbv/run/vin-scores.pt
 set -eo pipefail
 if [[ "${1:-}" != --test ]]; then
   cd "${SLURM_SUBMIT_DIR:?Submit from Reconstruction-Gain-Predictor}"
@@ -20,6 +21,11 @@ fi
 scratch="${FASTGS_SCRATCH_ROOT:-/scratch/vc15/${USER:?}}"
 data="$scratch/fastgs-ijkl"
 runtime="${DA3_RUNTIME:-$scratch/da3-runtime-1.1}"
+epochs="${VIN_EPOCHS:-60}"
+run="$data/vin-nbv/run"
+if [[ "$epochs" != 60 ]]; then
+  run="$run-$epochs"
+fi
 for file in "$data/all-psnr.jsonl" "$data/vin-inputs.pt" "$runtime/model/model.safetensors"; do
   if [[ ! -s "$file" ]]; then
     echo "Missing $file" >&2
@@ -50,4 +56,4 @@ fi
 python -u experiments/vin_nbv/depth.py --dataset "$data/all-psnr.jsonl" "${views[@]}" --inputs "$data/vin-inputs.pt" \
   --runtime "$runtime" --output "$data/vin-nbv/clouds"
 python -u experiments/vin_nbv/train.py --inputs "$data/vin-inputs.pt" --clouds "$data/vin-nbv/clouds" \
-  --output "$data/vin-nbv/run"
+  --epochs "$epochs" --output "$run"
