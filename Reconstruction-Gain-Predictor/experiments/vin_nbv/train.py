@@ -25,6 +25,40 @@ from src.utils.file_io import atomic_save
 SEEDS = (77, 78, 79)
 
 
+def use_rri(data, path):
+    """Replace the PSNR gains by VIN-NBV's own target, the RRI from plain point-to-point Chamfer distances.
+
+    Unlike the PSNR gain, an RRI of zero is an ordinary (lowest) label. Only objects without a valid label are left out.
+    """
+    labels = torch.load(path, weights_only=True)
+    if labels["identity"] != data["identity"]:
+        raise ValueError(f"{path} was made for other actions.")
+    base, new = labels["chamfer_sampled"].T
+    data["gains"], data["trainable"] = ((base - new) / base).float(), labels["usable"]
+    if not data["gains"][data["trainable"]].isfinite().all():
+        raise ValueError("A usable action has no finite RRI.")
+    for name, rows in data["indices"].items():
+        share = float(data["trainable"][rows].float().mean())
+        print(f"RRI labels: {share:.1%} of the {name} actions", flush=True)
+        if share < .9:
+            raise ValueError(f"Too few {name} actions have an RRI label. Run rri_oracle for all sweeps first.")
+
+
+def load_clouds(folder, contexts, device):
+    """The clouds in order. A few objects may have none (no 3-D model); they become empty."""
+    shards, absent = [], 0
+    for c in contexts:
+        path = folder / "shards" / f"{c}.pt"
+        absent += not path.is_file()
+        shards.append(torch.load(path, weights_only=True) if path.is_file() else
+                      dict(points=torch.zeros(0, 3, dtype=torch.short), normals=torch.zeros(0, 3, dtype=torch.int8),
+                           count=torch.zeros(0, dtype=torch.uint8), radius=1.))
+    print(f"{absent} of {len(contexts)} contexts have no cloud", flush=True)
+    if absent > .05 * len(contexts):
+        raise ValueError(f"Too many clouds are missing in {folder}.")
+    return Clouds(shards, device)
+
+
 def object_batches(data, rows, size, generator):
     """All rows of `size` random objects per batch."""
     owner = data["object_of"][rows]
@@ -68,8 +102,8 @@ def fit(data, clouds, labels, seed, args, config):
         if saved["config"] != config:
             raise ValueError(f"{path} was trained with another configuration.")
         return saved
-    gain = data["gains"] > 0
-    training, validation = (data["indices"][k][gain[data["indices"][k]]] for k in ("train", "validation"))
+    trainable = data["trainable"]
+    training, validation = (data["indices"][k][trainable[data["indices"][k]]] for k in ("train", "validation"))
     torch.manual_seed(seed)
     model = VIN().to(args.device)
     optimizer = torch.optim.AdamW(model.parameters(), lr=1e-3)
@@ -128,21 +162,25 @@ def main():
     parser.add_argument("--epochs", type=int, default=60)
     parser.add_argument("--objects", type=int, default=4, help="Objects per batch, about 30 candidates each")
     parser.add_argument("--pose-jitter", type=float, default=.5, help="Cap in lattice radii, 0 = off")
+    parser.add_argument("--rri-labels", type=Path, help="Train on the RRI of this rri-labels.pt instead of the PSNR gain")
     parser.add_argument("--device", default="cuda")
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     data = torch.load(args.inputs, weights_only=True)
     config = dict(identity=data["identity"], clouds=json.loads((args.clouds / "spec.json").read_text()),
                   epochs=args.epochs, objects=args.objects, pose_jitter=args.pose_jitter)
+    data["trainable"] = data["gains"] > 0
+    if args.rri_labels:
+        use_rri(data, args.rri_labels)
+        config["target"] = "rri"  # absent for the PSNR gain, so that earlier runs can still resume
     with (args.output / ".lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         started = time.monotonic()
-        clouds = Clouds([torch.load(args.clouds / "shards" / f"{c}.pt", weights_only=True) for c in data["contexts"]],
-                        args.device)
+        clouds = load_clouds(args.clouds, data["contexts"], args.device)
         print(f"{len(data['contexts'])} clouds, {len(clouds.points) / 1e6:.0f} M points, "
               f"{time.monotonic() - started:.0f}s", flush=True)
         training = data["indices"]["train"]
-        labels = RankLabels(data["gains"], data["views"], training[data["gains"][training] > 0]).classes
+        labels = RankLabels(data["gains"], data["views"], training[data["trainable"][training]]).classes
         fits = {seed: fit(data, clouds, labels, seed, args, config) for seed in SEEDS}
         atomic_save(dict(config=config, identity=data["identity"], indices={k: data["indices"][k] for k in ("validation", "test")},
                          epochs={str(s): f["epoch"] for s, f in fits.items()},

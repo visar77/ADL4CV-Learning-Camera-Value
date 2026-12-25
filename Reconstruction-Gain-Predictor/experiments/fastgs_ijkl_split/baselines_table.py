@@ -40,7 +40,7 @@ def nearest_test_camera(samples):
 def vin_scores(samples, gains, path):
     """{split: (rows, [seeds, rows] expected class)} of VIN-NBV, or None without its scores."""
     if not path.is_file():
-        print(f"No {path}: VIN-NBV is left out.")
+        print(f"No {path}: left out.")
         return None
     data = torch.load(path, weights_only=True)
     keys = torch.load(run.DATA / "patch-inputs.pt", weights_only=True)["keys"]

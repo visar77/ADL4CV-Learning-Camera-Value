@@ -140,6 +140,34 @@ class Labels(unittest.TestCase):
 
 
 class Training(unittest.TestCase):
+    def test_rri_target(self):
+        chamfer = torch.tensor([[2., 1.], [1., 1.], [torch.nan, torch.nan], [4., 1.]] * 10, dtype=torch.float64)
+        usable = torch.tensor([True, True, False, True] * 10)
+        data = lambda rows: dict(identity="x", gains=torch.zeros(40), indices=dict(train=rows))
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "labels.pt"
+            torch.save(dict(identity="x", chamfer_sampled=chamfer, usable=usable), path)
+            ready = data(usable.nonzero()[:, 0])
+            train.use_rri(ready, path)
+            self.assertEqual(ready["gains"][[0, 1, 3]].tolist(), [.5, 0., .75])
+            with self.assertRaises(ValueError):
+                train.use_rri(data(torch.arange(40)), path)
+
+    def test_missing_cloud_is_empty(self):
+        with TemporaryDirectory() as folder:
+            (Path(folder) / "shards").mkdir()
+            shard = ball_cloud([(1, 0, 0), (0, 1, 0)], 64)
+            for i in range(30):
+                torch.save(shard,
+                           Path(folder) / "shards" / f"{i}.pt")
+            clouds = train.load_clouds(Path(folder), [*map(str, range(30)), "none"], "cpu")
+            grid, empty = vin.view_features(clouds, torch.tensor([30, 0]), look_at((1, 0, 0)).repeat(2, 1, 1), K.repeat(2, 1))
+            self.assertEqual(float(grid[0].abs().max()), 0)
+            self.assertEqual(empty[0].tolist(), [0., 1.])
+            self.assertGreater(float(grid[1].abs().max()), 0)
+            with self.assertRaises(ValueError):
+                train.load_clouds(Path(folder), ["none", "0"], "cpu")
+
     def test_fit_scores_and_resume(self):
         shards = [ball_cloud([(1, 0, 0), (.9, .4, 0)], 64) for _ in range(6)]
         directions = torch.nn.functional.normalize(torch.randn(20, 3, generator=torch.Generator().manual_seed(1)), dim=1)
@@ -149,6 +177,7 @@ class Training(unittest.TestCase):
                     poses=torch.stack([look_at(directions[i].tolist()) for i in lattice]), camera_ids=lattice,
                     directions=directions, intrinsics=K.repeat(rows, 1),
                     indices=dict(train=torch.arange(16), validation=torch.arange(16, 20), test=torch.arange(20, 24)))
+        data["trainable"] = data["gains"] > 0
         labels, clouds = torch.arange(rows) % 15, vin.Clouds(shards, "cpu")
         real, small = train.atomic_save, lambda: vin.VIN(hidden=32)
 

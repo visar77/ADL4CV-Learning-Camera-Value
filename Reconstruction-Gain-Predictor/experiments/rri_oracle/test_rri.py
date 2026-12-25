@@ -87,6 +87,11 @@ class Chamfer(unittest.TestCase):
         faces = torch.stack([(self.reference[:, a] * s > .499).float().mean() for a in range(3) for s in (-1, 1)])
         self.assertLess(faces.max() / faces.min(), 1.1)
 
+    def test_nearest(self):
+        some = self.reference[::7]
+        torch.testing.assert_close(geometry.nearest(some, self.points[0]), geometry.nearest_all_pairs(some, self.points[0]))
+        self.assertTrue(torch.isinf(geometry.nearest(some, some[:0])).all())
+
     def test_observed(self):
         for direction, visible in (((1, 0, 0), 1), ((1, .6, .5), 3)):
             pose = camera(direction)

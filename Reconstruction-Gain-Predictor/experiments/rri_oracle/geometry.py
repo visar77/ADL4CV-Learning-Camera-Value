@@ -74,10 +74,20 @@ def reference_surface(views, seed=77):
     return points[first]
 
 
-def nearest(reference, points, chunk=1024):
-    """Distance of every reference point to its nearest point."""
+def nearest(reference, points):
+    """Exact distance of every reference point to its nearest point, with a KD-tree on the CPU.
+
+    Comparing all pairs instead took almost six hours for 200 objects on the GPU.
+    """
     if not len(points):
         return reference.new_full((len(reference),), torch.inf)
+    from scipy.spatial import cKDTree
+    distance, _ = cKDTree(points.cpu().numpy()).query(reference.cpu().numpy(), workers=-1)
+    return torch.from_numpy(distance).to(reference)
+
+
+def nearest_all_pairs(reference, points, chunk=1024):
+    """The same by comparing all pairs, as a check in the tests."""
     return torch.cat([torch.cdist(r, points, compute_mode="donot_use_mm_for_euclid_dist").amin(1)
                       for r in reference.split(chunk)])
 

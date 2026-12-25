@@ -23,7 +23,7 @@ from da3_geometry import cv_tokens
 from experiments.fastgs_extended_data import study
 from labels import FORMAT, MINIMUM_IOU
 
-TARGETS = ("psnr", "rri")
+TARGETS = ("psnr", "rri", "rri_sampled")  # RRI with seen surface at zero, and from plain point-to-point distances
 
 
 def true_rri(path, samples, gains, rows):
@@ -43,6 +43,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--labels", type=Path, default=run.DATA / "rri-labels.pt")
     parser.add_argument("--vin-scores", type=Path, default=run.DATA / "vin-scores.pt")
+    parser.add_argument("--vin-rri-scores", type=Path, default=run.DATA / "vin-scores-rri.pt")
+    parser.add_argument("--our-rri-scores", type=Path, default=HERE / "output/ours-rri/scores.pt")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
@@ -52,16 +54,17 @@ def main():
     rri, sampled, rows, bad = true_rri(args.labels, samples, gains, test)
     print(f"{len(rows)} of {len(test)} test actions; left out for their outline: {bad or 'none'}")
     part = [samples[i] for i in rows]
-    truth = dict(psnr=gains[rows].numpy(), rri=rri[rows])
+    truth = dict(psnr=gains[rows].numpy(), rri=rri[rows], rri_sampled=sampled[rows])
     column = lambda name: [run.STATE["hull"][rows, cv_tokens.HULL_COLUMNS.index(name)].numpy()]
     scores = {"oracle_psnr": [truth["psnr"]], "oracle_rri": [truth["rri"]], "oracle_rri_sampled": [sampled[rows]],
               "hl_reg_wide": list(fc.predicted_db([table.OUT / f"hlgauss-combined-20261220/hl_reg_wide/seed{s}.pt"
                                                    for s in run.SEEDS], rows)),
               "unseen_surface": column("novel_surface_fraction"), "farthest": [fc.farthest(part)]}
-    vin = table.vin_scores(samples, gains, args.vin_scores)
-    if vin:
-        place = {i: j for j, i in enumerate(vin["test"][0])}
-        scores["vin_nbv"] = list(vin["test"][1][:, [place[i] for i in rows]])
+    for name, path in (("vin_nbv", args.vin_scores), ("vin_nbv_rri", args.vin_rri_scores), ("ours_rri", args.our_rri_scores)):
+        saved = table.vin_scores(samples, gains, path)  # the same format for all three
+        if saved:
+            place = {i: j for j, i in enumerate(saved["test"][0])}
+            scores[name] = list(saved["test"][1][:, [place[i] for i in rows]])
     objects = sorted({s.scene_id for s in part})
     draws = np.random.default_rng(77).integers(len(objects), size=(10000, len(objects)))
     views = np.array([len(s.context_poses) for s in part])
@@ -83,7 +86,8 @@ def main():
                     row |= {f"spearman_{name}": "", f"regret_{name}": ""}
             summary.append(row)
         for new, old in (("hl_reg_wide", "oracle_rri"), ("oracle_rri", "vin_nbv"), ("hl_reg_wide", "vin_nbv"),
-                         ("oracle_rri", "random")):
+                         ("oracle_rri", "random"), ("hl_reg_wide", "vin_nbv_rri"), ("vin_nbv", "vin_nbv_rri"),
+                         ("ours_rri", "vin_nbv_rri"), ("hl_reg_wide", "ours_rri")):
             for k, metric in enumerate(("spearman", "regret")):
                 if new in means and old in means and f"oracle_{target}" not in (new, old):
                     d, low, high = study.bootstrap_delta(objects, means[old][k], means[new][k], draws)
