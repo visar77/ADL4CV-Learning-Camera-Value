@@ -34,6 +34,13 @@ def relative_camera_poses(poses: Tensor, candidate: Tensor, mask: Tensor) -> Ten
     return torch.cat((relation.masked_fill(~mask[..., None], 0), mask[..., None].to(poses.dtype)), dim=-1)
 
 
+def world_to_candidate_frame(poses: Tensor, candidate: Tensor) -> tuple[Tensor, Tensor]:
+    """Rotations [B,N,3,3] and centers [B,N,3] of poses [B,N,4,4] in the frame of the candidate camera [B,4,4]."""
+    world_to_candidate = candidate[:, None, :3, :3].transpose(-1, -2)
+    offsets = poses[..., :3, 3] - candidate[:, None, :3, 3]
+    return world_to_candidate @ poses[..., :3, :3], (world_to_candidate @ offsets[..., None]).squeeze(-1)
+
+
 def camera_coverage(poses: Tensor, candidate: Tensor, mask: Tensor) -> Tensor:
     """Log context count and nearest, mean, farthest angular separations.
 
