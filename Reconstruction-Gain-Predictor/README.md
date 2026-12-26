@@ -37,6 +37,7 @@ Each candidate gets six probabilities, a most likely tier, an expected tier used
 | `dataset.py` and `lvsm_features.py` | Manifest construction, LVSM feature extraction, and cache access |
 | `train.py`, `evaluate.py`, `predict.py` | Classifier fitting, held-out evaluation, and direct prediction |
 | `src/data/`, `src/models/`, `src/utils/` | Shared samples, networks, and utilities |
+| `src/models/backbone.py`, `src/models/perceiver.py` | Image backbones (ConvNeXt, ResNet, DINOv2, DINOv3) and the Perceiver head over their patch features. Python only: `train.py`, `evaluate.py`, and `predict.py` don't use them |
 | [Regression commands](experiments/regressor/README.md) | Archived training, evaluation, prediction, baselines, and manifest migration |
 | [34-object ordinal study](experiments/cluster_34_ordinal/SUMMARY.md) | Matched classifier and regressor results, including prior checkpoint formats |
 

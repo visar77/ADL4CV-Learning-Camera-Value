@@ -1,4 +1,5 @@
 torch
+torchvision
 tensorboard
 numpy
 pillow
