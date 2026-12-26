@@ -1,4 +1,5 @@
 """The shared gain head, tier calibration, and probability calculations."""
+import os
 from dataclasses import dataclass
 from typing import NamedTuple
 
@@ -7,7 +8,20 @@ from torch.nn import functional as F
 
 from .heads import FeatureGainHead, PoseGainHead
 
-CLASSES = 6
+# GAIN_TIERS chooses the tiers. It is read once, at import.
+#   dynamic (default): tier 0 holds gains up to 0 dB; tiers 1-5 are equal shares of the positive training gains.
+#   fixed: five tiers split at FIXED_CUTOFFS dB. Tier 0 holds every gain below the first limit, negative ones included.
+TIER_SCHEME = os.environ.get("GAIN_TIERS", "dynamic")
+if TIER_SCHEME not in ("dynamic", "fixed"):
+    raise ValueError(f"Unknown GAIN_TIERS {TIER_SCHEME!r}: use dynamic or fixed.")
+FIXED_CUTOFFS = (0.25, 0.5, 1.0, 2.0)
+CLASSES = len(FIXED_CUTOFFS) + 1 if TIER_SCHEME == "fixed" else 6
+# TIER_BALANCE=inverse weights the per-candidate tier and HL-Gauss losses by 1 / (share of the candidate's tier in the
+# training split), normalised to mean 1 over the training candidates. In expectation this is oversampling the rare tiers,
+# without breaking up the view sets that ListNet ranks. Only train_other_models.py and the new_src_code losses read it.
+TIER_BALANCE = os.environ.get("TIER_BALANCE", "none")
+if TIER_BALANCE not in ("none", "inverse"):
+    raise ValueError(f"Unknown TIER_BALANCE {TIER_BALANCE!r}: use none or inverse.")
 WIDTH = 32
 DROPOUT = .3
 
@@ -19,6 +33,12 @@ class GainTiers:
 
     @classmethod
     def fit(cls, training_gains):
+        if TIER_SCHEME == "fixed":
+            cutoffs = training_gains.new_tensor(FIXED_CUTOFFS)
+            levels = cls(cutoffs, training_gains.new_empty(0)).levels(training_gains)
+            reps = torch.stack([training_gains[levels == k].mean() if (levels == k).any()
+                                else training_gains.new_zeros(()) for k in range(CLASSES)])
+            return cls(cutoffs, reps)
         positive = training_gains[training_gains > 0].sort().values
         if len(positive) < CLASSES - 1:
             raise ValueError(f"Calibration needs at least {CLASSES - 1} positive gains in the training split.")
@@ -35,6 +55,23 @@ class GainTiers:
     def levels(self, gains):
         cutoffs = self.cutoffs.to(gains.device)
         return torch.bucketize(gains.contiguous(), cutoffs, right=True).masked_fill(gains <= 0, 0)
+
+
+def tier_balance(tiers, training_gains):
+    """The loss weight of every tier under TIER_BALANCE=inverse, or None. Empty tiers get 0."""
+    if TIER_BALANCE == "none":
+        return None
+    levels = tiers.levels(training_gains)
+    counts = torch.bincount(levels, minlength=CLASSES).double()
+    weights = torch.where(counts > 0, 1 / counts.clamp(min=1), 0.0)
+    return (weights / weights[levels].mean()).float()
+
+
+def balance_weights(cutoffs, weights, gains):
+    """Per-candidate weights for a tensor of gains in dB, any shape; None stays None."""
+    if weights is None:
+        return None
+    return weights.to(gains.device)[GainTiers(cutoffs, cutoffs.new_empty(0)).levels(gains)]
 
 
 class Prediction(NamedTuple):

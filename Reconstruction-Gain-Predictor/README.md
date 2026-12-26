@@ -1,6 +1,6 @@
 # Reconstruction Gain Predictor
 
-Rank possible camera views before acquiring their RGB images. The classifier maps frozen LVSM embeddings to six gain tiers with a single 32-unit hidden layer. Tier 0 is nonpositive PSNR change. Tiers 1–5 partition the positive gains observed on the training objects.
+Rank possible camera views before acquiring their RGB images. The classifier maps frozen LVSM embeddings to gain tiers with a single 32-unit hidden layer. By default there are six: tier 0 is nonpositive PSNR change, and tiers 1–5 partition the positive gains observed on the training objects. `GAIN_TIERS=fixed` uses [five tiers with fixed limits](docs/training.md#gain-tiers) instead. A second model reads frozen DINOv2 patch features with a [Perceiver head](#train-the-perceiver-on-dinov2-features).
 
 ## Train and evaluate
 
@@ -18,9 +18,22 @@ python evaluate.py --checkpoint checkpoints/lvsm.pt
 
 Use `bash train.sh` for the combined FastGS dataset with train-only Fibonacci pose jitter. The launcher uses CUDA for the frozen LVSM forward passes and saves a resume state after each epoch. [Launcher settings and resume instructions](docs/training.md#jittered-fastgs-launcher)
 
-Use `--loss ordinal-bce` to train the same six logits with cumulative BCE. Use `--model pose-only` and omit `--features` to train the camera-pose control. [Training and evaluation](docs/training.md) covers object splits, calibration, TensorBoard, and metrics.
+Use `--loss ordinal-bce` to train the same logits with cumulative BCE. Use `--model pose-only` and omit `--features` to train the camera-pose control. [Training and evaluation](docs/training.md) covers object splits, calibration, TensorBoard, and metrics.
 
 To prepare a new dataset, join reconstruction results and calibrated images with `dataset.py`, then run `lvsm_features.py` to cache embeddings. [Feature caching](docs/feature_cache.md) has both commands.
+
+## Train the Perceiver on DINOv2 features
+
+```bash
+GAIN_TIERS=fixed python train_other_models.py \
+  --dataset data/fastgs-a-to-l/all-14view.jsonl \
+  --split-file data/fastgs-a-to-l/split.json \
+  --output runs/my-perceiver-dinov2
+```
+
+This trains the Perceiver head, stops early, and tests the best epoch. `runs/my-perceiver-dinov2/result.json` holds the scores. DINOv2 stays frozen. Its weights are downloaded on first use, and its features are cached beside the dataset for later runs.
+
+`GAIN_TIERS=fixed` selects five tiers with fixed limits: below 0.25, 0.25–0.5, 0.5–1, 1–2, and at least 2 dB. The default, `dynamic`, uses the six tiers above, with limits from the training objects. Use `--backbone` for another image backbone, such as `convnext_tiny`. `evaluate.py` and `predict.py` don't support these checkpoints yet. [Perceiver training](docs/training.md#perceiver-on-image-features) covers the loss, the feature cache, and the output files.
 
 ## Rank new candidates
 
@@ -28,7 +41,7 @@ To prepare a new dataset, join reconstruction results and calibrated images with
 python predict.py --checkpoint checkpoints/lvsm.pt --input path/to/request.json
 ```
 
-Each candidate gets six probabilities, a most likely tier, an expected tier used for ranking, and a signed expected gain in dB. The Python API is `from src import GainEstimator`. [Prediction inputs and outputs](docs/prediction.md) describes the JSON request and Python methods.
+Each candidate gets one probability per tier, a most likely tier, an expected tier used for ranking, and a signed expected gain in dB. The Python API is `from src import GainEstimator`. [Prediction inputs and outputs](docs/prediction.md) describes the JSON request and Python methods.
 
 ## Source and experiment guides
 
@@ -36,8 +49,10 @@ Each candidate gets six probabilities, a most likely tier, an expected tier used
 | --- | --- |
 | `dataset.py` and `lvsm_features.py` | Manifest construction, LVSM feature extraction, and cache access |
 | `train.py`, `evaluate.py`, `predict.py` | Classifier fitting, held-out evaluation, and direct prediction |
+| `train_other_models.py` | Training and testing of the Perceiver head on image features |
 | `src/data/`, `src/models/`, `src/utils/` | Shared samples, networks, and utilities |
-| `src/models/backbone.py`, `src/models/perceiver.py` | Image backbones (ConvNeXt, ResNet, DINOv2, DINOv3) and the Perceiver head over their patch features. Python only: `train.py`, `evaluate.py`, and `predict.py` don't use them |
+| `src/models/backbone.py`, `src/models/perceiver.py` | Image backbones (ConvNeXt, ResNet, DINOv2, DINOv3) and the Perceiver head over their patch features |
+| `src/models/losses.py`, `src/data/image_features.py` | The Perceiver's loss, and the cache and batches of its image features |
 | [Regression commands](experiments/regressor/README.md) | Archived training, evaluation, prediction, baselines, and manifest migration |
 | [34-object ordinal study](experiments/cluster_34_ordinal/SUMMARY.md) | Matched classifier and regressor results, including prior checkpoint formats |
 

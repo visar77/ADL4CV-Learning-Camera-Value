@@ -9,7 +9,7 @@ The request contains `context` and `candidates` lists. Each entry has a camera-t
 
 The pose-only control accepts the same pose lists and needs only the camera convention. LVSM loads its matching checkpoint lazily and encodes the context once per request. Pass `--lvsm-checkpoint` if the weight file has moved and `--candidate-batch-size` to control memory.
 
-The JSON output is sorted by `expected_tier`. Each row includes `candidate`, 11 `probabilities` in tier order, the most likely `tier`, `expected_tier`, and signed `expected_gain_db`.
+The JSON output is sorted by `expected_tier`. Each row includes `candidate`, one entry in `probabilities` per tier, in tier order, the most likely `tier`, `expected_tier`, and signed `expected_gain_db`.
 
 ## Python
 

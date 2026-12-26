@@ -1,10 +1,25 @@
 # Classifier training and evaluation
 
-`train.py` fits either `lvsm` (default) or `pose-only`. LVSM training fits the classifier head over frozen features. The pose control learns from the relative camera poses, using the same tier labels. Select `--loss softmax-ce` (default) or `--loss ordinal-bce`. Both losses train six logits and use softmax at inference. Ordinal BCE supervises the cumulative probability of exceeding each tier boundary.
+`train.py` fits either `lvsm` (default) or `pose-only`. LVSM training fits the classifier head over frozen features. The pose control learns from the relative camera poses, using the same tier labels. Select `--loss softmax-ce` (default) or `--loss ordinal-bce`. Both losses train one logit per tier and use softmax at inference. Ordinal BCE supervises the cumulative probability of exceeding each tier boundary.
 
-Use `--label-smoothing 0.1` to mix 10% of the uniform distribution over the six tiers into the true-tier target. The allowed range is 0 through 1, with 0 as the default. Ordinal BCE computes its cumulative targets from the same smoothed distribution. The default validation loss uses the same smoothing. Held-out metrics use the original tiers.
+Use `--label-smoothing 0.1` to mix 10% of the uniform distribution over the tiers into the true-tier target. The allowed range is 0 through 1, with 0 as the default. Ordinal BCE computes its cumulative targets from the same smoothed distribution. The default validation loss uses the same smoothing. Held-out metrics use the original tiers.
 
-Each row represents a context and a candidate view. Training filters renderer redundancy controls, averages repeated physical actions, and uses the measured signed PSNR difference as the label. It fits the five positive tiers and tier means across the training objects. Gains at or below zero belong to tier 0.
+Each row represents a context and a candidate view. Training filters renderer redundancy controls, averages repeated physical actions, and uses the measured signed PSNR difference as the label. It fits the tier means, and the limits of the default `dynamic` tiers, across the training objects.
+
+## Gain tiers
+
+The environment variable `GAIN_TIERS` chooses the tiers for all scripts:
+
+| Tier | `dynamic` (default) | `fixed` |
+| --- | --- | --- |
+| 0 | at or below 0 dB | below 0.25 dB, including losses |
+| 1 | smallest fifth of the positive training gains | 0.25 to 0.5 dB |
+| 2 | second fifth | 0.5 to 1 dB |
+| 3 | third fifth | 1 to 2 dB |
+| 4 | fourth fifth | at least 2 dB |
+| 5 | largest fifth | |
+
+Dynamic limits change with the training objects. Fixed limits stay the same across datasets. A gain exactly on a limit belongs to the higher tier, except that 0 dB is always tier 0. Evaluate and predict with the same setting that trained the checkpoint. Accuracies from the two settings aren't comparable.
 
 ## Object splits
 
@@ -60,6 +75,23 @@ TRAIN_RUN_DIR=runs/fastgs-all-ce-jitter-YYYYMMDD-HHMMSS \
 For a small CPU smoke run, set `LVSM_DEVICE=cpu` and `TRAIN_EPOCHS` to a
 short budget, and point `TRAIN_DATA_DIR` to a matching reduced cache and
 manifest. For GPU memory control, `JITTER_CANDIDATE_BATCH_SIZE` defaults to 1.
+
+## Perceiver on image features
+
+`train_other_models.py` trains the Perceiver head on patch features of a frozen image backbone, by default DINOv2 ViT-S/14.
+
+```bash
+GAIN_TIERS=fixed python train_other_models.py \
+  --dataset data/fastgs-a-to-l/all-14view.jsonl \
+  --split-file data/fastgs-a-to-l/split.json \
+  --output runs/my-perceiver-dinov2
+```
+
+`GAIN_TIERS` chooses the [gain tiers](#gain-tiers). The model predicts a distribution over 32 gain bins. Its loss, in `src/models/losses.py`, adds HL-Gauss on the gain, a soft tier loss, and a ListNet ranking of the candidates in each view set. Every view set therefore needs the same number of candidates.
+
+The backbone runs once per image. Its features are saved beside the dataset, or in `--features`, and later runs reuse them. The cache is found by image path, so choose a new folder if the images change.
+
+Training stops after `--patience` epochs without a better validation loss, then tests the best epoch. The output folder holds `model.pt`, `result.json` with settings and scores, and `test_output.pt`. `evaluate.py` and `predict.py` can't read this checkpoint.
 
 ## TensorBoard
 
