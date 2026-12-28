@@ -17,6 +17,7 @@ import traceback
 
 from blender_worker import check_output_frame
 from bounding_box_initialization import restore_bounding_box_points
+from evaluate_metrics import copy_redundancy_metrics
 from object_skips import ObjectSkips
 from sampling import (
     candidate_configurations,
@@ -658,6 +659,8 @@ def run_experiment(object_id, object_dir, experiment_id, base_indices, candidate
             }
             if pipeline is not None:
                 pipeline.copy_redundancy(result)
+            elif "metrics" in result:
+                copy_redundancy_metrics(result, result["metrics"], result["reconstructions"])
             save_json(result_path, result)
             continue
 

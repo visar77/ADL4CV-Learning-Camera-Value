@@ -10,7 +10,7 @@ test views are used only for the optional reconstruction evaluation.
 From `ObjaverseRenderer/`, run:
 
 ```bash
-conda activate visarfastgs
+conda activate adl4cv-learning
 python demo/demo_introduction/run_demo.py
 ```
 

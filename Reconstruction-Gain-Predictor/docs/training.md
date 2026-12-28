@@ -8,7 +8,7 @@ Each row represents a context and a candidate view. Training filters renderer re
 
 ## Object splits
 
-The default is a seeded 80/10/10 whole-object split, rounded with at least one validation and one test object. Use `--seed` to set the seed. To reuse a particular fold, pass `--split-file` with JSON lists named `train`, `validation`, and `test`. Assign each manifest object once. Archived whole-object folds identify actions through their study's action index, whose scene IDs can supply the corresponding object lists.
+The default is a seeded 80/10/10 whole-object split, rounded with at least one validation and one test object. Use `--seed` to set the seed. To reuse a particular fold, pass `--split-file` with JSON lists named `train`, `validation`, and `test`. Assign each manifest object once. The default split is not the cohort split of the [baseline benchmark](../baselines/BASELINES.md), so scores of the two are not comparable. Archived whole-object folds identify actions through their study's action index, whose scene IDs can supply the corresponding object lists.
 
 The optimizer is AdamW with learning rate 0.003 and weight decay 0.1. It uses the full training split by default. Pass `--batch-size 64` or `--batch-size 128` to shuffle the training actions each epoch using the run seed and take one optimizer step per batch, including the final partial batch. An epoch still covers the full training split. The epoch's training loss is averaged over samples.
 
@@ -28,7 +28,9 @@ and direction, reused for that camera in every context and candidate
 slot. The cap is 1.5° or 30% of its nearest-neighbor separation, whichever
 is smaller. The original RGB is paired with the jittered pose. The
 launcher recomputes the frozen LVSM embeddings for the training partition
-and uses the original cache for validation and test.
+and uses the original cache for validation and test. The optional jitter of
+the trained baseline heads is a different one. It moves cameras by up to a
+quarter of the nearest-neighbor separation, without a cap in degrees.
 
 CUDA is the default for LVSM extraction. The head fits on CPU. The
 launcher looks for the exact weights named by the cache, then the
@@ -77,6 +79,6 @@ For `--output checkpoints/lvsm.pt`, use `tensorboard --logdir checkpoints/tensor
 python evaluate.py --checkpoint checkpoints/lvsm.pt --output checkpoints/lvsm.test.json
 ```
 
-The checkpoint carries calibration, training-only embedding normalization, exact split IDs, and artifact references. Evaluation detects changed observations and uses the saved LVSM cache configuration. It reports modal tier accuracy, top-3 tier accuracy, within-one tier accuracy, RPS, within-context Spearman, and single-camera selection regret in dB. `top3_accuracy` checks whether the true tier is among the three highest-probability tiers, with ties ordered by increasing tier index. `within_one` checks whether the most probable tier is at most one tier from the true tier. The ranking metrics use expected tier and average across objects. Set `--dataset`, `--views-root`, or `--features` to point to relocated inputs.
+The checkpoint carries calibration, training-only embedding normalization, exact split IDs, and artifact references. Evaluation detects changed observations and uses the saved LVSM cache configuration. It reports modal tier accuracy, top-2 and top-3 tier accuracy, within-one tier accuracy, RPS, within-context Spearman, and single-camera selection regret in dB. `top2_accuracy` and `top3_accuracy` check whether the true tier is among the two or three highest-probability tiers, with ties ordered by increasing tier index. `within_one` checks whether the most probable tier is at most one tier from the true tier. The ranking metrics use expected tier and average across objects. Set `--dataset`, `--views-root`, or `--features` to point to relocated inputs.
 
 Use the [regression archive](../experiments/regressor/README.md) for regression-format checkpoints and the [ordinal study](../experiments/cluster_34_ordinal/SUMMARY.md) for saved research runs.

@@ -4,12 +4,12 @@ Rank possible camera views before acquiring their RGB images. The classifier map
 
 ## Train and evaluate
 
-Run the commands from this directory in an environment with `pip install -r requirements.txt`. Only the RRI labels of the [baselines](baselines/BASELINES.md) need `scipy`. The workspace's 34-object export can reuse its LVSM cache and the source images in `../cluster_34/views`.
+Run the commands from this directory in an environment with `pip install -r requirements.txt`. Only the RRI labels of the [baselines](baselines/BASELINES.md) need `scipy`. The example uses the 34-object export, with its LVSM cache and source images in `data/cluster_34/`. Datasets are not in Git.
 
 ```bash
 python train.py \
   --dataset data/cluster_34/complete-34-psnr.jsonl \
-  --views-root ../cluster_34/views \
+  --views-root data/cluster_34/views \
   --features data/cluster_34/lvsm/features.pt \
   --output checkpoints/lvsm.pt
 
@@ -41,6 +41,8 @@ Each candidate gets six probabilities, a most likely tier, an expected tier used
 | [Regression commands](experiments/regressor/README.md) | Archived training, evaluation, prediction, baselines, and manifest migration |
 | [34-object ordinal study](experiments/cluster_34_ordinal/SUMMARY.md) | Matched classifier and regressor results, including prior checkpoint formats |
 
+The numbers in different guides are not comparable with each other. The baselines use 1,400 objects, 14 test views and fixed cohorts for validation and test. `experiments/fastgs_ijkl_split` uses the same data and cohorts. The 34-object studies and the other `fastgs_*` experiments use earlier data with eight test views and their own object splits.
+
 Manifests and checkpoints use relative artifact paths. Keep the same relative layout when moving a run, or supply the dataset, views, and feature paths to `evaluate.py`.
 
-Run the CPU test suite with `python -m unittest discover -s tests -v`. The independent LVSM verifier `python -m tests.verify_lvsm --checkpoint path/to/weights.pt` requires pretrained weights.
+Generated results are not tracked. Each experiment guide lists the commands that recreate them, and its `results/` links work once those commands have run.

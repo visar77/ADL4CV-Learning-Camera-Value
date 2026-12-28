@@ -75,9 +75,6 @@ for object_id in "${objects[@]}"; do
     # A failed reconstruction does not stop the others; a resubmission retries it.
     python -B -u ObjaverseRenderer/orchestrator.py --object-id "$object_id" --continue-on-error || status=1
   fi
-  # Redundancy candidates repeat the base, so they get the base's scores.
-  python -B ObjaverseRenderer/remaining_objects.py fill-redundancy \
-    --run-root "$run_root" --results-root "$run_root/results" || status=1
   # The six cube-face views complete the 14 test views (8 corners + 6 faces).
   python -B -u ObjaverseRenderer/render_face_views.py --run-root "$run_root" \
     --threads "$threads" --object-id "$object_id" || status=1

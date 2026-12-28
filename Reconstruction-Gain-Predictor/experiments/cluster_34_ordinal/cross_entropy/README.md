@@ -1,5 +1,7 @@
 # Cross entropy versus ordinal BCE for camera gain prediction
 
+The linked files under `results/` are generated and not tracked. The commands below recreate them.
+
 **Softmax CE gave the highest class accuracy. Ordered CE generally gave the
 best camera choices.** For the validation-selected LVSM models, ordered CE
 reduced selection regret relative to ordinal BCE in all six split-and-scale

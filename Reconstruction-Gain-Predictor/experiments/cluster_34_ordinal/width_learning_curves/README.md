@@ -1,5 +1,7 @@
 # Training size and head width for 11-class gain prediction
 
+The linked files under `results/` are generated and not tracked. The commands below recreate them.
+
 Adding training objects improved held-out-object accuracy and camera ranking
 for both losses at both widths. Most of the improvement came by 14 objects.
 Widening the head from 32 to 128 units increased trainable parameter count

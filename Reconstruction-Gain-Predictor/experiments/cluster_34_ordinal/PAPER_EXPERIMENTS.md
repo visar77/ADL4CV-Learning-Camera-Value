@@ -1,5 +1,7 @@
 # Predicting the reconstruction gain of an additional camera view
 
+The linked files under `results/` are generated and not tracked. The commands in [SUMMARY.md](SUMMARY.md) and the linked study guides recreate them.
+
 We evaluated whether predicting a gain tier improves the ordering of candidate cameras over directly regressing their PSNR gains. We distinguish two uses of the predictor. Ranking all candidates is useful when several views are under consideration. If only one view can be acquired, the relevant quantity is the measured gain lost by choosing that view over the best available one. On unseen objects, classification improved the ordering for a matched LVSM architecture. A regressor trained explicitly on within-context gain differences made the best single-camera choices.
 
 ## Experimental protocol

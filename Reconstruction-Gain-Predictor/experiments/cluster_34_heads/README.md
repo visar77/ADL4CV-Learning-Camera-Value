@@ -1,5 +1,7 @@
 # Reconstruction gains and cached LVSM heads on 34 objects
 
+The linked files under `results/` and `output_cluster_34/` are generated and not tracked. The commands below recreate them.
+
 The expanded cluster run contains **34 objects, 340 base reconstructions and
 3,400 unique candidate actions**. In held-out-object tests, adding training
 objects improved camera ranking more consistently than it improved the
@@ -139,8 +141,9 @@ NumPy and Matplotlib.
 
 The export reads local cluster reconstruction results, the cluster manifest,
 and the archived nine-object `ObjaverseRenderer/experiments/metric_distributions/output/actions.csv`.
-The saved 34-object distributions and cohort comparison are versioned in
-`output_cluster_34/`. Training and refitting regenerate the local
+It expects the reconstruction results in `cluster_34/results/` at the
+workspace root and needs scores that include LPIPS, which the current
+evaluator no longer writes. Training and refitting regenerate the local
 checkpoints used for model replay.
 
 ```bash
@@ -165,8 +168,10 @@ preserve earlier runs. Training audits all 4,080 manifest/cache identities
 against the local copied camera metadata and **1,326 image hashes**, joins
 all 3,400 scored candidates against the source distribution data, and
 excludes 680 redundant base-view controls. The study uses 340 existing
-encoder states. The copied manifest has three PSNR aliases and cluster
-paths. Input preparation validates the aliases and rebases a temporary
+encoder states. The manifest, cache and images are read from
+`data/cluster_34/`. They were exported with an earlier manifest builder and
+cannot be rebuilt with `dataset.py`. The manifest has three PSNR aliases and
+cluster paths. Input preparation validates the aliases and rebases a temporary
 manifest for the local loader.
 
 Completed **630 model fits** and **409,500 saved held-out predictions**

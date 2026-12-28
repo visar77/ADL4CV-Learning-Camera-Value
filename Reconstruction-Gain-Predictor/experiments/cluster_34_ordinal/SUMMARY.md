@@ -1,5 +1,10 @@
 # Ordinal and regression targets for camera gain prediction
 
+The linked files under `results/` are generated and not tracked. The commands below recreate them.
+
+These studies compare five and ten positive tiers. The current classifier in
+`src/` uses five positive tiers plus tier 0.
+
 On the 34-object corpus, **ten positive tiers were the better ordinal target
 overall**. The ten-tier head usually recovered more of the gain magnitude
 and gave the lowest selection regret of the validation-selected classifiers
@@ -324,7 +329,9 @@ reference predictions for the object and original-nine folds. Rebuilding
 the historical comparison table uses the local nine-object
 `cached_gain_generalization/results/summary.csv` and
 `cached_gain_generalization/results/prediction_diagnostics/regression_summary.csv`.
-The committed table already records that comparison.
+Create both first with `run.py`, `summarize.py` and `diagnostics.py` in
+`experiments/cached_gain_generalization/`, in that order. Without them
+`analyze_ordinal.py` stops at this table, after it has written all others.
 
 ```bash
 export PYTHONPATH=.:experiments/cluster_34_heads:experiments/cached_gain_generalization

@@ -22,7 +22,6 @@ PROJECT = HERE.parents[1]
 ROOT = PROJECT.parent
 IMPORT = PROJECT / "data/cluster_34"
 DISTRIBUTIONS = ROOT / "ObjaverseRenderer/experiments/metric_distributions"
-CLUSTER = ROOT / "cluster_34"
 
 
 def prepare(output):
@@ -43,10 +42,10 @@ def prepare(output):
                         or record.pop("candidate_metric") != record["candidate_psnr"]):
                     raise ValueError("The exported PSNR aliases do not match their canonical labels.")
                 record["context_image_paths"] = [
-                    str(CLUSTER / Path(path).relative_to("../../../"))
+                    str(IMPORT / Path(path).relative_to("../../../"))
                     for path in record["context_image_paths"]
                 ]
-                record["source_results"] = str(CLUSTER / Path(record["source_results"]).relative_to("../../../"))
+                record["source_results"] = str(IMPORT / Path(record["source_results"]).relative_to("../../../"))
                 destination.write(json.dumps(record) + "\n")
         rebased = load_manifest(local_manifest)
     by_key = {sample_key(s): s for s in rebased if s.label_kind == "retrained"}

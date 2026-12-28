@@ -267,6 +267,14 @@ Score files that exist do not have to be made again. Every step resumes or skips
 The first three write to `data/fastgs-ijkl-full/`, the others to `baselines/output/`. With a `tokens-v3.pt` of the `da3` branch,
 `python -m baselines.coverage --from-tokens <file>` replaces the GPU job for the coverage features.
 
+`build_data` reads the downloads of all 14 sweeps under `data/fastgs-all/hf/<sweep>/`. Fetch each one from the repository root. The first
+sweep has the dataset ID `fastgs-100`, the others have the names in `ObjaverseRenderer/sweeps/` and `fastgs-20-original-80-new`:
+
+```bash
+python3 -B ObjaverseRenderer/sync_reconstruction.py pull --repo NiklasKoch/reconstruction_gains \
+  --dataset-id "$sweep" --destination "Reconstruction-Gain-Predictor/data/fastgs-all/hf/$sweep"
+```
+
 Cluster jobs read and write `/scratch/vc15/$USER/fastgs-ijkl/` (`$data` below) and expect the manifest there as `all-psnr.jsonl`. Results are
 copied back by hand. DA3 has to be installed once on the login node:
 `bash baselines/geometry/prepare_da3.sh /scratch/vc15/$USER/da3-runtime-1.1`.
