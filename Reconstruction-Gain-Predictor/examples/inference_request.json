@@ -2,7 +2,7 @@
   "camera_convention": "blender",
   "context": [
     {
-      "image": "../data/views/Table/images/train/011.png",
+      "image": "../../ObjaverseRenderer/views/Table/images/train/011.png",
       "pose": [
         [
           -0.9541640877723694,
@@ -37,7 +37,7 @@
       ]
     },
     {
-      "image": "../data/views/Table/images/train/006.png",
+      "image": "../../ObjaverseRenderer/views/Table/images/train/006.png",
       "pose": [
         [
           -0.9657150506973267,

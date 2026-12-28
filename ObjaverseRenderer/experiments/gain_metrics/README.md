@@ -1,9 +1,9 @@
 # Gain metrics
 
-Plots the PSNR, relative PSNR, SSIM and LPIPS gain of adding one candidate camera to a base reconstruction. Positive gain means improvement. No GPU needed.
+Plots the PSNR, relative PSNR and SSIM gain of adding one candidate camera to a base reconstruction. Positive gain means improvement. No GPU needed.
 
 ```bash
-python3 ObjaverseRenderer/experiments/gain_metrics.py/plot_gains.py
+python3 ObjaverseRenderer/experiments/gain_metrics/plot_gains.py
 ```
 
 Settings are in `config.json` (override with `--config`, or per setting with `--objects`, `--output`, `--output-name`, `--formats`):

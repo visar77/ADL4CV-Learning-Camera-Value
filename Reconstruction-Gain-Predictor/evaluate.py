@@ -1,42 +1,49 @@
-"""Evaluate exact saved splits using regression and candidate-selection metrics."""
-from __future__ import annotations
-
-from pathlib import Path
+"""Evaluate a classifier on its saved held-out objects."""
 import argparse
 import json
+from pathlib import Path
 
-from gain_predictor.checkpoints import load_run
-from gain_predictor.data.manifest import load_manifest
-from gain_predictor.data.splits import restored_split
-from gain_predictor.devices import resolve_device
-from gain_predictor.metrics import selection_metrics
-from gain_predictor.scoring import score_samples
+import torch
+
+from lvsm_features import FeatureStore
+from src.data.records import signed_gains
+from src.data.splits import load_actions, restore_test
+from src.models.classifier import GainTiers
+from src.utils.checkpoints import load_run
+from src.utils.devices import resolve_device
+from src.utils.scoring import classify, classifier_inputs, classification_metrics
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--checkpoint", type=Path, required=True)
     parser.add_argument("--dataset", type=Path)
-    parser.add_argument("--split", choices=("train", "validation", "test"), default="test")
     parser.add_argument("--features", type=Path)
-    parser.add_argument("--lvsm-checkpoint", type=Path)
-    parser.add_argument("--device", default="auto")
+    parser.add_argument("--views-root", type=Path)
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--device", default="auto")
     args = parser.parse_args(argv)
-    args.device = resolve_device(args.device)
-    checkpoint, model = load_run(args.checkpoint, args.device)
-    samples = restored_split(load_manifest(args.dataset or Path(checkpoint["dataset_path"])), checkpoint, args.split)
-    if not samples:
-        raise ValueError(f"The {args.split} split is empty in {checkpoint['mode']} mode. "
-                         "Use --split train to inspect an overfitting run.")
-    prediction = score_samples(checkpoint, model, samples, args.features, args.device, args.lvsm_checkpoint)
-    report = {"mode": checkpoint["mode"], "split": args.split,
-              **selection_metrics(samples, prediction, checkpoint["target"])}
-    text = json.dumps(report, indent=2, allow_nan=False)
-    print(text)
+    device = resolve_device(args.device)
+    run, model = load_run(args.checkpoint, device)
+    dataset = args.dataset or run["dataset_path"]
+    samples = restore_test(load_actions(dataset, args.views_root or run.get("views_root")), run)
+    store = None
+    if run["model_kind"] == "lvsm":
+        store = FeatureStore(args.features or run["features_path"])
+        if store.identity != run["feature_identity"]:
+            raise ValueError("The feature cache does not match the classifier checkpoint.")
+    elif args.features is not None:
+        parser.error("--features is unused for pose-only evaluation.")
+    with torch.inference_mode():
+        prediction = classify(model, classifier_inputs(samples, store).to(device), run)
+    gains = signed_gains(samples)
+    tiers = GainTiers(run["db_cutoffs"], run["db_representatives"]).levels(gains)
+    report = classification_metrics(samples, prediction, gains, tiers)
+    payload = json.dumps(report, indent=2, allow_nan=False)
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(text)
+        args.output.write_text(payload + "\n")
+    print(payload)
     return report
 
 

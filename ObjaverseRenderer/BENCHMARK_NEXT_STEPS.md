@@ -16,7 +16,7 @@ candidate actions are blindspot, next, and random. See the [README](README.md#ma
 for input selection, config fields, output layout, and report interpretation.
 
 Review `benchmarks/comparison_base_cloud_and_fresh_candidates/report/` for
-per-candidate PSNR/SSIM/LPIPS, gain deltas, runtime, and selection-fidelity
+per-candidate PSNR/SSIM, gain deltas, runtime, and selection-fidelity
 statistics. Inspect rendered images before deciding whether the faster adapted
 procedure is acceptable. A speedup does not establish equivalent quality or
 fresh-training view-selection fidelity. Rerunning the same command resumes

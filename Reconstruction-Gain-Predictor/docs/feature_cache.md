@@ -1,57 +1,50 @@
-# Frozen feature caching
+# Prepare and cache LVSM inputs
 
-Run commands from the project directory.
-
-For cached-backbone training, encodes each distinct context once, decodes its candidate cameras, and saves embeddings. Repeating extraction reuses completed context/candidate files. **This step accelerates training; direct inference performs the backbone computation internally.** Baselines and the CNN skip it.
-
-Production LVSM extraction on a CUDA machine, followed by head training:
+Run the commands from the predictor directory.
 
 ```bash
-python cache_features.py --dataset data/processed/table.jsonl \
-  --output data/features/lvsm512 --image-size 512 --lvsm-latent-tokens 3072 \
-  --device cuda --precision bf16
+python dataset.py --results-root /path/to/results --views-root /path/to/views \
+  --output data/processed/objects.jsonl
 
-python train.py --dataset data/processed/table.jsonl --model cached \
-  --features data/features/lvsm512/features.pt --mode context --epochs 100
+python lvsm_features.py --dataset data/processed/objects.jsonl \
+  --output data/features/objects --device cuda --precision bf16
 ```
 
-The **frozen backbone** turns context RGB/cameras and candidate cameras into a 768-dimensional candidate-conditioned embedding. The small trainable head maps that embedding to reconstruction gain; the backbone is not optimized during head training.
+The builder records measured base and candidate PSNR, camera calibration, and reconstruction provenance. It skips failed or skipped experiments and experiments awaiting base PSNR. By default the PSNR is averaged over the eight cube-corner test views. Pass `--metrics-key metrics_14view` to use all 14 views (corners and cube faces), as in the [baseline benchmark](../baselines/BASELINES.md). Do not mix the two in one dataset. The manifest's `.audit.json` lists the skipped experiments and their reasons. The cache maps each input to its frozen, candidate-conditioned LVSM embedding. Extraction encodes a context once, decodes the candidate cameras in batches, and resumes from saved context and candidate tensors.
 
-| Phase | Does LVSM run? |
-|---|---|
-| `prepare_data.py` | No; assembles metadata/labels only. |
-| First `cache_features.py` run | Yes: one encoding per unique context, then candidate decoding. |
-| Repeat extraction with complete cache | No; reuses cached embeddings, even if backbone weights are absent. |
-| Cached-head training, including rolling validation | No; uses embeddings already loaded in memory. |
-| Direct inference on new images/cameras | Yes; loads weights once and shares context encoding across candidates. |
-| Offline evaluation/inference | Uses a valid cache when available; otherwise computes features online. |
+Use an existing `features.pt` directly for training and evaluation. Cache identity checks include camera metadata, RGB contents, LVSM settings, and the weight digest. For imported manifests, `--views-root` points at the local views directory containing the object subdirectories. To combine several sweeps, link their object folders into one views root and one results root before running `dataset.py`.
 
-The first cache build is the long step: it may download roughly 2 GB of weights, hash source files, then run encoding/decoding. At 512 resolution each image produces 4,096 tokens; the encoder processes `3072 + 4096 × context_views` tokens through full attention. Many views and CPU execution are especially expensive. Phase messages print **before** this work starts, and the timing JSON separates hashing, loading, encoding, and decoding. Head-training epochs do not rebuild this cache.
+LVSM defaults to 512-pixel inputs and 3,072 latent tokens. It downloads the official checkpoint if needed. Use `--lvsm-checkpoint` for an existing weight file and `--candidate-batch-size` to control decoder memory. A complete cache can be reused without the checkpoint when its recorded weight path matches. `--image-size` and `--lvsm-latent-tokens` can reduce extraction cost for smoke tests. The pose-only classifier uses camera metadata and skips LVSM extraction.
 
-The official `lvsm_scene_encoder_decoder_res512.pt` weights download if missing. `--lvsm-checkpoint` selects another location/checkpoint. The 3,072 latent tokens are the pretrained model's learned scene-representation capacity; each token has 768 features. `--candidate-batch-size` controls decoder memory.
+## Proposed spatial pooling
 
-For a **CPU integration/overfitting smoke test**:
+The current LVSM decoder sees the context latents and the rays of the
+candidate camera. At 512×512 with 8×8 patches, it produces a 64×64 grid
+of 768-dimensional candidate patch features. The current readout averages
+that grid into one 768-dimensional vector, so the classifier receives the
+same vector for any arrangement of the same patch features.
 
-```bash
-python cache_features.py --dataset data/processed/table.jsonl --num-samples 8 \
-  --output data/features/lvsm_smoke --image-size 16 --lvsm-latent-tokens 4 --device cpu
+The proposed readout averages patches inside four image quadrants and
+keeps their spatial order. A **shared** linear layer maps each of the
+four 768-dimensional region vectors to 32 channels. Each channel learns
+four logits, one per region. A softmax over the regions gives a weighted
+sum of the four responses for that channel. GELU, dropout, and the final
+six logits follow the weighted sum.
 
-python train.py --dataset data/processed/table.jsonl --num-samples 8 \
-  --model cached --features data/features/lvsm_smoke/features.pt --mode overfit \
-  --epochs 200 --scheduler none --early-stopping-patience 0
+```text
+context RGB + context poses + candidate rays
+  -> frozen LVSM -> candidate patch grid [64, 64, 768]
+  -> ordered quadrant averages [4, 768]
+  -> shared linear projection [4, 32]
+  -> learned weighted sum over quadrants [32]
+  -> GELU -> dropout -> six gain logits
 ```
 
-Reduced resolution/latent counts change pretrained behavior; this smoke test does not validate production feature quality. Full-size CPU extraction is expensive. FP32 is the default portable precision. Optional BF16 also works on CPU; on a GPU without BF16 support, execution falls back to FP32 with a notice and possible small numerical differences.
-
-The cache contains `features.pt`, phase timings, and resumable context/candidate files. Content/configuration hashes reject incompatible entries. Partial extraction covers only selected samples; match training selection flags or extract the whole manifest.
-
-## Adding a backbone
-
-Implement `FeatureBackbone` from `gain_predictor.models.backbone`, with
-`encode_context()` and `decode_candidates()`. Context state is a dictionary of
-tensors; candidate embeddings have shape `[B,Q,D]`. Pass its factory to
-`gain_predictor.feature_cache.extract_features()`, or register it with
-`gain_predictor.models.register_backbone()`. The built-in CLI and checkpoint
-loader use the LVSM constructor arguments; another adapter must accept those
-arguments or provide its own extraction entry point. Head training accepts any
-embedding width and needs no backbone-specific changes.
+The 128 extra weights start at zero, yielding uniform region weights.
+Because the projection is shared and linear, this starts from the
+global-mean head's computation when the head weights match. The learned
+weights are shared across examples, while each candidate camera produces
+its own region features. A view with useful structure concentrated in
+one region can then contribute differently from a view whose features
+are spread uniformly. The candidate input consists of its rays, so no
+candidate RGB is needed.

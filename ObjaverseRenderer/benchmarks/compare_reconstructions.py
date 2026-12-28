@@ -6,7 +6,7 @@ import math
 from pathlib import Path
 from statistics import mean
 
-METRICS = ("PSNR", "SSIM", "LPIPS")
+METRICS = ("PSNR", "SSIM")
 
 
 def metric_values(result, name):
@@ -14,7 +14,7 @@ def metric_values(result, name):
         raise ValueError(f"Missing metrics for {name}; run evaluate_metrics.py first")
     values = result["metrics"][name].get("averages", {})
     if any(key not in values or not math.isfinite(values[key]) for key in METRICS):
-        raise ValueError(f"Missing/nonfinite PSNR, SSIM or LPIPS for {name}")
+        raise ValueError(f"Missing/nonfinite PSNR or SSIM for {name}")
     if not result["metrics"][name].get("per_view"):
         raise ValueError(f"Missing per-view metrics for {name}")
     provenance = result.get("metrics_provenance", {}).get(name, {})
@@ -27,8 +27,7 @@ def metric_values(result, name):
 
 
 def gains(metrics, baseline):
-    return {key: (baseline[key] - metrics[key] if key == "LPIPS" else metrics[key] - baseline[key])
-            for key in METRICS}
+    return {key: metrics[key] - baseline[key] for key in METRICS}
 
 
 def timing(reconstruction):
@@ -268,7 +267,7 @@ def build_report(results_root, reference_id, method_ids=None, allow_incomplete=F
                               "mean_selected_view_regret_db": mean(item["summary"]["selected_view_regret_db"] for item in selected)}
     return {"schema_version": 1, "reference": reference_id,
             "timing_definition": "training subprocess wall time; evaluation excluded",
-            "gain_reference": "same unchanged original base PLY", "lpips_gain": "base minus candidate",
+            "gain_reference": "same unchanged original base PLY",
             "comparisons": comparisons, "overall": overall, "missing_contexts": missing}
 
 
@@ -277,12 +276,12 @@ def formatted(value, digits=4):
 
 
 def text_report(report):
-    lines = ["Matched reconstruction benchmark", "Positive PSNR/SSIM/LPIPS delta means the method is better than fresh; LPIPS gain is a decrease.",
+    lines = ["Matched reconstruction benchmark", "Positive PSNR/SSIM delta means the method is better than fresh.",
              "Times are training subprocess wall seconds (startup, loading, training and saving); evaluation excluded.", ""]
     for comparison in report["comparisons"]:
         lines.append(f"Object: {comparison['object_id']} | Experiment: {comparison['experiment_id']} | {comparison['method']} vs {comparison['reference']}")
         lines.append(f"Paired candidates: {len(comparison['rows'])} (redundancy controls and duplicate actions excluded); gains use the original base.")
-        header = ["Candidate", "Fresh sec", "Method sec", "Method-fresh PSNR gain", "Method-fresh SSIM gain", "Method-fresh LPIPS gain"]
+        header = ["Candidate", "Fresh sec", "Method sec", "Method-fresh PSNR gain", "Method-fresh SSIM gain"]
         values = [[r["candidate"], formatted(r["reference_seconds"], 2), formatted(r["method_seconds"], 2),
                    *(formatted(r["delta_gain"][m]) for m in METRICS)] for r in comparison["rows"]]
         s = comparison["summary"]
@@ -294,16 +293,16 @@ def text_report(report):
         lines.extend(" | ".join(value.ljust(widths[i]) for i, value in enumerate(row)) for row in values)
         lines.append(f"Candidate training wall time: {formatted(s['reference_candidate_seconds'], 2)}s -> {formatted(s['method_candidate_seconds'], 2)}s "
                      f"({formatted(s['time_saved_percent'], 1)}% saved; {formatted(s['speedup'], 2)}x speedup)")
-        lines.append("Mean gain over original base (PSNR / SSIM / LPIPS): " + comparison["reference"] + " " +
+        lines.append("Mean gain over original base (PSNR / SSIM): " + comparison["reference"] + " " +
                      " / ".join(formatted(s["mean_reference_gain"][m]) for m in METRICS) + "; " + comparison["method"] + " " +
                      " / ".join(formatted(s["mean_method_gain"][m]) for m in METRICS))
         lines.append(f"Negative PSNR gains: fresh {s['negative_psnr_gains_reference']}/{len(values)-1}; method {s['negative_psnr_gains_method']}/{len(values)-1}. "
                      f"PSNR gain MAE {formatted(s['gain_mae']['PSNR'])} dB; rank correlation {formatted(s['psnr_spearman'])}; "
                      f"top-choice agreement {formatted(s['psnr_top_choice_agreement'])}; selection regret {formatted(s['selected_view_regret_db'])} dB.")
         if s["base_control_gain"] is not None:
-            lines.append("Base-only adaptation gain (PSNR / SSIM / LPIPS): " +
+            lines.append("Base-only adaptation gain (PSNR / SSIM): " +
                          " / ".join(formatted(s["base_control_gain"][m]) for m in METRICS))
-            lines.append("Mean candidate gain over adapted base-only control (PSNR / SSIM / LPIPS): " +
+            lines.append("Mean candidate gain over adapted base-only control (PSNR / SSIM): " +
                          " / ".join(formatted(s["mean_method_gain_over_control"][m]) for m in METRICS))
         lines.append(f"Shared base: {formatted(s['shared_base_seconds'], 2)}s; initialization preparation: {formatted(s['initialization_preparation_seconds'], 2)}s; "
                      f"optional base-only control: {formatted(s['base_control_seconds'], 2)}s (separate from candidate totals).")
@@ -322,7 +321,7 @@ def text_report(report):
     lines.append("All contexts (candidate-weighted means)")
     for method, s in report["overall"].items():
         lines.append(f"{method}: {s['contexts']} contexts, {s['paired_candidates']} pairs, {formatted(s['speedup'], 2)}x speedup, "
-                     f"PSNR/SSIM/LPIPS gain delta " + " / ".join(formatted(s["mean_delta_gain"][m]) for m in METRICS))
+                     f"PSNR/SSIM gain delta " + " / ".join(formatted(s["mean_delta_gain"][m]) for m in METRICS))
         lines.append(f"Context-weighted top-choice agreement {formatted(s['mean_psnr_top_choice_agreement'])}; "
                      f"mean selection regret {formatted(s['mean_selected_view_regret_db'])} dB.")
     if report["missing_contexts"]:

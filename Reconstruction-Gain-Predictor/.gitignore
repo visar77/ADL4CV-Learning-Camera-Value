@@ -7,4 +7,3 @@ __pycache__/
 *.pth
 *.ckpt
 *.safetensors
-/da3_geometry/

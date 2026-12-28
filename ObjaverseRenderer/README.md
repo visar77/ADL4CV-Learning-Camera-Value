@@ -29,7 +29,7 @@ No FastGS source modifications are required.
 
 FastGS defaults to the sibling checkout `../FastGS`. Training/evaluation commands
 accept `--fastgs-dir /path/to/FastGS` and `--python /path/to/gpu-env/bin/python`.
-Activate that environment when invoking standalone GPU checks. Update the whole
+Update the whole
 repository checkout, including the helper modules, rather than copying a single
 entry-point script.
 
@@ -167,7 +167,7 @@ and bottom lights, reference rotations/energy choices, shadows disabled, and
 specular factor 1.0. It retains original GLB materials and the factory world.
 Cycles uses 128 samples, diffuse/glossy bounces 1, transparent/transmission
 bounces 3, filter width 0.01, denoising, and transparent film. See
-[LIGHTING.md](LIGHTING.md) for the reference and optional Blender parity check.
+[LIGHTING.md](LIGHTING.md) for the reference.
 
 Lighting is sampled once per object and fixed across that object's views.
 There is **no explicit lighting RNG seed**: rerendering may change energies.
@@ -242,10 +242,9 @@ the seeded ring and mark the first/most recent base camera.
 
 ## Matched benchmarking
 
-The matched comparison and run-to-run variability reports still require saved
-LPIPS scores alongside PSNR and SSIM. With the current evaluator, fresh runs
-reach report generation without the required LPIPS scores. Use `--dry-run` to
-validate a new plan.
+Reports use PSNR and SSIM. The saved report under
+`benchmarks/comparison_base_cloud_and_fresh_candidates/report/` is from an
+earlier version and also contains LPIPS. Use `--dry-run` to validate a new plan.
 
 The benchmark entry point is
 [comparison_base_cloud_and_fresh_candidates.py](benchmarks/comparison_base_cloud_and_fresh_candidates.py).
@@ -263,7 +262,7 @@ trains each selected candidate in two ways:
 | `base-cloud-3k` | The exact shared base PLY, with a fresh optimizer | 3000 |
 
 Both candidates use exactly the same base views, added view, and held-out test
-corpus. The report includes absolute PSNR/SSIM/LPIPS, gains over the shared base,
+corpus. The report includes absolute PSNR/SSIM, gains over the shared base,
 paired gains versus fresh training, and training times. Candidate rankings and
 selection regret are also reported when the context has multiple candidates.
 Candidates are paired by their deterministic strategy/action IDs (for example
@@ -278,8 +277,8 @@ python benchmarks/comparison_base_cloud_and_fresh_candidates.py \
 ```
 
 Without filters, the `objects` and `experiments` lists in the matching config
-are selected. The config must list only the experiments you want to run; its
-default experiment is `random_3_seed_77`. Repeat `--object-id` or
+are selected. The config must list only the experiments you want to run; by
+default it lists two objects and six experiments. Repeat `--object-id` or
 `--experiment-id` to select more than one and override the corresponding config
 list. The script accepts `--views-root`,
 `--experiments-dir`, `--fastgs-dir`, and `--python` when the standard paths
@@ -310,7 +309,7 @@ Each object/experiment gets one base reconstruction, which is preserved and
 reused to initialize every selected candidate adaptation and repetition. It is
 evaluated once. Selecting `base` includes this shared model as the first base
 repetition. Base and candidate iteration counts follow `training_config.json`.
-The report summarizes Gaussian counts and PSNR/SSIM/LPIPS means, population
+The report summarizes Gaussian counts and PSNR/SSIM means, population
 standard deviations, and ranges for each selected target and method.
 
 Preview the run plan.
@@ -342,8 +341,7 @@ rejected so that results from different protocols cannot be mixed. Evaluation us
 Rerunning the benchmark with the same configuration reuses completed training
 and evaluation outputs and regenerates the report.
 
-Positive PSNR/SSIM/LPIPS gain means improvement; LPIPS gain is base minus
-candidate. The comparison's `delta_gain` is adapted gain minus fresh gain, so
+Positive PSNR/SSIM gain means improvement. The comparison's `delta_gain` is adapted gain minus fresh gain, so
 negative values indicate worse gains after adaptation. Training times exclude
 evaluation and rendering. Inspect rendered test images as well as metrics;
 measured speed does not imply acceptable reconstruction quality or equivalent
@@ -357,7 +355,8 @@ contains the run manifest. The four data directories are relative to
 `run_root` unless given as absolute paths. Relative `run_root`,
 `experiments_dir`, `objects_manifest`, and `base_cloud_ply` paths resolve from
 `ObjaverseRenderer/`.
-The bundled configuration uses `/scratch/vc15/${USER}/fastgs-100-objects`.
+The bundled configuration uses `/scratch/vc15/${USER}/fastgs-20-original-80-new`.
+Set `FASTGS_SWEEP` to a name from [sweeps/](sweeps/) to use another one.
 To preview the full schedule on the login node, run these from the repository root.
 
 ```bash
@@ -544,6 +543,24 @@ done
 wait
 ```
 
+#### Reconstructions from scratch on a 300-view lattice
+
+`bash full_reconstruction.sh` reconstructs 10 objects of cohort L with three
+experiments each. Unlike the production sweeps, every candidate is trained
+from scratch for 30,000 iterations instead of 3,000 iterations from the base,
+and the training lattice has 300 views. The gains of the two protocols are
+not interchangeable. All 14 test views are scored.
+
+#### Every remaining pose as a candidate
+
+`bash run_sphere_inference_sync.sh` takes 10 random objects of cohort L with
+their three experiments and reconstructs one candidate for every lattice pose
+outside the base views. Candidates start from the base like in the production
+sweeps. All 14 test views are scored. `--dry-run` shows the selection.
+
+Both scripts submit a GPU job and a sync job. Run the same command again to
+resume, and use `--help` for the options.
+
 #### Pipelined reconstruction
 
 `FASTGS_PIPELINED=1 bash run_reconstruction_sync.sh` opts into the pipeline
@@ -656,8 +673,8 @@ python3 -B ObjaverseRenderer/sync_reconstruction.py pull \
   --repo "$hf_repo" --dataset-id "$dataset_id" --destination "$HOME/fastgs-data"
 
 cd Reconstruction-Gain-Predictor
-python prepare_data.py --views-root "$HOME/fastgs-data/current/views" \
-  --results-root "$HOME/fastgs-data/current/results" --object-id 'Wood Box'
+python dataset.py --views-root "$HOME/fastgs-data/current/views" \
+  --results-root "$HOME/fastgs-data/current/results" --output data/manifest.jsonl
 ```
 
 ## Implementation layout
@@ -676,18 +693,7 @@ python prepare_data.py --views-root "$HOME/fastgs-data/current/views" \
 Generated objects, corpora, reconstruction/results trees, benchmark outputs,
 and Python caches are excluded by `.gitignore` for the standard output names.
 
-## Verification and limits
-
-```bash
-python -m unittest discover -s tests -v
-FASTGS_RUN_GPU_TESTS=1 FASTGS_DIR=../FastGS python -m unittest discover \
-  -s tests -p test_fastgs_adapter_gpu.py -v
-```
-
-The CPU suite tests benchmark configuration/input selection, report matching,
-training orchestration, PLY manipulation, and manifest restoration. The CUDA
-adapter test is opt-in. Passing CPU tests does not establish GPU compatibility,
-reconstruction quality, or measured speedup.
+## Limits
 
 The current implementation does not resume intermediate optimization states,
 expose independent optimizer seeds, or create a separate validation split.

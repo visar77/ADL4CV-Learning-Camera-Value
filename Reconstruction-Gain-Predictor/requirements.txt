@@ -2,3 +2,4 @@ torch
 tensorboard
 numpy
 pillow
+scipy
