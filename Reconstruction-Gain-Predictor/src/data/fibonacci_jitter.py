@@ -7,9 +7,11 @@ import torch
 
 
 class FibonacciJitter:
-    def __init__(self, directions, maximum_degrees=1.5):
+    def __init__(self, directions, maximum_degrees=1.5, neighbor_fraction=.30):
         if not math.isfinite(maximum_degrees) or maximum_degrees <= 0:
             raise ValueError("A positive finite angular cap is required.")
+        if not 0 < neighbor_fraction <= .5:
+            raise ValueError("The neighbor fraction must be in (0, .5] to stay inside the lattice cell.")
         directions = torch.as_tensor(directions, dtype=torch.float64)
         if directions.ndim != 2 or directions.shape[1] != 3 or len(directions) < 2:
             raise ValueError("Expected at least two lattice directions shaped [N,3].")
@@ -21,7 +23,7 @@ class FibonacciJitter:
         self.neighbor_angles = pairwise.amin(1)
         if not (self.neighbor_angles > 1e-5).all():
             raise ValueError("Lattice directions must be distinct.")
-        self.limits = self.neighbor_angles.mul(.30).clamp_max(math.radians(maximum_degrees))
+        self.limits = self.neighbor_angles.mul(neighbor_fraction).clamp_max(math.radians(maximum_degrees))
         z_axis = self.directions.new_tensor([0., 0., 1.])
         x_axis = self.directions.new_tensor([1., 0., 0.])
         reference = torch.where(self.directions[:, 2:].abs() > .999, x_axis, z_axis)

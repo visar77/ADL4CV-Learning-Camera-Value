@@ -4,7 +4,7 @@ Rank possible camera views before acquiring their RGB images. The classifier map
 
 ## Train and evaluate
 
-Run the commands from this directory in an environment with `pip install -r requirements.txt`. The workspace's 34-object export can reuse its LVSM cache and the source images in `../cluster_34/views`.
+Run the commands from this directory in an environment with `pip install -r requirements.txt`. Only the RRI labels of the [baselines](baselines/BASELINES.md) need `scipy`. The workspace's 34-object export can reuse its LVSM cache and the source images in `../cluster_34/views`.
 
 ```bash
 python train.py \
@@ -37,6 +37,7 @@ Each candidate gets six probabilities, a most likely tier, an expected tier used
 | `dataset.py` and `lvsm_features.py` | Manifest construction, LVSM feature extraction, and cache access |
 | `train.py`, `evaluate.py`, `predict.py` | Classifier fitting, held-out evaluation, and direct prediction |
 | `src/data/`, `src/models/`, `src/utils/` | Shared samples, networks, and utilities |
+| [Baselines](baselines/BASELINES.md) | All baselines, their results, and the comparison with a new model |
 | [Regression commands](experiments/regressor/README.md) | Archived training, evaluation, prediction, baselines, and manifest migration |
 | [34-object ordinal study](experiments/cluster_34_ordinal/SUMMARY.md) | Matched classifier and regressor results, including prior checkpoint formats |
 
