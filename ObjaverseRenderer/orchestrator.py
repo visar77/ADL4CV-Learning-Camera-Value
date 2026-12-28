@@ -48,7 +48,8 @@ def load_config():
         config = json.load(file)
     if not isinstance(config, dict):
         raise ValueError(f"Orchestrator config must be a JSON object: {CONFIG_PATH}")
-    config["run_root"] = resolve_config_path(config.get("run_root", "."))
+    # FASTGS_RUN_ROOT moves a run without editing its config, for example for a local test.
+    config["run_root"] = resolve_config_path(os.environ.get("FASTGS_RUN_ROOT") or config.get("run_root", "."))
     for folder in RUN_FOLDERS:
         key = f"{folder}_root"
         config[key] = resolve_config_path(config[key], config["run_root"])
@@ -59,6 +60,8 @@ def load_config():
         count = config["experiments_per_object"]
         if type(count) is not int or count < 1:
             raise ValueError("experiments_per_object must be a positive integer")
+    if "lattice_size" in config and (type(config["lattice_size"]) is not int or config["lattice_size"] < 1):
+        raise ValueError("lattice_size must be a positive integer")
     if config.get("base_cloud_ply") is not None:
         config["base_cloud_ply"] = resolve_config_path(config["base_cloud_ply"])
     return config
@@ -266,6 +269,8 @@ def ensure_views(object_id, rerender, normalize_scene=None, bounding_box_init=No
             command.append("--no-normalize-scene")
         elif bounding_box_init is False:
             command.append("--no-bounding-box-init")
+        if CONFIG.get("lattice_size") is not None:
+            command.extend(["--lattice-size", str(CONFIG["lattice_size"])])
         if cpu_threads is not None:
             command.extend(["--cpu-threads", str(cpu_threads)])
         subprocess.run(command, check=True)
@@ -273,7 +278,11 @@ def ensure_views(object_id, rerender, normalize_scene=None, bounding_box_init=No
             collect_views(object_dir)
     if not (train_manifest.is_file() and test_manifest.is_file()):
         raise FileNotFoundError(f"Rendered train/test manifests not found: {global_dir}")
-    return object_dir, load_json(train_manifest)
+    global_train = load_json(train_manifest)
+    expected = CONFIG.get("lattice_size")
+    if expected is not None and len(global_train["frames"]) != expected:
+        raise ValueError(f"{object_dir} has {len(global_train['frames'])} lattice views, but the config asks for {expected}")
+    return object_dir, global_train
 
 
 @contextmanager
