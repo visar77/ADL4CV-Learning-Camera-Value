@@ -62,3 +62,18 @@ def classification_metrics(samples, prediction, gains, tiers):
         return float(np.mean(scores)) if scores else None
 
     return {**result, "within_context_spearman": macro(0), "selection_regret_db": macro(1)}
+
+
+def view_set_metrics(gains, tier_log_probs, truth, tiers):
+    """Scores of predictions for whole view sets. gains, truth and true tiers: [set,candidate], tier_log_probs: [...,tier].
+
+    Unlike classification_metrics(), the ranking scores average over view sets, not over objects.
+    """
+    hits = tier_log_probs.argsort(dim=-1, descending=True) == tiers[..., None]
+    ranks = [values.argsort(dim=1).argsort(dim=1).float() for values in (gains, truth)]
+    a, b = (rank - rank.mean(dim=1, keepdim=True) for rank in ranks)
+    picked = truth.gather(1, gains.argmax(dim=1, keepdim=True))[:, 0]
+    return {"accuracy": hits[..., 0].float().mean().item(), "top2_accuracy": hits[..., :2].any(dim=-1).float().mean().item(),
+            "log_loss": -tier_log_probs.gather(-1, tiers[..., None]).mean().item(),
+            "spearman": ((a * b).sum(dim=1) / (a.norm(dim=1) * b.norm(dim=1)).clamp(min=1e-8)).mean().item(),
+            "regret_db": (truth.amax(dim=1) - picked).mean().item(), "gain_mae_db": (gains - truth).abs().mean().item()}

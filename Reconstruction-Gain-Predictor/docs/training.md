@@ -93,6 +93,32 @@ The backbone runs once per image. Its features are saved beside the dataset, or 
 
 Training stops after `--patience` epochs without a better validation loss, then tests the best epoch. The output folder holds `model.pt`, `result.json` with settings and scores, and `test_output.pt`. `evaluate.py` and `predict.py` can't read this checkpoint.
 
+## Perceiver14
+
+`train_perceiver14.py` trains two models that predict a distribution over the gain on each of the 14 test views. The mean of the 14 expected gains ranks the candidates.
+
+| `--model` | Reads from the context images | Trained weights |
+| --- | --- | --- |
+| `perceiver14` | DINOv2 features, color and edge numbers per patch, visual hull of the object masks | 5.1 million |
+| `perceiver14v2` | DINOv2 features after blocks 2 and 12, depth maps of VGGT-1B | 1.1 million |
+
+```bash
+python train_perceiver14.py --model perceiver14v2 \
+  --dataset data/fastgs-a-to-l/all-14view.jsonl \
+  --split-file data/fastgs-a-to-l/split.json \
+  --output runs/my-perceiver14v2 --test
+```
+
+**Data.** The manifest needs the scores on all 14 test views: build it with `dataset.py --metrics-key metrics_14view`. The gains on the single views are read from the `results.json` files it refers to, so those must still be there. The images need an alpha channel, all cameras the same intrinsics, and every view set the same number of candidates.
+
+**Tiers.** Both models use the five `fixed` tiers and ignore `GAIN_TIERS`. The tiers have no output of their own. They follow from the mean gain and the spread of the 14 distributions, with a calibration that is fitted on the validation split and saved in the checkpoint.
+
+**Caches.** Features, image maps and depth maps are computed once and saved beside the dataset, or in `--cache`. For the 28,000 images of `fastgs-a-to-l` they take 7 GB for `perceiver14`, and 23 GB for `perceiver14v2`. The depth maps take two to three hours on a laptop GPU, and go on after an interruption. The caches are found by image path and sample ID, so choose a new folder if the images change.
+
+**VGGT** is needed only to build the depth cache. Clone `github.com/facebookresearch/vggt` beside this repository or set `VGGT_ROOT`, and download `model.pt` of `facebook/VGGT-1B` from Hugging Face to the torch hub cache (`~/.cache/torch/hub/checkpoints/`) or set `VGGT_WEIGHTS`.
+
+**Output.** Training stops after `--patience` epochs without a better log loss on validation. The output folder holds `model.pt`, `result.json` with settings and scores, `validation_output.pt`, and with `--test` also `test_output.pt`. `spearman` and `regret_db` average over view sets, not over objects as in `evaluate.py`. `evaluate.py` and `predict.py` can't read these checkpoints.
+
 ## TensorBoard
 
 Each training invocation creates a separate run under `tensorboard/` beside its output checkpoint. The `run_config` prints the exact path under `paths.tensorboard`. To see runs started with `train.sh`, launch TensorBoard from the predictor directory and open `http://localhost:6006`.

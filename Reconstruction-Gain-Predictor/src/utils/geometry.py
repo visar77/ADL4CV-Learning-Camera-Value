@@ -7,6 +7,13 @@ import torch
 CAMERA_VERSION = "opencv-pixel-centers-context-frame-v1"
 COVERAGE_DIM = 4
 RELATIVE_POSE_DIM = 9  # Three offsets and the first two columns of a rotation.
+_CORNER = 3 ** -0.5
+# Directions from the object to the 14 test cameras, in the order of the scores in results.json: the cube corners of
+# "metrics", then the cube faces of "face_metrics". The same as in ObjaverseRenderer/sampling.py.
+TEST_VIEW_DIRECTIONS = (
+    *((x, y, z) for x in (-_CORNER, _CORNER) for y in (-_CORNER, _CORNER) for z in (-_CORNER, _CORNER)),
+    (1.0, 0.0, 0.0), (-1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, -1.0, 0.0), (0.0, 0.0, 1.0), (0.0, 0.0, -1.0),
+)
 
 
 def relative_camera_poses(poses: Tensor, candidate: Tensor, mask: Tensor) -> Tensor:
@@ -66,6 +73,17 @@ def to_opencv(poses: Tensor, convention: str) -> Tensor:
     if convention == "blender":
         result[..., :3, 1:3] *= -1
     return result
+
+
+def look_at_center(centers: Tensor) -> Tensor:
+    """OpenCV camera-to-world matrices [N,4,4] of cameras at these centers [N,3] that look at the origin, without roll."""
+    z = -torch.nn.functional.normalize(centers, dim=-1)
+    up = torch.where(z[:, 2:].abs() > 0.99, z.new_tensor([[0.0, 1.0, 0.0]]), z.new_tensor([[0.0, 0.0, 1.0]]))
+    x = torch.nn.functional.normalize(torch.cross(z, up.expand_as(z), dim=-1), dim=-1)
+    poses = torch.eye(4, device=centers.device, dtype=centers.dtype).repeat(len(centers), 1, 1)
+    poses[:, :3, :3] = torch.stack((x, torch.cross(z, x, dim=-1), z), dim=-1)
+    poses[:, :3, 3] = centers
+    return poses
 
 
 def context_frame(poses: Tensor, mask: Tensor) -> tuple[Tensor, Tensor]:

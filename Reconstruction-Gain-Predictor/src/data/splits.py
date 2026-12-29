@@ -3,7 +3,9 @@ from pathlib import Path
 import json
 import random
 
-from .records import deduplicate_samples, digest, require_calibration, sample_key
+import torch
+
+from .records import context_key, deduplicate_samples, digest, require_calibration, sample_key
 from src.utils.file_io import image_hashes
 from src.utils.manifest import load_manifest
 
@@ -43,6 +45,16 @@ def object_splits(samples, seed, split_file=None):
     for i, sample in enumerate(samples):
         groups[partition_by_object[sample.scene_id]].append(i)
     return groups, assignments
+
+
+def view_sets(samples, rows):
+    """Rows as [view set, candidate]. The ranking loss compares the candidates of a set."""
+    sets = {}
+    for row in rows:
+        sets.setdefault(context_key(samples[row]), []).append(row)
+    if len({len(members) for members in sets.values()}) != 1:
+        raise ValueError("Every view set must have the same number of candidates.")
+    return torch.tensor(list(sets.values()))
 
 
 def restore_test(samples, checkpoint):

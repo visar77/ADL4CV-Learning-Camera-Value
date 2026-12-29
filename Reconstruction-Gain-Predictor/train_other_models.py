@@ -15,8 +15,8 @@ import torch
 
 from src.data.batches import DEFAULT_IMAGE_SIZE
 from src.data.image_features import FeatureBatches, cache_image_features
-from src.data.records import context_key, sample_key, signed_gains
-from src.data.splits import load_actions, object_splits
+from src.data.records import sample_key, signed_gains
+from src.data.splits import load_actions, object_splits, view_sets
 from src.models.classifier import GainTiers, Prediction, tier_balance
 from src.models.losses import BINS, GainDistributionLoss
 from src.models.perceiver import MultiViewCandidatePredictor
@@ -25,16 +25,6 @@ from src.utils.file_io import atomic_save
 from src.utils.scoring import classification_metrics
 
 SETS_PER_STEP = 2  # View sets that run together. Gradients accumulate up to the batch size.
-
-
-def view_sets(samples, rows):
-    """Rows as [view set, candidate]. The ranking loss compares the candidates of a set."""
-    sets = {}
-    for row in rows:
-        sets.setdefault(context_key(samples[row]), []).append(row)
-    if len({len(members) for members in sets.values()}) != 1:
-        raise ValueError("Every view set must have the same number of candidates.")
-    return torch.tensor(list(sets.values()))
 
 
 def shared_intrinsics(samples, image_size):
