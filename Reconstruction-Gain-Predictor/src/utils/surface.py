@@ -85,7 +85,7 @@ class Surface:
     """
 
     def __init__(self, points: Tensor, normals: Tensor, cameras: Tensor, focal: float):
-        self.points, self.cameras, self.focal = points, cameras, focal
+        self.points, self.normals, self.cameras, self.focal = points, normals, cameras, focal
         index, z, inside = project(points, cameras, focal, RASTER)
         toward = facing(points, normals, cameras)
         front, back = (_z_buffer(index, z, inside & side) for side in (toward > 0, toward <= 0))

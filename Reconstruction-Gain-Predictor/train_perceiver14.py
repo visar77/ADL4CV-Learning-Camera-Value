@@ -1,7 +1,8 @@
-"""Train Perceiver14 or Perceiver14V2, which predict the PSNR gain of a candidate on each of the 14 test views.
+"""Train Perceiver14, Perceiver14V2 or TwoShapeNet, which predict the PSNR gain of a candidate on each of the 14 test views.
 
-Both read frozen DINOv2 features of the context images. Perceiver14 adds a visual hull, Perceiver14V2 depth maps of VGGT-1B.
-Features, image maps and depth maps are computed once and cached beside the dataset.
+All read frozen DINOv2 features of the context images. Perceiver14 adds a visual hull, Perceiver14V2 depth maps of VGGT-1B,
+and TwoShapeNet depth maps of Depth Anything 3 and numbers on the unknown part of the shape. Features, image maps, depth maps
+and shape numbers are computed once and cached beside the dataset.
 """
 import argparse
 import copy
@@ -22,10 +23,14 @@ from src.data.perceiver14 import Perceiver14Data, view_gains
 from src.data.perceiver14v2 import Perceiver14V2Data
 from src.data.records import sample_key
 from src.data.splits import load_actions, object_splits, view_sets
+from src.data.two_shape_net import TwoShapeData
 from src.models.backbone import FeatureExtractor
 from src.models.classifier import FIXED_CUTOFFS
+from src.models.da3 import DA3Depth
+from src.models.da3 import SIDE as DA3_SIDE
 from src.models.perceiver14 import Perceiver14, fit_calibration, gain_tiers, tier_log_probs
 from src.models.perceiver14v2 import Perceiver14V2
+from src.models.two_shape_net import TwoShapeNet
 from src.models.vggt import SIDE, VGGTDepth
 from src.utils.devices import autocast_for, compute_precision, resolve_device
 from src.utils.file_io import atomic_save
@@ -33,12 +38,14 @@ from src.utils.scoring import view_set_metrics
 
 BACKBONE, POOL = "dinov2_vits14", 2
 SETTINGS = {  # The best settings of each model. The best epoch has the lowest log loss of the tiers on validation, for
-    # Perceiver14V2 after the calibration is fitted there, which forgives a network that only got too sure of itself.
+    # Perceiver14V2 and TwoShapeNet after the calibration is fitted there, which forgives a network that only got too sure of
+    # itself.
     "perceiver14": {"network": Perceiver14, "blocks": None, "epochs": 16, "lr": 1.5e-4, "ema": 0.99, "ema_start": 0.6,
                     "select": "log_loss"},
     "perceiver14v2": {"network": Perceiver14V2, "blocks": (2, 12), "epochs": 14, "lr": 5e-4, "ema": 0.995,
                       "ema_start": 0.2, "select": "calibrated_log_loss"},
 }
+SETTINGS["twoshapenet"] = SETTINGS["perceiver14v2"] | {"network": TwoShapeNet}
 CALIBRATION_LR = 0.01  # theta starts at 0 and would hardly move with the learning rate of the network.
 
 
@@ -60,6 +67,10 @@ def load_data(name, samples, groups, gains, folder, device):
     if name == "perceiver14":
         return Perceiver14Data(samples, groups, gains, features, maps, device)
     sets = torch.cat([view_sets(samples, rows) for rows in groups.values()])
+    if name == "twoshapenet":
+        cache_depth_maps(samples, sets, folder / "da3-views", lambda: DA3Depth(device), DA3_SIDE, device)
+        return TwoShapeData(samples, groups, gains, features, maps, device, DepthMaps(folder / "da3-views", samples),
+                            folder=folder / "shape-numbers")
     cache_depth_maps(samples, sets, folder / "vggt-views", lambda: VGGTDepth(device), SIDE, device)
     return Perceiver14V2Data(samples, groups, gains, features, maps, device, DepthMaps(folder / "vggt-views", samples))
 
@@ -101,7 +112,7 @@ def train(args):
     config = {"feature_dim": data.feature_dim, **{name: getattr(args, name) for name in ("dim", "depth", "dropout")
                                                   if getattr(args, name) is not None}}
     model = defaults["network"](**config).to(device)
-    if args.model == "perceiver14v2":
+    if hasattr(model, "fit_quantiles"):
         model.fit_quantiles(data.batch(rows) for rows in training[::6].split(20))
     average = copy.deepcopy(model)
     total_steps = args.epochs * steps
@@ -174,11 +185,11 @@ def main(argv=None):
     parser.add_argument("--split-file", type=Path, help="Object lists. Default: a seeded 80/10/10 split.")
     parser.add_argument("--cache", type=Path, help="Folder of the caches. Default: beside the dataset. Built if missing.")
     parser.add_argument("--test", action="store_true", help="Score the best epoch on the test split.")
-    parser.add_argument("--dim", type=int, help="Width. Default: 256 for perceiver14, 128 for perceiver14v2.")
-    parser.add_argument("--depth", type=int, help="Perceiver blocks. Default: 3 for perceiver14, 2 for perceiver14v2.")
-    parser.add_argument("--dropout", type=float, help="Default: 0.15 for perceiver14, 0.2 for perceiver14v2.")
-    parser.add_argument("--epochs", type=int, help="Default: 16 for perceiver14, 14 for perceiver14v2.")
-    parser.add_argument("--lr", type=float, help="Default: 1.5e-4 for perceiver14, 5e-4 for perceiver14v2.")
+    parser.add_argument("--dim", type=int, help="Width. Default: 256 for perceiver14, 128 for the others.")
+    parser.add_argument("--depth", type=int, help="Perceiver blocks. Default: 3 for perceiver14, 2 for the others.")
+    parser.add_argument("--dropout", type=float, help="Default: 0.15 for perceiver14, 0.2 for the others.")
+    parser.add_argument("--epochs", type=int, help="Default: 16 for perceiver14, 14 for the others.")
+    parser.add_argument("--lr", type=float, help="Default: 1.5e-4 for perceiver14, 5e-4 for the others.")
     parser.add_argument("--patience", type=int, default=5, help="Stop after this many epochs without a better log loss.")
     parser.add_argument("--sets", type=int, default=6, help="View sets per step, with all their candidates.")
     parser.add_argument("--weight-decay", type=float, default=0.05)

@@ -35,16 +35,16 @@ This trains the Perceiver head, stops early, and tests the best epoch. `runs/my-
 
 `GAIN_TIERS=fixed` selects five tiers with fixed limits: below 0.25, 0.25–0.5, 0.5–1, 1–2, and at least 2 dB. The default, `dynamic`, uses the six tiers above, with limits from the training objects. Use `--backbone` for another image backbone, such as `convnext_tiny`. `evaluate.py` and `predict.py` don't support these checkpoints yet. [Perceiver training](docs/training.md#perceiver-on-image-features) covers the loss, the feature cache, and the output files.
 
-## Train Perceiver14
+## Train Perceiver14 and TwoShapeNet
 
 ```bash
-python train_perceiver14.py --model perceiver14v2 \
+python train_perceiver14.py --model twoshapenet \
   --dataset data/fastgs-a-to-l/all-14view.jsonl \
   --split-file data/fastgs-a-to-l/split.json \
-  --output runs/my-perceiver14v2 --test
+  --output runs/my-twoshapenet --test
 ```
 
-These models predict the gain on each of the 14 test views, and rank the candidates by the mean. `perceiver14` sees the object through DINOv2 features and a visual hull, `perceiver14v2` through DINOv2 features and VGGT depth maps. They always use the five fixed tiers. [Perceiver14 training](docs/training.md#perceiver14) covers the caches, the VGGT setup, and the output files.
+These models predict the gain on each of the 14 test views, and rank the candidates by the mean. `perceiver14` sees the object through DINOv2 features and a visual hull, `perceiver14v2` through DINOv2 features and VGGT depth maps. `twoshapenet`, the most accurate of the three, also measures what is still unknown about the shape: the space that the outlines of the images allow but the depth maps rule out. They always use the five fixed tiers. [Perceiver14 training](docs/training.md#perceiver14-and-twoshapenet) covers the caches, the setup of the depth models, and the output files.
 
 ## Rank new candidates
 
@@ -61,14 +61,15 @@ Each candidate gets one probability per tier, a most likely tier, an expected ti
 | `dataset.py` and `lvsm_features.py` | Manifest construction, LVSM feature extraction, and cache access |
 | `train.py`, `evaluate.py`, `predict.py` | Classifier fitting, held-out evaluation, and direct prediction |
 | `train_other_models.py` | Training and testing of the Perceiver head on image features |
-| `train_perceiver14.py` | Training and testing of Perceiver14 and Perceiver14V2 |
+| `train_perceiver14.py` | Training and testing of Perceiver14, Perceiver14V2 and TwoShapeNet |
 | `src/data/`, `src/models/`, `src/utils/` | Shared samples, networks, and utilities |
 | `src/models/backbone.py`, `src/models/perceiver.py` | Image backbones (ConvNeXt, ResNet, DINOv2, DINOv3) and the Perceiver head over their patch features |
 | `src/models/losses.py`, `src/data/image_features.py` | The Perceiver's loss, and the cache and batches of its image features |
 | `src/models/perceiver14.py`, `src/models/perceiver14v2.py` | The two networks, their loss, and the tiers from their gain distributions |
 | `src/data/perceiver14.py`, `src/data/perceiver14v2.py` | Their inputs: tokens, cameras, visual hulls, and surfaces from depth maps |
 | `src/data/surface_numbers.py`, `src/utils/surface.py`, `src/utils/visual_hull.py` | What each camera sees of the object, and what a candidate would add |
-| `src/models/vggt.py`, `src/data/depth_maps.py` | VGGT-1B and the cache of its depth maps |
+| `src/models/two_shape_net.py`, `src/data/two_shape_net.py`, `src/data/shape_numbers.py` | TwoShapeNet, its inputs, and the numbers on the unknown part of the shape |
+| `src/models/vggt.py`, `src/models/da3.py`, `src/data/depth_maps.py` | VGGT-1B, Depth Anything 3, and the cache of their depth maps |
 | [Regression commands](experiments/regressor/README.md) | Archived training, evaluation, prediction, baselines, and manifest migration |
 | [34-object ordinal study](experiments/cluster_34_ordinal/SUMMARY.md) | Matched classifier and regressor results, including prior checkpoint formats |
 
