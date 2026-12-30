@@ -543,6 +543,23 @@ done
 wait
 ```
 
+#### Cohorts M–R
+
+Cohorts M to R (600 objects, seed 20261230) use the same screening and exclude
+every earlier roster. `run_cohorts.sh` queues their six GPU jobs without sync
+jobs. One job uploads all six at the end.
+
+```bash
+bash run_cohorts.sh         # six GPU jobs; run again after they end to resume
+bash run_cohorts.sh faces   # six extra test views for 14-view labels
+bash run_cohorts.sh sync    # one upload job for all six sweeps
+```
+
+Start each step after the jobs of the previous one have ended. Earlier
+100-object sweeps reached 92 to 98 objects within the six-hour limit, so plan
+a second `run_cohorts.sh` round. Each sweep is published under
+`runs/<sweep-name>/`.
+
 #### Reconstructions from scratch on a 300-view lattice
 
 `bash full_reconstruction.sh` reconstructs 10 objects of cohort L with three
