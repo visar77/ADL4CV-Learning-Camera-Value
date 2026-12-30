@@ -37,6 +37,7 @@ Each candidate gets six probabilities, a most likely tier, an expected tier used
 | `dataset.py` and `lvsm_features.py` | Manifest construction, LVSM feature extraction, and cache access |
 | `train.py`, `evaluate.py`, `predict.py` | Classifier fitting, held-out evaluation, and direct prediction |
 | `src/data/`, `src/models/`, `src/utils/` | Shared samples, networks, and utilities |
+| [Context features](da3_geometry/README.md) | Frozen DA3, DINOv3 and LVSM features of the context views, and the cluster job that extracts them |
 | [Baselines](baselines/BASELINES.md) | All baselines, their results, and the comparison with a new model |
 | [Regression commands](experiments/regressor/README.md) | Archived training, evaluation, prediction, baselines, and manifest migration |
 | [34-object ordinal study](experiments/cluster_34_ordinal/SUMMARY.md) | Matched classifier and regressor results, including prior checkpoint formats |

@@ -88,11 +88,13 @@ def _sync(device):
 
 
 def extract_features(samples, output, backbone_factory, backbone_spec, image_size=512,
-                     candidate_batch_size=1, device="auto", precision="fp32", backbone_checkpoint=None):
+                     candidate_batch_size=1, device="auto", precision="fp32", backbone_checkpoint=None,
+                     cache_contexts=True):
     """Encode each context once and reuse completed cache files.
 
     The factory returns a module with encode_context and decode_candidates methods.
-    The spec identifies its checkpoint and configuration.
+    The spec identifies its checkpoint and configuration. cache_contexts=False skips saving the
+    encoded context (several MB each); resuming then re-encodes contexts with pending candidates.
     """
     if candidate_batch_size < 1 or image_size < 1:
         raise ValueError("Image size and candidate batch size must be positive.")
@@ -158,7 +160,8 @@ def extract_features(samples, output, backbone_factory, backbone_spec, image_siz
                 _sync(device)
                 timing["encode_seconds"] += time.perf_counter() - start
                 timing["encoded_contexts"] += 1
-                atomic_save({k: v.detach().cpu() for k, v in context.items()}, context_path)
+                if cache_contexts:
+                    atomic_save({k: v.detach().cpu() for k, v in context.items()}, context_path)
             print(f"features: decoding {len(pending)} uncached candidates for context {number}/{len(groups)} "
                   f"(batch size {candidate_batch_size})", flush=True)
             for offset in range(0, len(pending), candidate_batch_size):
@@ -202,6 +205,8 @@ def main(argv=None):
     parser.add_argument("--candidate-batch-size", type=int, default=1)
     parser.add_argument("--precision", choices=("fp32", "bf16"), default="fp32")
     parser.add_argument("--device", default="auto")
+    parser.add_argument("--no-context-cache", action="store_true",
+                        help="Do not save encoded contexts (saves disk; resume re-encodes)")
     args = parser.parse_args(argv)
     samples = load_manifest(args.dataset, views_root=args.views_root)
 
@@ -235,7 +240,8 @@ def main(argv=None):
             raise ValueError("Backbone weights do not match the resumed feature cache.")
         return backbone
     path = extract_features(samples, args.output, checked_factory,
-                            spec, args.image_size, args.candidate_batch_size, args.device, args.precision, args.lvsm_checkpoint)
+                            spec, args.image_size, args.candidate_batch_size, args.device, args.precision, args.lvsm_checkpoint,
+                            cache_contexts=not args.no_context_cache)
     print(f"Saved features to {path}")
 
 
