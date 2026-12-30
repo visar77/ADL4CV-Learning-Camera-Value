@@ -8,8 +8,12 @@ validation RPS, as in the earlier studies.
 Arms (an arm runs only if its features cover every action; otherwise it is listed as skipped):
   pose              relative-pose set encoder
   lvsm              MLP 768-32 on the LVSM candidate embedding (--lvsm-features)
+  pose_lvsm         pose encoder + the LVSM embedding in its correction MLP (cv_fusion "fusion")
   pose_hull, pose_da3, da3, pose_texture, pose_da3_texture   DA3 token cache (--tokens), see cv_tokens.py
   pose_dino, pose_lvsmtok, pose_all                          extra backbones in the token cache
+  pose_attn, pose_da3_attn, pose_dino_attn, pose_lvsmtok_attn
+                    the arm without _attn plus one self-attention block over the per-view pose
+                    tokens before pooling (PoseGainHead attention_layers=1)
 
 Accuracy is not comparable between fixed and dynamic cutoffs (different classes); the
 within-context Spearman and selection regret are measured on the true gains and are.
@@ -20,6 +24,7 @@ from concurrent.futures import ProcessPoolExecutor, as_completed
 from hashlib import sha256
 import json
 import multiprocessing
+import os
 from pathlib import Path
 import sys
 import time
@@ -29,6 +34,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import numpy as np
 import torch
 
+import pose_jitter
 from da3_geometry import cv_tokens
 from experiments.fastgs_extended_data import study
 from experiments.fastgs_six_class_head_capacity import run as baseline
@@ -40,15 +46,21 @@ from src.models.heads import PoseGainHead
 from src.utils.scoring import classification_metrics, classifier_inputs
 
 ROOT = Path(__file__).resolve().parents[2]
-DATA = ROOT / "data/fastgs-ijkl"
+DATA = Path(os.environ.get("FASTGS_IJKL_DATA", ROOT / "data/fastgs-ijkl"))  # e.g. data/fastgs-ijkl-full
 FIXED = (0., .5, 1., 1.5, 2.)
+PRESET_CUTOFFS = {"fixed": FIXED, "quarter": (0., .25, .5, 1., 1.5),
+                  "quarter5": (.25, .5, 1., 1.5)}  # quarter, quarter5: balanced_tiers.py
 SCHEMES = ("fixed", "dynamic")
 TOKEN_ARMS = ("pose_hull", "pose_da3", "da3", "pose_texture", "pose_da3_texture")
 EXTRA_ARMS = {"pose_dino": "dinov3", "pose_lvsmtok": "lvsm"}
-ARMS = ("pose", "lvsm", *TOKEN_ARMS, *EXTRA_ARMS, "pose_all")
+ATTENTION_ARMS = {"pose_attn": "pose", "pose_da3_attn": "pose_da3", "pose_dino_attn": "pose_dino",
+                  "pose_lvsmtok_attn": "pose_lvsmtok"}  # arm -> arm whose features it reuses
+ARMS = ("pose", "lvsm", "pose_lvsm", *TOKEN_ARMS, *EXTRA_ARMS, "pose_all", *ATTENTION_ARMS)
+UNTOKENIZED = ("pose", "pose_attn", "lvsm", "pose_lvsm")  # arms that run without the token cache
 COMPARE = ("pose", "lvsm", "pose_da3")
 SEEDS = (77, 78, 79)
 STATE = {}
+POSE_JITTER = pose_jitter.DEFAULT  # lattice radii, arms with camera inputs only
 
 
 def split_indices(samples):
@@ -62,8 +74,22 @@ def split_indices(samples):
     return dict(out), split
 
 
+def jitter_state():
+    """Cameras for the pose jitter, built once. Call it before forking workers."""
+    if "jitter" not in STATE:
+        split = json.loads((DATA / "split.json").read_text())
+        STATE["jitter"] = pose_jitter.lattice_state(STATE["samples"], split["sweep_by_object"], ROOT / "data/fastgs-all/hf")
+    return STATE["jitter"]
+
+
+def jittered_epochs(features, seed):
+    if not POSE_JITTER:
+        return None
+    return pose_jitter.epoch_inputs(jitter_state(), features, STATE["indices"]["train"], POSE_JITTER, seed)
+
+
 def tiers(gains, training, scheme):
-    cutoffs = gains.new_tensor(FIXED) if scheme == "fixed" else GainTiers.fit(gains[training]).cutoffs.float()
+    cutoffs = gains.new_tensor(PRESET_CUTOFFS[scheme]) if scheme in PRESET_CUTOFFS else GainTiers.fit(gains[training]).cutoffs.float()
     levels = GainTiers(cutoffs, gains.new_empty(0)).levels(gains)
     train_levels = levels[training]
     counts = torch.bincount(train_levels, minlength=len(cutoffs) + 1)
@@ -76,13 +102,14 @@ def tiers(gains, training, scheme):
 
 def feature_blocks(args, samples, rows):
     """Raw feature blocks per arm and the reasons for arms that cannot run."""
-    blocks, skipped = {"pose": None}, {}
+    blocks, skipped = {"pose": None, "pose_attn": None}, {}
     try:
         blocks["lvsm"] = FeatureStore(args.lvsm_features).matrix(samples)
+        blocks["pose_lvsm"] = blocks["lvsm"]  # pose encoder + LVSM embedding in its correction MLP
     except (ValueError, FileNotFoundError) as error:
-        skipped["lvsm"] = str(error)
+        skipped["lvsm"] = skipped["pose_lvsm"] = str(error)
     if args.tokens is None and not args.synthetic:
-        skipped.update({a: "no --tokens cache" for a in ARMS if a not in ("pose", "lvsm")})
+        skipped.update({a: "no --tokens cache" for a in ARMS if a not in UNTOKENIZED})
         return blocks, skipped, {}
     names = ("dinov3", "lvsm")
     d, provenance = None, {}
@@ -93,10 +120,10 @@ def feature_blocks(args, samples, rows):
         except (ValueError, KeyError) as error:
             reason = str(error)
             if "misses" in reason:
-                skipped.update({a: reason for a in ARMS if a not in ("pose", "lvsm")})
+                skipped.update({a: reason for a in ARMS if a not in UNTOKENIZED})
                 return blocks, skipped, {}
     if d is None:
-        skipped.update({a: reason for a in ARMS if a not in ("pose", "lvsm")})
+        skipped.update({a: reason for a in ARMS if a not in UNTOKENIZED})
         return blocks, skipped, {}
     training = STATE["indices"]["train"]
     geometry = torch.cat((d["hull"], d["geometry"]), 1)
@@ -114,6 +141,11 @@ def feature_blocks(args, samples, rows):
         blocks["pose_all"] = torch.cat((geometry, tokens, *reduced.values()), 1)
     else:
         skipped["pose_all"] = "token cache has no extra backbones"
+    for arm, base in ATTENTION_ARMS.items():
+        if base in blocks:
+            blocks[arm] = blocks[base]
+        elif base in skipped:
+            skipped[arm] = skipped[base]
     STATE["hull"] = d["hull"]
     return blocks, skipped, provenance
 
@@ -138,7 +170,7 @@ def prepare(arm, scheme):
 def build(arm, dim, classes=6):
     if arm in ("lvsm", "da3"):
         return baseline.build_head(dim, (32,), classes)
-    return PoseGainHead(dim, baseline.DROPOUT, 32, output_dim=classes)
+    return PoseGainHead(dim, baseline.DROPOUT, 32, output_dim=classes, attention_layers=int(arm in ATTENTION_ARMS))
 
 
 def run_fit(job):
@@ -149,7 +181,8 @@ def run_fit(job):
     baseline.build_study_head = lambda _widths: build(arm, dim)
     torch.set_num_threads(1)
     (output / "logs").mkdir(parents=True, exist_ok=True)
-    return job, baseline.fit((32,), seed, output)
+    jitter = jittered_epochs(data["features"], seed) if arm.startswith("pose") else None
+    return job, baseline.fit((32,), seed, output, epoch_inputs=jitter)
 
 
 @torch.no_grad()
@@ -184,7 +217,11 @@ def main():
     parser.add_argument("--synthetic", action="store_true", help="Noise token features (pipeline check only)")
     parser.add_argument("--arms", default=",".join(ARMS))
     parser.add_argument("--workers", type=int, default=12)
+    pose_jitter.add_option(parser)
     args = parser.parse_args()
+    global POSE_JITTER
+    POSE_JITTER = args.pose_jitter
+    pose_jitter.check_resume(args.output, POSE_JITTER)
     started = time.monotonic()
     args.output.mkdir(parents=True, exist_ok=True)
     torch.set_num_threads(4)
@@ -200,6 +237,8 @@ def main():
     arms = [a for a in wanted if a in blocks]
     skipped = {a: skipped.get(a, "not available") for a in wanted if a not in blocks}
     STATE["blocks"] = blocks
+    if POSE_JITTER:
+        jitter_state()
     torch.set_num_threads(1)
     torch.set_num_interop_threads(1)
     sizes = {k: [len({samples[i].scene_id for i in v}), len(v)] for k, v in indices.items()}
@@ -209,7 +248,7 @@ def main():
         "cutoffs": {s: STATE["tiers"][s][0].cutoffs.tolist() for s in SCHEMES},
         "train_class_counts": {s: STATE["tiers"][s][3] for s in SCHEMES},
         "seeds": SEEDS, "epochs": baseline.EPOCHS, "batch_size": baseline.BATCH, "label_smoothing": baseline.SMOOTHING,
-        "dropout": baseline.DROPOUT, "pca_dim": cv_tokens.PCA_DIM, "checkpoint_metric": "validation RPS",
+        "dropout": baseline.DROPOUT, "pca_dim": cv_tokens.PCA_DIM, "pose_jitter": POSE_JITTER, "checkpoint_metric": "validation RPS",
         "lvsm_features": str(args.lvsm_features), "tokens": provenance,
     }, indent=1, default=str) + "\n")
     print(json.dumps({"sizes": sizes, "arms": arms, "skipped": skipped,
@@ -257,6 +296,8 @@ def main():
 
         pairs = [((a, "dynamic"), (a, "fixed")) for a in arms]
         pairs += [((a, s), (ref, s)) for s in SCHEMES for ref in COMPARE if ref in arms for a in arms if a != ref]
+        pairs += [((a, s), (base, s)) for s in SCHEMES for a, base in ATTENTION_ARMS.items()
+                  if a in arms and base in arms and base not in COMPARE]
         counts = np.array([len(positions[o]) for o in objects])
         for new, ref in pairs:
             for k, metric in enumerate(("within_context_spearman", "selection_regret_db")):

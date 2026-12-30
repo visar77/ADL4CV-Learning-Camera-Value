@@ -37,7 +37,7 @@ import torch
 
 from experiments.fastgs_extended_data import cv_fusion, study
 from experiments.fastgs_six_class_head_capacity import run as baseline
-from lvsm_features import FeatureStore, feature_identity
+from lvsm_features import FeatureStore, context_identity, feature_identity
 from src.data.records import signed_gains
 from src.data.splits import load_actions
 from src.models.classifier import decode_probabilities
@@ -46,7 +46,7 @@ from src.utils.file_io import image_hashes
 from src.utils.scoring import classification_metrics, classifier_inputs
 from da3_geometry.hull import HULL_COLUMNS
 from da3_geometry.texture import TEXTURE_COLUMNS
-from da3_geometry.tokens import COMPATIBLE_FORMATS, EXTRA_SHAPES, FORMAT, LAYERS
+from da3_geometry.tokens import CHANNELS, COMPATIBLE_FORMATS, EXTRA_SHAPES, FORMAT, LAYERS, VIEW_GRID
 from da3_geometry.views import EXTRAS
 
 ARMS = ("pose", "pose_hull", "pose_da3", "da3", "lvsm")
@@ -102,7 +102,7 @@ def load_da3(path, samples, rows, synthetic, extra=()):
             draw = torch.rand if field in ("hull", "geometry", "texture") else torch.randn
             block[target] = draw(len(rows), *block.shape[1:], generator=generator)
         return d, {"synthetic": True, "extras": list(extra)}
-    cache = torch.load(path, map_location="cpu", weights_only=True)
+    cache = torch.load(str(path), map_location="cpu", weights_only=True, mmap=True)  # v3 caches are several GB
     if cache.get("format") not in COMPATIBLE_FORMATS:
         raise ValueError(f"{path} is not a {FORMAT} cache. Re-run tokens.py.")
     absent = [name for name in extra if name not in cache["extras"]]
@@ -123,6 +123,59 @@ def load_da3(path, samples, rows, synthetic, extra=()):
         d[f"context_{name}"][target] = cache[f"context_tokens_{name}"][contexts, -1].float()
     return d, {"identity": cache["identity"], "identities": cache["identities"], "spec": cache["spec"],
                "extra_specs": cache["extra_specs"], "stats": cache["stats"], "extras": list(extra)}
+
+
+VIEW_BACKBONES = ("da3", "dinov3", "lvsm")
+
+
+def load_view_contexts(path, samples, rows, names=VIEW_BACKBONES, grid=False, synthetic=False):
+    """Candidate-independent per-view encodings (tokens.py v3) for the contexts of `rows`.
+
+    Returns a dict with context_of [n] (row -> context, -1 outside rows), views [C] (views per context),
+    offsets [C + 1] into the flat per-view arrays, and per backbone name: tokens [sum V, channels] (last
+    layer) and, with grid, grid [sum V, VIEW_GRID**2, channels] (half precision) and grid_foreground
+    [sum V, VIEW_GRID**2].
+    Views follow each sample's context order, the order of its relative pose tokens."""
+    hashes = image_hashes([samples[i] for i in rows])
+    first = {}
+    for i in rows:
+        first.setdefault(context_identity(samples[i], hashes), i)
+    local = {key: j for j, key in enumerate(first)}
+    context_of = torch.full((len(samples),), -1, dtype=torch.long)
+    for i in rows:
+        context_of[i] = local[context_identity(samples[i], hashes)]
+    views = torch.tensor([len(samples[i].context_poses) for i in first.values()])
+    out = dict(context_of=context_of, views=views, offsets=torch.cat((torch.zeros(1, dtype=torch.long), views.cumsum(0))))
+    channels = {"da3": CHANNELS, **{n: shape[1] for n, shape in EXTRA_SHAPES.items()}}
+    cells = VIEW_GRID * VIEW_GRID
+    if synthetic:
+        generator = torch.Generator().manual_seed(0)
+        total = int(views.sum())
+        for name in names:
+            out[name] = dict(tokens=torch.randn(total, channels[name], generator=generator))
+            if grid:
+                out[name].update(grid=torch.randn(total, cells, channels[name], generator=generator).half(),
+                                 grid_foreground=torch.rand(total, cells, generator=generator))
+        return out
+    cache = torch.load(str(path), map_location="cpu", weights_only=True, mmap=True)
+    if "context_view_offsets" not in cache:
+        raise ValueError(f"{path} has no per-view context encodings. Re-run tokens.py (format v3).")
+    index = {k: j for j, k in enumerate(cache["keys"])}
+    actions = [index.get(feature_identity(samples[i], hashes)) for i in first.values()]
+    if None in actions:
+        raise ValueError(f"View cache misses {actions.count(None)} contexts (images or cameras differ).")
+    contexts = cache["context_index"][torch.tensor(actions)]
+    cached = cache["context_view_offsets"]
+    if not torch.equal(cached[contexts + 1] - cached[contexts], views):
+        raise ValueError("View cache and samples disagree on the number of context views.")
+    flat = torch.cat([torch.arange(int(cached[c]), int(cached[c + 1])) for c in contexts])
+    for name in names:
+        suffix = "" if name == "da3" else f"_{name}"
+        out[name] = dict(tokens=cache[f"context_view_tokens{suffix}"][flat, -1].float())
+        if grid:
+            out[name].update(grid=cache[f"context_view_grid{suffix}"][flat].reshape(len(flat), cells, -1),
+                             grid_foreground=cache[f"context_view_grid_foreground{suffix}"][flat].reshape(len(flat), cells).float())
+    return out
 
 
 def pca(blocks, training):

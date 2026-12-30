@@ -124,7 +124,8 @@ def evaluate(model, split):
     return metrics, hits
 
 
-def fit(widths, seed, output, *, training_loss_weights=None, focal_gamma=0.0, label_smoothing=SMOOTHING):
+def fit(widths, seed, output, *, training_loss_weights=None, focal_gamma=0.0, label_smoothing=SMOOTHING,
+        epoch_inputs=None):
     torch.manual_seed(seed)
     model = build_study_head(widths)
     weights = DATA["features"].new_tensor(training_loss_weights) if training_loss_weights is not None else None
@@ -155,7 +156,7 @@ def fit(widths, seed, output, *, training_loss_weights=None, focal_gamma=0.0, la
                 model, DATA["features"], DATA["levels"], DATA["indices"]["train"],
                 DATA["indices"]["validation"], optimizer=optimizer, scheduler=scheduler,
                 loss_fn=loss, epochs=EPOCHS, batch_size=BATCH,
-                generator=torch.Generator().manual_seed(seed), writer=writer,
+                generator=torch.Generator().manual_seed(seed), writer=writer, epoch_inputs=epoch_inputs,
             )
     model.load_state_dict(model_state)
     row = {"head": name(widths), "seed": seed, "parameters": sum(p.numel() for p in model.parameters()),
