@@ -7,7 +7,7 @@ The head, inputs and recipe are those of context_first.py; the arms differ only 
   regret still rank every candidate of a context, because a dropped candidate cannot be known in
   advance. Arms multiply the loss weight of the 1-1.5 dB tier (x1.5, x2, x3) and jitter the camera
   poses in training. With jitter, every training batch draws a new rotation about the object for each
-  lattice camera (pose_jitter.py); "jitter" caps it at half the lattice radius, the default of all
+  lattice camera (src/data/pose_jitter.py); "jitter" caps it at half the lattice radius, the default of all
   other scripts, and "jitterfull" at the whole radius. plain and x2 are controls without jitter. The six-class plain model of the balance experiment (--six-class) is a second
   reference; its lowest class is left out of the probabilities.
 
@@ -75,7 +75,7 @@ from torch.nn import functional as F
 
 import compare_runs
 import context_first as cf
-import pose_jitter
+from src.data import pose_jitter
 import run
 from experiments.fastgs_extended_data import study
 from src.models.classifier import decode_probabilities, ranked_probability_score

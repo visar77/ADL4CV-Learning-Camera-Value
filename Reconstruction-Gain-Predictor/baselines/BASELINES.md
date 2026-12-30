@@ -4,7 +4,8 @@
 that one view would raise the PSNR, without seeing its image, and rank the candidates.
 
 This folder holds every baseline, the code that compares them with a model, and the results. It uses only the shared predictor code
-(`src/`, `dataset.py`, `lvsm_features.py`, `train.py`), so it works on any branch that has those. Run all commands from
+(`src/`, `cluster/`, `dataset.py`, `lvsm_features.py`, `train.py`), so it works on any branch that has those. One exception: `per_view` is trained by
+[per_view_gain](../experiments/per_view_gain/README.md). Run all commands from
 `Reconstruction-Gain-Predictor/`.
 
 - [Compare your model](#compare-your-model)
@@ -51,7 +52,8 @@ Both are averaged per object, then over objects. Trained rows are means over see
 
 | Method | Trained | Needs | Spearman, test | Regret, test | Spearman, val. | Regret, val. |
 | --- | --- | --- | --- | --- | --- | --- |
-| **Our model (`hl_reg_wide`)** | yes | images, cameras | **.665** | **.149** | **.659** | **.137** |
+| **`per_view`** | yes | images, cameras, evaluation cameras | **.687** | **.129** | **.677** | **.135** |
+| **Our model (`hl_reg_wide`)** | yes | images, cameras | .665 | .149 | .659 | .137 |
 | `pose_hull` | yes | images, cameras | .589 | .209 | .581 | .225 |
 | `unseen_hull_surface` | no | silhouettes, cameras | .375 | .234 | .368 | .262 |
 | `pose_texture` | yes | images, cameras | .567 | .246 | .540 | .249 |
@@ -71,11 +73,14 @@ Both are averaged per object, then over objects. Trained rows are means over see
 its rows come from
 `python -m baselines.evaluate --model hl_reg_wide=experiments/fastgs_ijkl_split/output/hlgauss-combined-20261220/hl_reg_wide/scores.pt`.
 
-**It beats every baseline on both metrics and both splits.** The differences are paired bootstraps over objects (10,000 draws, 95 %
-intervals), and all of them exclude zero:
+**`per_view` is the best model on this benchmark.** It is `hl_reg_wide` extended to predict the gain on each evaluation view, and takes the poses of the
+evaluation cameras as an extra input. It ranks better on both splits. Its regret is lower on test, but not measurably on validation.
+**`hl_reg_wide` is the best model without that input:** it beats all other rows on both metrics and both splits. The differences are paired bootstraps
+over objects (10,000 draws, 95 % intervals). All but the validation regret against `per_view` exclude zero:
 
 | Our model minus | Spearman, test | Regret, test (dB) | Spearman, val. | Regret, val. (dB) |
 | --- | --- | --- | --- | --- |
+| `per_view` | −.023 [−.032, −.014] | +.020 [+.009, +.031] | −.018 [−.027, −.010] | +.003 [−.009, +.016] |
 | `pose_hull` | +.075 [+.059, +.092] | −.059 [−.081, −.038] | +.078 [+.062, +.093] | −.087 [−.113, −.061] |
 | `unseen_hull_surface` | +.291 [+.252, +.330] | −.085 [−.108, −.062] | +.291 [+.255, +.326] | −.124 [−.155, −.095] |
 | `pose_texture` | +.098 [+.080, +.116] | −.097 [−.125, −.070] | +.119 [+.101, +.137] | −.111 [−.143, −.082] |
@@ -103,6 +108,7 @@ Each cell is Spearman / regret in dB.
 
 | Method | 2–3 views | 4–6 views | 8–15 views |
 | --- | --- | --- | --- |
+| `per_view` | .742 / .233 | .704 / .159 | .664 / .066 |
 | **Our model (`hl_reg_wide`)** | .722 / .303 | .693 / .173 | .635 / .071 |
 | `pose_hull` | .558 / .460 | .623 / .220 | .592 / .099 |
 | `unseen_hull_surface` | .385 / .368 | .543 / .276 | .249 / .150 |
@@ -178,7 +184,7 @@ expected to rank PSNR gains well. On the RRI, our model and VIN-NBV do not diffe
 | --- | --- |
 | `random` | None. The regret is the exact expected value, not a simulation. |
 | `farthest` | Distance from its camera centre to the nearest context camera. |
-| `nearest_test_camera` | Closeness in angle to one of the 14 evaluation cameras. This is a check and not a usable method, because it knows the evaluation cameras. |
+| `nearest_test_camera` | Closeness in angle to one of the 14 evaluation cameras. This is a check of how much the evaluation cameras alone explain. |
 | `unseen_hull_pixels` | Fraction of the object's pixels in the candidate view that show hull surface no context camera sees. |
 | `unseen_hull_surface` | Unseen hull surface visible to the candidate, as a fraction of the whole hull surface. |
 
@@ -229,6 +235,17 @@ original 3-D models (`rri/`): the true surface is what the 100 corpus cameras se
 Training uses plain point-to-point distances. 55 of 1,400 objects have an outline that does not match their images and are left out of
 training. All candidates are still scored.
 
+### Per-view gain
+
+`per_view` is our model with one change: it predicts the gain on each of the 14 evaluation views, given their cameras, and ranks by the average
+(`TestViewHead` in `per_view/model.py`). The frozen features, regularization and training actions are the same. No evaluation image is used.
+
+- **Both changes are needed.** Given the evaluation cameras but trained on the average gain, the same network reaches .658 Spearman. Trained on the
+  14 single gains without the cameras, it reaches .656. Neither beats `hl_reg_wide` refitted in the same way (.669).
+- **Use it when the evaluation cameras are fixed and known,** as here. On cameras it was not trained on, its average gain ranks much worse
+  (.51–.52 Spearman). Whether `hl_reg_wide` transfers better to other evaluation cameras was not tested.
+- Details are in [per_view_gain](../experiments/per_view_gain/README.md).
+
 ### Trained heads
 
 All five predict six gain classes: at or below zero, and the quintiles of the positive training gains. Candidates are ranked by the
@@ -266,9 +283,10 @@ Score files that exist do not have to be made again. Every step resumes or skips
 | Trained heads | workstation, CPU | `python -m baselines.learned` | `pose*/`, `lvsm/` |
 | FisherRF | GPU, then workstation | see below | `fisherrf/` |
 | VIN-NBV | GPU | see below | `vin_nbv/`, `vin_nbv_rri/` |
+| Per-view gain | workstation, CPU, about 1.5 h | [`train_views.py`](../experiments/per_view_gain/README.md), then `python -m baselines.per_view.collect` | `per_view/` |
 | Comparison | workstation | `python -m baselines.evaluate` | `comparison/` |
 
-The first three write to `data/fastgs-ijkl-full/`, the others to `baselines/output/`. With a `tokens-v3.pt` from [`da3_geometry/`](../da3_geometry/README.md),
+The first three write to `data/fastgs-ijkl-full/`, the others to `baselines/output/`. With a `tokens-v3.pt` from the [feature extraction](../docs/feature_extraction.md),
 `python -m baselines.coverage --from-tokens <file>` replaces the GPU job for the coverage features.
 
 `build_data` reads the downloads of all 14 sweeps under `data/fastgs-all/hf/<sweep>/`. Fetch each one from the repository root. The first
@@ -284,8 +302,8 @@ This is the revision behind all reported numbers.
 
 Cluster jobs read and write `/scratch/vc15/$USER/fastgs-ijkl/` (`$data` below) and expect the manifest there as `all-psnr.jsonl`. It is
 built from the sweep run folders on scratch, with `scratch=/scratch/vc15/$USER`:
-`python -m da3_geometry.all_sweeps_manifest --scratch $scratch --output $scratch/fastgs-ijkl`. Results are copied back by hand. DA3 has to be installed once on the login node:
-`bash baselines/geometry/prepare_da3.sh /scratch/vc15/$USER/da3-runtime-1.1`.
+`python -m cluster.all_sweeps_manifest --scratch $scratch --output $scratch/fastgs-ijkl`. Results are copied back by hand. DA3 has to be installed once on the login node:
+`bash cluster/prepare.sh /scratch/vc15/$USER/da3-runtime-1.1`.
 
 **FisherRF** needs the saved FastGS bases of sweeps I–L on scratch.
 
@@ -326,9 +344,9 @@ baselines/
   heuristics.py      methods without training
   learned.py         trained heads
   coverage.py        hull, depth and texture features (job: coverage.sbatch)
-  geometry/          DA3 depth, depth projection, visual hull, texture
   fisherrf/          scoring on the cluster, conversion to a score file
   vin_nbv/           inputs, point clouds, network, training
+  per_view/          network, conversion of its predictions to a score file
   rri/               RRI labels from the object meshes
   output/            results, not in Git
     <method>/scores.pt         one per method; trained heads also seed<S>.pt

@@ -2,7 +2,7 @@
 
 A redundant candidate repeats a camera of its own context. Its gain is 0 dB by definition: the renderer
 aliases it to the base, nothing was trained. tokens-v3.pt has no features for them. This runs the same code
-(da3_geometry/tokens.py, DA3 only) on them, plus one retrained candidate per context, which fit_redundant.py compares
+(src/features/tokens.py, DA3 only) on them, plus one retrained candidate per context, which fit_redundant.py compares
 with tokens-v3.pt. No label is read. Finished chunks of contexts are kept, so the same command resumes.
 """
 import argparse
@@ -14,8 +14,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import torch
 
-from da3_geometry import tokens
-from da3_geometry.backbone import Extractor, WEIGHTS_SHA
+from src.features import tokens
+from src.models.backbones.da3 import Extractor, WEIGHTS_SHA
 from lvsm_features import context_identity, feature_identity
 from src.data.records import deduplicate_samples, digest, sample_key
 from src.utils.file_io import atomic_save, file_sha256, image_hashes
@@ -23,12 +23,6 @@ from src.utils.manifest import load_manifest
 
 FIELDS = ("visible", "geometry", "hull")
 CHUNK = 100
-
-
-def implementation():
-    """The implementation digest of tokens.py, stored in the spec of tokens-v3.pt."""
-    folder = Path(tokens.__file__).parent
-    return digest([file_sha256(folder / n) for n in ("tokens.py", "hull.py", "texture.py", "geometry.py", "backbone.py")])
 
 
 def select(samples):
@@ -52,10 +46,10 @@ def main():
     if args.device == "cuda" and not (torch.cuda.is_available() and torch.cuda.is_bf16_supported()):
         parser.error("Needs a GPU with bf16.")
     if file_sha256(args.runtime / "model/model.safetensors") != WEIGHTS_SHA:
-        parser.error("DA3 checksum mismatch. Run da3_geometry/prepare.sh.")
+        parser.error("DA3 checksum mismatch. Run cluster/prepare.sh.")
     contexts = select(load_manifest(args.dataset, views_root=args.views_root))[:args.limit]
     print(f"{len(contexts)} contexts, {sum(len(r) for r, _ in contexts)} redundant candidates", flush=True)
-    spec = dict(implementation=implementation(), resolution=args.resolution,
+    spec = dict(implementation=tokens.DA3_VERSION, resolution=args.resolution,
                 precision="cuda-bf16" if args.device == "cuda" else "cpu-fp32")
     network, parts = None, []
     for start in range(0, len(contexts), CHUNK):

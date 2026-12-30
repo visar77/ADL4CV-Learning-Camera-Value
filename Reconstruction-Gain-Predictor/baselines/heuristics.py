@@ -13,7 +13,7 @@ import numpy as np
 
 from baselines.coverage import load_coverage
 from baselines.data import OUTPUT, load_benchmark, save_action_scores
-from baselines.geometry.hull import HULL_COLUMNS
+from src.features.hull import HULL_COLUMNS
 
 HULL_SCORES = {"unseen_hull_pixels": "novel_pixel_fraction", "unseen_hull_surface": "novel_surface_fraction"}
 CORNERS = np.array([[x, y, z] for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)], float) / np.sqrt(3)

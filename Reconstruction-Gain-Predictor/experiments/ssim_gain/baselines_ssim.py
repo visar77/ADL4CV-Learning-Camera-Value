@@ -15,7 +15,7 @@ import baseline_scores as table
 import fisherrf_compare as fc
 import run
 import view_labels
-from da3_geometry import cv_tokens
+from src.features import loading
 from experiments.fastgs_extended_data import study
 
 OUT = ts.HERE / "output/baselines"
@@ -54,8 +54,8 @@ def main():
         scores = {name: [ours[arm, s, split].mean(1).numpy() for s in run.SEEDS] for arm, name in OURS.items()}
         scores["farthest camera"] = [fc.farthest(part)]
         scores["nearest evaluation camera"] = [table.nearest_test_camera(part)]
-        for name in cv_tokens.HEURISTICS:
-            scores[name] = [run.STATE["hull"][rows, cv_tokens.HULL_COLUMNS.index(name)].numpy()]
+        for name in loading.HEURISTICS:
+            scores[name] = [run.STATE["hull"][rows, loading.HULL_COLUMNS.index(name)].numpy()]
         scores["fisherrf"] = [np.array([fisher[s.scene_id, s.experiment_id][c] for s, c in zip(part, fc.camera_of(part))])]
         scores["vin_nbv (PSNR-trained)"] = list(vin[split])
         rankings = {m: [study.per_object_ranking(part, s, y) for s in runs] for m, runs in scores.items()}

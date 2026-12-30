@@ -9,7 +9,7 @@ Arms (an arm runs only if its features cover every action; otherwise it is liste
   pose              relative-pose set encoder
   lvsm              MLP 768-32 on the LVSM candidate embedding (--lvsm-features)
   pose_lvsm         pose encoder + the LVSM embedding in its correction MLP (cv_fusion "fusion")
-  pose_hull, pose_da3, da3, pose_texture, pose_da3_texture   DA3 token cache (--tokens), see cv_tokens.py
+  pose_hull, pose_da3, da3, pose_texture, pose_da3_texture   DA3 token cache (--tokens), see src/features/loading.py
   pose_dino, pose_lvsmtok, pose_all                          extra backbones in the token cache
   pose_attn, pose_da3_attn, pose_dino_attn, pose_lvsmtok_attn
                     the arm without _attn plus one self-attention block over the per-view pose
@@ -34,8 +34,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import numpy as np
 import torch
 
-import pose_jitter
-from da3_geometry import cv_tokens
+from src.data import pose_jitter
+from src.features import loading
 from experiments.fastgs_extended_data import study
 from experiments.fastgs_six_class_head_capacity import run as baseline
 from lvsm_features import FeatureStore
@@ -115,7 +115,7 @@ def feature_blocks(args, samples, rows):
     d, provenance = None, {}
     for extra in (names, ("lvsm",), ("dinov3",), ()):
         try:
-            d, provenance = cv_tokens.load_da3(args.tokens, samples, rows, args.synthetic, extra)
+            d, provenance = loading.load_da3(args.tokens, samples, rows, args.synthetic, extra)
             break
         except (ValueError, KeyError) as error:
             reason = str(error)
@@ -127,11 +127,11 @@ def feature_blocks(args, samples, rows):
         return blocks, skipped, {}
     training = STATE["indices"]["train"]
     geometry = torch.cat((d["hull"], d["geometry"]), 1)
-    tokens = cv_tokens.pca(cv_tokens.token_blocks(d, "da3"), training)
+    tokens = loading.pca(loading.token_blocks(d, "da3"), training)
     blocks.update(pose_hull=geometry, pose_da3=torch.cat((geometry, tokens), 1), da3=torch.cat((geometry, tokens), 1),
                   pose_texture=d["texture"], pose_da3_texture=torch.cat((geometry, tokens, d["texture"]), 1))
     present = [n for n in names if f"visible_{n}" in d]
-    reduced = {n: cv_tokens.pca(cv_tokens.token_blocks(d, n), training) for n in present}
+    reduced = {n: loading.pca(loading.token_blocks(d, n), training) for n in present}
     for arm, n in EXTRA_ARMS.items():
         if n in reduced:
             blocks[arm] = torch.cat((geometry, reduced[n]), 1)
@@ -213,7 +213,7 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--labels", default="view14", choices=("view14", "corner8"))
     parser.add_argument("--lvsm-features", type=Path, default=ROOT / "data/fastgs-all/features.pt")
-    parser.add_argument("--tokens", type=Path, help="tokens.pt from da3_geometry/tokens.py covering every action")
+    parser.add_argument("--tokens", type=Path, help="tokens.pt from src/features/tokens.py covering every action")
     parser.add_argument("--synthetic", action="store_true", help="Noise token features (pipeline check only)")
     parser.add_argument("--arms", default=",".join(ARMS))
     parser.add_argument("--workers", type=int, default=12)
@@ -248,7 +248,7 @@ def main():
         "cutoffs": {s: STATE["tiers"][s][0].cutoffs.tolist() for s in SCHEMES},
         "train_class_counts": {s: STATE["tiers"][s][3] for s in SCHEMES},
         "seeds": SEEDS, "epochs": baseline.EPOCHS, "batch_size": baseline.BATCH, "label_smoothing": baseline.SMOOTHING,
-        "dropout": baseline.DROPOUT, "pca_dim": cv_tokens.PCA_DIM, "pose_jitter": POSE_JITTER, "checkpoint_metric": "validation RPS",
+        "dropout": baseline.DROPOUT, "pca_dim": loading.PCA_DIM, "pose_jitter": POSE_JITTER, "checkpoint_metric": "validation RPS",
         "lvsm_features": str(args.lvsm_features), "tokens": provenance,
     }, indent=1, default=str) + "\n")
     print(json.dumps({"sizes": sizes, "arms": arms, "skipped": skipped,
@@ -285,8 +285,8 @@ def main():
                 summary.append(row)
         if "hull" in STATE:
             gains_ = gains[rows_].numpy()
-            for name in cv_tokens.HEURISTICS:
-                ranking = study.per_object_ranking(part, STATE["hull"][rows_, cv_tokens.HULL_COLUMNS.index(name)].numpy(), gains_)
+            for name in loading.HEURISTICS:
+                ranking = study.per_object_ranking(part, STATE["hull"][rows_, loading.HULL_COLUMNS.index(name)].numpy(), gains_)
                 summary.append({"split": split_name, "arm": f"heuristic:{name}", "scheme": "-",
                                 "within_context_spearman": float(np.nanmean([v[0] for v in ranking.values()])),
                                 "selection_regret_db": float(np.mean([v[1] for v in ranking.values()]))})

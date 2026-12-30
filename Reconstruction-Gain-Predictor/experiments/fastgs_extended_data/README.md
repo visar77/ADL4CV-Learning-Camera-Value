@@ -7,7 +7,8 @@ training objects add.
 **Superseded.** This is the setup of 2026-12-13 with eight-view labels and G/H as test set. Later work uses the I/J and K/L split of
 [fastgs_ijkl_split](../fastgs_ijkl_split/README.md). The folder stays because later scripts import the ranking metrics and bootstraps in
 `study.py`. Its own runs need two local manifests, `data/fastgs-all/all-psnr.jsonl` and `all-psnr.jsonl.six-sweeps`, that no script
-here builds. `cv_fusion.py` compares LVSM and pose inputs by cross-validation on the same data.
+here builds. `cv_fusion.py` compares LVSM and pose inputs by cross-validation on the same data, and `cv_tokens.py` does it for
+the DA3, DINOv3 and LVSM tokens on the same folds.
 
 ## Frozen split
 

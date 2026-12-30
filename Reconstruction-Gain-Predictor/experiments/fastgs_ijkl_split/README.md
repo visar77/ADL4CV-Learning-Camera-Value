@@ -9,7 +9,8 @@ are reported primarily with the dynamic cutoffs.** The fixed ones are secondary.
 
 Run from `Reconstruction-Gain-Predictor/`.
 
-The best model of this folder is `hl_reg_wide`. [METHODS.md](METHODS.md) describes every model, [RESULTS.md](RESULTS.md) has the results,
+The best model of this folder is `hl_reg_wide`. Its extension to single evaluation views, [`per_view`](../per_view_gain/README.md), ranks better when the
+evaluation cameras are known. [METHODS.md](METHODS.md) describes every model, [RESULTS.md](RESULTS.md) has the results,
 and [Reproduce the results](#reproduce-the-results) the commands. The baselines are in [baselines/](../../baselines/BASELINES.md).
 
 ## Data and plots
@@ -48,14 +49,14 @@ python experiments/fastgs_ijkl_split/run.py --output experiments/fastgs_ijkl_spl
 ```
 
 An arm runs only if its features cover every action; otherwise `protocol.json` lists it as
-skipped. Arms: `pose`, `lvsm`, the DA3 token arms of `da3_geometry/cv_tokens.py` (`pose_hull`,
+skipped. Arms: `pose`, `lvsm`, the DA3 token arms (`pose_hull`,
 `pose_da3`, `da3`, `pose_texture`, `pose_da3_texture`) and the extra-backbone arms
 (`pose_dino`, `pose_lvsmtok`, `pose_all`). Seeds are 77–79 with 32-unit heads, and each
 checkpoint is chosen by validation RPS. PCA and standardization are fitted on train only.
 Outputs are `summary.csv`, `by_seed.csv` and `paired_deltas.csv`. The deltas use a paired
 object bootstrap: each arm dynamic vs fixed, and each arm against `pose`, `lvsm` and `pose_da3`.
 
-**Pose jitter is on by default** in every training script here since 2026-12-20 (`pose_jitter.py`, half the
+**Pose jitter is on by default** in every training script here since 2026-12-20 (`src/data/pose_jitter.py`, half the
 lattice radius, `--pose-jitter 0` switches it off). Details are in [METHODS.md](METHODS.md), §0. The results in this file
 were trained without it, so refit a reference before comparing a new run with it.
 
@@ -75,8 +76,8 @@ true tier, drawn with `plot` from `fastgs_six_class_head_capacity/plot_class_err
 
 ## Feature extraction on the cluster
 
-One job extracts the features of all sweeps, `sbatch da3_geometry/features_all.sbatch`. Setup, outputs and where to copy them are in
-[da3_geometry/README.md](../../da3_geometry/README.md). It writes `lvsm-features.pt` and `tokens-v3.pt`.
+One job extracts the features of all sweeps, `sbatch cluster/features_all.sbatch`. Setup, outputs and where to copy them are in
+[feature_extraction.md](../../docs/feature_extraction.md). It writes `lvsm-features.pt` and `tokens-v3.pt`.
 
 ## Reproduce the results
 

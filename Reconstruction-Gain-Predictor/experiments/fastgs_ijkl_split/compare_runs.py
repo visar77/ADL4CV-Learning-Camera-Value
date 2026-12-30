@@ -19,7 +19,7 @@ import torch
 import attention_study
 import context_first as cf
 import run
-from da3_geometry import cv_tokens
+from src.features import loading
 from experiments.fastgs_extended_data import study
 
 OUT = HERE / "output"
@@ -38,13 +38,13 @@ METRICS = ("within_context_spearman", "selection_regret_db", "accuracy", "top2_a
 
 def context_state(samples, indices, gains, rows, grid):
     """The setup of context_first.main()."""
-    views = cv_tokens.load_view_contexts(TOKENS, samples, rows, grid=grid)
+    views = loading.load_view_contexts(TOKENS, samples, rows, grid=grid)
     context_of = views["context_of"]
     first_rows = torch.full((len(views["views"]),), -1, dtype=torch.long)
     for i in reversed(rows):
         first_rows[context_of[i]] = i
     cf.STATE.update(samples=samples, indices=indices, gains=gains, pose=run.STATE["pose"], context_of=context_of)
-    relative, mask, candidate, context_pose = cf.camera_inputs(samples, context_of, first_rows)
+    relative, mask, candidate, context_pose = cf.camera_inputs(samples, first_rows)
     cf.STATE.update(relative=relative, candidate=candidate, context_pose=context_pose, vmax=mask.shape[1])
     training = torch.zeros(len(first_rows), dtype=torch.bool)
     training[context_of[indices["train"]]] = True

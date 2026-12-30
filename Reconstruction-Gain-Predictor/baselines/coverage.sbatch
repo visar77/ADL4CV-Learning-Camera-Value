@@ -10,7 +10,7 @@
 #SBATCH --output=coverage-%j.out
 
 # Hull, depth and texture features of every action, from Reconstruction-Gain-Predictor. Resumes when resubmitted.
-#   bash baselines/geometry/prepare_da3.sh /scratch/vc15/$USER/da3-runtime-1.1    login node, once
+#   bash cluster/prepare.sh /scratch/vc15/$USER/da3-runtime-1.1    login node, once
 #   sbatch baselines/coverage.sbatch
 # Variables: FASTGS_SCRATCH_ROOT, DA3_RUNTIME. Result: $data/coverage.pt. Copy it to data/fastgs-ijkl-full/.
 set -eo pipefail
@@ -23,7 +23,7 @@ conda activate "${DA3_ENV:-adl4cv-learning}"
 export LD_LIBRARY_PATH="$CONDA_PREFIX/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 export OMP_NUM_THREADS="${SLURM_CPUS_PER_TASK:-4}"
 export OPENBLAS_NUM_THREADS=1
-bash baselines/geometry/check_da3.sh "$runtime"
+bash cluster/check_runtime.sh "$runtime"
 views=()
 if [[ -d "$data/views" ]]; then
   views=(--views-root "$data/views")

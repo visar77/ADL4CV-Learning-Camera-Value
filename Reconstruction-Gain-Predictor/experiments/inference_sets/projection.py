@@ -1,7 +1,7 @@
 """PCA and standardization of the saved models, rebuilt from the training split -> output/projection.pt.
 
 The training scripts only cached projected inputs (per_view_gain/output/inputs.pt), not the projections. This repeats
-context_first.fit_pca / cv_tokens.pca on the same rows and checks that the result reproduces the cached inputs."""
+context_first.fit_pca / loading.pca on the same rows and checks that the result reproduces the cached inputs."""
 from pathlib import Path
 import sys
 

@@ -11,8 +11,8 @@
 
 # Submit from Reconstruction-Gain-Predictor:  sbatch experiments/fastgs_ijkl_split/patch_attention.sbatch
 # Needs patch-inputs.pt in the data directory (patch_attention.py inputs, on the workstation) and the
-# manifest, views and da3-tokens/tokens.pt of da3_geometry/features_all.sbatch. To chain both jobs:
-#   job=$(sbatch --parsable da3_geometry/features_all.sbatch)
+# manifest, views and da3-tokens/tokens.pt of cluster/features_all.sbatch. To chain both jobs:
+#   job=$(sbatch --parsable cluster/features_all.sbatch)
 #   sbatch --dependency=afterok:$job experiments/fastgs_ijkl_split/patch_attention.sbatch
 # Two resumable steps:
 #   1. DA3 patch tokens per context -> $data/da3-patches-full
@@ -42,13 +42,13 @@ conda activate "${DA3_ENV:-adl4cv-learning}"
 export LD_LIBRARY_PATH="$CONDA_PREFIX/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 export OMP_NUM_THREADS="${SLURM_CPUS_PER_TASK:-4}"
 export OPENBLAS_NUM_THREADS=1
-bash da3_geometry/check_runtime.sh "$runtime"
+bash cluster/check_runtime.sh "$runtime"
 
 view_args=()
 if [[ -d "$data/views" ]]; then
   view_args=(--views-root "$data/views")
 fi
-python -u -m da3_geometry.patch_tokens --dataset "$data/all-psnr.jsonl" "${view_args[@]}" \
+python -u -m src.features.patch_tokens --dataset "$data/all-psnr.jsonl" "${view_args[@]}" \
   --inputs "$data/patch-inputs.pt" --runtime "$runtime" --output "$data/da3-patches-full"
 python -u experiments/fastgs_ijkl_split/patch_attention.py fit --inputs "$data/patch-inputs.pt" \
   --patches "$data/da3-patches-full" --tokens "$data/da3-tokens/tokens.pt" --output "$data/patch-attention-full"

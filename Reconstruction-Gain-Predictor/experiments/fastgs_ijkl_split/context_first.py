@@ -35,14 +35,14 @@ import numpy as np
 import torch
 
 import run
-import pose_jitter
-from pose_jitter import pose9
-from da3_geometry import cv_tokens
 from experiments.fastgs_extended_data import study
-from src.data.batches import collate_cameras
+from src.data import pose_jitter
+from src.data.camera_inputs import context_first_cameras
+from src.features import loading
+from src.features.loading import GRID_PCA, VIEW_PCA
 from src.models.classifier import classification_loss, decode_probabilities, ranked_probability_score
 from src.models.heads import ContextFirstHead
-from src.utils.geometry import RELATIVE_POSE_DIM, apply_frame, context_frame
+from src.utils.geometry import RELATIVE_POSE_DIM
 from src.utils.scoring import classification_metrics
 from train import SCHEDULER_OPTIONS
 
@@ -50,65 +50,19 @@ ARMS = {"ctx_pool": (0, None), "ctx_attn": (2, None), "ctx_pool_da3": (0, "pose_
 PAIRS = (("ctx_attn", "ctx_pool"), ("ctx_attn_da3", "ctx_pool_da3"))
 RECIPE = dict(lr=1e-3, weight_decay=.05, smoothing=.1, batch=128, dropout=.2, width=64, heads=4, hidden=32,
               epochs=100, clip=1., pose_jitter=pose_jitter.DEFAULT)
-VIEW_PCA, GRID_PCA = 64, 8
 GEOMETRY = 30  # leading hull and depth columns of the pose_da3 features, before the backbone features
 KEYS = ("accuracy", "top2_accuracy", "rps", "within_context_spearman", "selection_regret_db")
 STATE = {}
 
 
-def fit_pca(x, training, dim, chunk=65536):
-    """Project x [n, c] on the top `dim` principal components of x[training], in chunks (x may be half)."""
-    rows = training.nonzero().squeeze(1)
-    center = torch.zeros(x.shape[1], dtype=torch.float64)
-    for part in rows.split(chunk):
-        center += x[part].double().sum(0)
-    center /= len(rows)
-    covariance = torch.zeros(x.shape[1], x.shape[1], dtype=torch.float64)
-    for part in rows.split(chunk):
-        centered = x[part].double() - center
-        covariance += centered.T @ centered
-    vectors = torch.linalg.eigh(covariance)[1][:, -dim:].flip(1)
-    return torch.cat([((x[part].double() - center) @ vectors).float() for part in torch.arange(len(x)).split(chunk)])
-
-
 def view_inputs(view_contexts, train_contexts, grid):
-    """Per-context padded view features [C, Vmax, F] and masks [C, Vmax]: PCA blocks, grid blocks, context-frame pose."""
-    views, offsets = view_contexts["views"], view_contexts["offsets"]
-    owner = torch.repeat_interleave(torch.arange(len(views)), views)
-    training = train_contexts[owner]
-    blocks = []
-    for name in cv_tokens.VIEW_BACKBONES:
-        block = view_contexts[name]
-        blocks.append(fit_pca(block["tokens"], training, VIEW_PCA))
-        if grid:
-            cells = block["grid_foreground"]
-            reduced = fit_pca(block["grid"].flatten(0, 1), (training[:, None] & (cells > 0)).flatten(), GRID_PCA)
-            reduced = reduced.reshape(*cells.shape, GRID_PCA) * (cells > 0)[..., None]  # empty cells stay zero
-            blocks += [reduced.flatten(1), cells]
-    features = torch.cat(blocks, 1)
-    center, std = features[training].mean(0), features[training].std(0).clamp_min(1e-5)
-    features = (features - center) / std
-    vmax = STATE["vmax"]
-    padded = torch.zeros(len(views), vmax, features.shape[1] + RELATIVE_POSE_DIM)
-    mask = torch.arange(vmax)[None] < views[:, None]
-    padded[mask] = torch.cat((features, STATE["context_pose"][mask]), 1)
-    return padded, mask
+    return loading.view_inputs(view_contexts, train_contexts, STATE["context_pose"], STATE["vmax"], grid)
 
 
-def camera_inputs(samples, context_of, first_rows):
-    """Candidate-relative view tokens [n, Vmax, 9] with masks, candidate in context frame [n, 9], view poses per context."""
+def camera_inputs(samples, first_rows):
     if RECIPE["pose_jitter"]:
         run.jitter_state()  # before the workers fork
-    cameras = collate_cameras(samples)
-    mask = cameras["mask"]
-    poses = cameras["context_poses"].reshape(*mask.shape, 4, 4)
-    frame, scale = context_frame(poses, mask)
-    context_pose = pose9(apply_frame(poses, frame, scale)).masked_fill(~mask[..., None], 0)
-    candidate = pose9(apply_frame(cameras["candidate_pose"].reshape(-1, 1, 4, 4), frame, scale)[:, 0])
-    relative = STATE["pose"].reshape(len(samples), -1, RELATIVE_POSE_DIM + 1)
-    if not torch.equal(relative[..., -1].bool(), mask):
-        raise ValueError("Relative pose tokens and context cameras disagree on the views.")
-    return relative[..., :-1], mask, candidate, context_pose[first_rows]
+    return context_first_cameras(samples, STATE["pose"], first_rows)
 
 
 def build(arm, view_dim, extra_dim, classes=6):
@@ -127,7 +81,7 @@ def extra_features(arm):
 
 
 def logits(model, rows, extra, rotation=None, noise=0.):
-    """With a rotation per lattice camera (pose_jitter.py), every pose input follows the rotated cameras.
+    """With a rotation per lattice camera (src/data/pose_jitter.py), every pose input follows the rotated cameras.
 
     noise adds Gaussian noise of that standard deviation to the standardized backbone features of the views
     and of the candidate. Poses, hull and depth features stay clean."""
@@ -245,14 +199,14 @@ def main():
             raise ValueError(f"pose_da3 features unavailable: {skipped.get('pose_da3')}")
     else:
         provenance = {}
-    view_contexts = cv_tokens.load_view_contexts(args.tokens, samples, rows, grid=args.grid,
+    view_contexts = loading.load_view_contexts(args.tokens, samples, rows, grid=args.grid,
                                                  synthetic=args.synthetic_views)
     context_of = view_contexts["context_of"]
     first_rows = torch.full((len(view_contexts["views"]),), -1, dtype=torch.long)
     for i in reversed(rows):
         first_rows[context_of[i]] = i
     STATE.update(samples=samples, indices=indices, gains=gains, pose=run.STATE["pose"], context_of=context_of)
-    relative, mask, candidate, context_pose = camera_inputs(samples, context_of, first_rows)
+    relative, mask, candidate, context_pose = camera_inputs(samples, first_rows)
     STATE.update(relative=relative, candidate=candidate, context_pose=context_pose, vmax=mask.shape[1])
     train_contexts = torch.zeros(len(first_rows), dtype=torch.bool)
     train_contexts[context_of[indices["train"]]] = True

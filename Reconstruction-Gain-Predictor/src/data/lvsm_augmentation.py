@@ -8,7 +8,7 @@ import torch
 from src.data.batches import collate_cameras, collate_gain_samples
 from src.data.fibonacci_jitter import FibonacciJitter
 from src.data.records import digest
-from src.models.lvsm import LVSM_CHECKPOINT_NAME, LVSMFeatureBackbone
+from src.models.backbones.lvsm import LVSM_CHECKPOINT_NAME, LVSMFeatureBackbone
 from src.utils.devices import autocast_for, compute_precision, resolve_device
 from src.utils.file_io import PROJECT_ROOT, file_sha256
 

@@ -1,6 +1,6 @@
 """Candidate camera token with learned cross-attention on all DA3 patch tokens of the context.
 
-Arms (PatchAttentionHead, src/models/heads.py):
+Arms (PatchAttentionHead, src/models/heads/patch_attention.py):
   patch_rays       control: the patches' rays in the candidate frame, without token content
   patch_xattn      the same plus the DA3 patch tokens (layers 15 and 23, PCA 128 each)
   patch_xattn_da3  patch_xattn plus the pose_da3 candidate features (hull/depth 30 + PCA of DA3 readouts)
@@ -28,8 +28,8 @@ sys.path.insert(0, str(HERE))
 import numpy as np
 import torch
 
-import pose_jitter
-from da3_geometry.patch_tokens import SIDE, load_patches
+from src.data import pose_jitter
+from src.features.patch_tokens import SIDE, load_patches
 from src.models.classifier import classification_loss, decode_probabilities, ranked_probability_score
 from src.models.heads import PatchAttentionHead
 from src.utils.file_io import atomic_save
@@ -49,7 +49,7 @@ METRICS = ("within_context_spearman", "selection_regret_db", "accuracy", "top2_a
 
 def pose_da3_features(path, keys, training):
     """The standardized pose_da3 features of run.py (hull/depth 30 + PCA of the DA3 readouts) from tokens.pt."""
-    from da3_geometry.cv_tokens import pca, token_blocks
+    from src.features.loading import pca, token_blocks
     cache = torch.load(str(path), map_location="cpu", weights_only=True, mmap=True)
     index = {k: j for j, k in enumerate(cache["keys"])}
     missing = sum(k not in index for k in keys)
@@ -102,7 +102,7 @@ def patch_batch(data, rows, keep=1., relative=None):
 
 
 def logits(model, data, rows, arm, keep=1., rotation=None):
-    """With a rotation per lattice camera (pose_jitter.py), rays and candidate pose follow the rotated cameras."""
+    """With a rotation per lattice camera (src/data/pose_jitter.py), rays and candidate pose follow the rotated cameras."""
     with_tokens, with_extra = ARMS[arm]
     relative, candidate = data["relative"][rows], data["candidate"][rows]
     if rotation is not None:
@@ -359,8 +359,8 @@ def main():
     command.set_defaults(tokens=None)
     command = commands.add_parser("fit")
     command.add_argument("--inputs", type=Path, required=True)
-    command.add_argument("--patches", type=Path, required=True, help="Output directory of da3_geometry.patch_tokens")
-    command.add_argument("--tokens", type=Path, help="tokens.pt of da3_geometry.tokens, for patch_xattn_da3")
+    command.add_argument("--patches", type=Path, required=True, help="Output directory of src.features.patch_tokens")
+    command.add_argument("--tokens", type=Path, help="tokens.pt of src.features.tokens, for patch_xattn_da3")
     command.add_argument("--output", type=Path, required=True)
     command.add_argument("--arms", default=",".join(ARMS))
     command.add_argument("--epochs", type=int, default=RECIPE["epochs"])

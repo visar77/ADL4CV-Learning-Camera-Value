@@ -34,7 +34,7 @@ sys.path.insert(0, str(HERE))
 import numpy as np
 import torch
 
-import pose_jitter
+from src.data import pose_jitter
 import run
 from experiments.fastgs_extended_data import study
 from src.models.classifier import classification_loss, decode_probabilities, ranked_probability_score

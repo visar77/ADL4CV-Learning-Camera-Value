@@ -20,7 +20,7 @@ from baselines.ranking import METRICS, bootstrap_delta, per_object_ranking, rand
 from src.data.records import sample_key
 
 BASELINES = ("farthest", "nearest_test_camera", "unseen_hull_pixels", "unseen_hull_surface", "fisherrf", "vin_nbv",
-             "vin_nbv_rri", "pose", "pose_texture", "pose_hull", "lvsm", "pose_lvsm")
+             "vin_nbv_rri", "pose", "pose_texture", "pose_hull", "lvsm", "pose_lvsm", "per_view")
 SIZES = {"2-3": (2, 3), "4-6": (4, 6), "8-15": (8, 15)}
 
 

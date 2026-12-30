@@ -21,7 +21,7 @@ import train_ssim as ts  # sets the import paths
 import numpy as np
 import torch
 
-import pose_jitter
+from src.data import pose_jitter
 import run
 import train_views as tv
 from experiments.fastgs_extended_data import study

@@ -9,7 +9,7 @@
 #SBATCH --time=06:00:00
 #SBATCH --output=features-all-%j.out
 
-# Submit from Reconstruction-Gain-Predictor:  sbatch da3_geometry/features_all.sbatch
+# Submit from Reconstruction-Gain-Predictor:  sbatch cluster/features_all.sbatch
 # All 14 sweeps (cohort split I/J validation, K/L test). Three resumable steps:
 #   1. manifest over the scratch run folders -> $out/all-psnr.jsonl (kept; REBUILD_MANIFEST=1 redoes it)
 #   2. LVSM candidate features (lvsm_features.py, 512 px, bf16) -> $out/lvsm512-bf16/features.pt
@@ -38,9 +38,9 @@ export OMP_NUM_THREADS="${SLURM_CPUS_PER_TASK:-4}"
 export OPENBLAS_NUM_THREADS=1
 # Checked first, so a damaged runtime does not surface after an hour of LVSM features.
 if [[ ",${DA3_EXTRAS-dinov3,lvsm}," == *,dinov3,* ]]; then
-  bash da3_geometry/check_runtime.sh "$runtime" dinov3
+  bash cluster/check_runtime.sh "$runtime" dinov3
 else
-  bash da3_geometry/check_runtime.sh "$runtime"
+  bash cluster/check_runtime.sh "$runtime"
 fi
 
 mkdir -p "$out"
@@ -58,9 +58,9 @@ if (( free_gb < ${MIN_FREE_GB:-16} )); then
   exit 1
 fi
 if [[ ! -s "$out/all-psnr.jsonl" || "${REBUILD_MANIFEST:-0}" == 1 ]]; then
-  python -u -m da3_geometry.all_sweeps_manifest --scratch "$scratch" --output "$out"
+  python -u -m cluster.all_sweeps_manifest --scratch "$scratch" --output "$out"
 fi
 python -u lvsm_features.py --dataset "$out/all-psnr.jsonl" --views-root "$out/views" \
   --output "$out/lvsm512-bf16" --lvsm-checkpoint "$lvsm" --image-size 512 --lvsm-latent-tokens 3072 \
   --device cuda --precision bf16 --candidate-batch-size 1 --no-context-cache
-bash da3_geometry/tokens.sbatch "$out" "$runtime" "$out/da3-tokens"
+bash cluster/tokens.sbatch "$out" "$runtime" "$out/da3-tokens"

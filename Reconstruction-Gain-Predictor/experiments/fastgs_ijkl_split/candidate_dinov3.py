@@ -23,9 +23,9 @@ sys.path.insert(0, str(HERE.parents[1]))
 
 import torch
 
-from da3_geometry.all_sweeps_manifest import SWEEPS
-from da3_geometry.tokens import view_context_shard
-from da3_geometry.views import DinoV3, checkpoint_spec
+from cluster.all_sweeps_manifest import SWEEPS
+from src.features.tokens import checkpoint_spec, view_context_shard
+from src.models.backbones.dinov3 import DinoV3
 
 BATCH = 16
 FORMAT = "fastgs_candidate_dinov3_v1"

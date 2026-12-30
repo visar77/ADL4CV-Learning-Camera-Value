@@ -34,7 +34,7 @@ import balanced_tiers as bt
 import compare_runs
 import context_first as cf
 import run
-from da3_geometry import cv_tokens
+from src.features import loading
 from experiments.fastgs_extended_data import study
 from lvsm_features import feature_identity
 from src.data.records import deduplicate_samples
@@ -115,7 +115,7 @@ def setup(tokens):
         raise ValueError("The lowest class must hold exactly the gains <= 0, with every redundant view.")
     rows = sorted(i for part in everything.values() for i in part)
     compare_runs.TOKENS = run.DATA / "tokens-v3.pt"
-    d, _ = cv_tokens.load_da3(compare_runs.TOKENS, samples, [i for i in rows if i < real], False)
+    d, _ = loading.load_da3(compare_runs.TOKENS, samples, [i for i in rows if i < real], False)
     report = redundant_blocks(tokens, samples, real, d) if tokens else borrowed_blocks(samples, real, d)
     compare_runs.context_state(samples, retrained, gains, rows, False)
     # The context token is a property of the context, so redundant views take it from a retrained action.
@@ -126,7 +126,7 @@ def setup(tokens):
         raise ValueError("A redundant view belongs to a context without retrained candidates.")
     d["context"][real:] = d["context"][owner[context_of[real:]]]
     geometry = torch.cat((d["hull"], d["geometry"]), 1)
-    pca = cv_tokens.pca(cv_tokens.token_blocks(d, "da3"), retrained["train"])
+    pca = loading.pca(loading.token_blocks(d, "da3"), retrained["train"])
     run.STATE["blocks"] = {"pose_da3": torch.cat((geometry, pca), 1)}
     features = cf.extra_features(bt.MODEL)
     cf.extra_features = lambda arm: features

@@ -20,10 +20,10 @@ import numpy as np
 import torch
 from torch import nn
 
-import pose_jitter
+from src.data import pose_jitter
 from experiments.fastgs_extended_data import study
 from src.utils.geometry import RELATIVE_POSE_DIM
-from view_model import TestViewHead, camera_inputs
+from baselines.per_view.model import TestViewHead, camera_inputs
 
 VARIANTS = {"base": (False, False), "angles": (True, False), "jitter": (False, True), "both": (True, True)}
 FOLDS, SEED, CAP, NEAREST = ("corners", "faces"), 77, 10., 3

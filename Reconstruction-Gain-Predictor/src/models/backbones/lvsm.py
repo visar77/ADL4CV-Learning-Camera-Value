@@ -7,11 +7,13 @@ import urllib.request
 from torch import Tensor, nn
 import torch
 
-from src.data.batches import DEFAULT_IMAGE_SIZE, prepare_images
+from src.data.batches import DEFAULT_IMAGE_SIZE, collate_gain_samples, device_batch, prepare_images
 from src.utils.geometry import apply_frame, context_frame, rays
+from .images import foreground, load_colors
 
 
 LVSM_PATCH_SIZE = 8
+LVSM_RESOLUTION = 512
 LVSM_CHECKPOINT_NAME = "lvsm_scene_encoder_decoder_res512.pt"
 LVSM_CHECKPOINT_URL = (
     "https://huggingface.co/coast01/LVSM/resolve/main/"
@@ -220,3 +222,29 @@ class LVSMFeatureBackbone(nn.Module):
         with torch.no_grad():
             return self.encoder.decode_candidates(context, candidate_poses, candidate_intrinsics,
                                                    self.image_size, self.image_size)
+
+
+class LVSMImageTokens:
+    """Last-layer outputs of the scene encoder at the context image patches, 64x64 per view at 512 px.
+
+    Same RGB loading as lvsm_features.py. Returns unit-normalized tokens [1, views, side, side, 768] and
+    foreground patch masks. The candidate is neither an input nor decoded."""
+    channels = 768
+
+    def __init__(self, checkpoint, device, backbone=None):
+        self.backbone = backbone or LVSMFeatureBackbone(Path(checkpoint), LVSM_RESOLUTION)
+        self.backbone.to(device)
+        self.device = device
+
+    @torch.inference_mode()
+    def __call__(self, sample, resolution=LVSM_RESOLUTION):
+        batch = device_batch(collate_gain_samples([sample], resolution), self.device)
+        images = batch["images"].float() / 255.
+        with torch.autocast(self.device, dtype=torch.bfloat16, enabled=self.device == "cuda"):
+            tokens = self.backbone.encoder.encode_image_tokens(images, batch["context_poses"], batch["mask"],
+                                                               batch["context_intrinsics"])
+        side = resolution // LVSM_PATCH_SIZE
+        views = len(sample.image_paths)
+        tokens = tokens.float().cpu().reshape(1, views, side, side, -1)
+        _, masks = load_colors(sample.image_paths, resolution)
+        return torch.nn.functional.normalize(tokens, dim=-1), foreground(masks, side)

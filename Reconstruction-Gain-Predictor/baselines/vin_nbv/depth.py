@@ -13,8 +13,8 @@ import time
 import numpy as np
 import torch
 
-from baselines.geometry.depth import surface_clouds
-from baselines.geometry.hull import bounding_radius
+from src.features.depth import surface_clouds
+from src.features.hull import bounding_radius
 from baselines.vin_nbv import cloud
 from src.utils.file_io import atomic_save
 
@@ -36,7 +36,7 @@ def context_cloud(out, intrinsics, device):
 
 
 def spec():
-    from baselines.geometry.da3 import SOURCE_REV, WEIGHTS_SHA
+    from src.models.backbones.da3 import SOURCE_REV, WEIGHTS_SHA
     return dict(source=SOURCE_REV, weights=WEIGHTS_SHA, resolution=RESOLUTION, voxels=cloud.VOXELS,
                 extent=cloud.EXTENT, tolerance=cloud.TOLERANCE)
 
@@ -50,7 +50,7 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--device", default="cuda")
     args = parser.parse_args()
-    from baselines.geometry.da3 import Extractor, WEIGHTS_SHA
+    from src.models.backbones.da3 import Extractor, WEIGHTS_SHA
     from lvsm_features import context_identity
     from src.data.splits import load_actions
     from src.utils.file_io import file_sha256, image_hashes
@@ -69,7 +69,7 @@ def main():
         if not missing:
             return
         if file_sha256(args.runtime / "model/model.safetensors") != WEIGHTS_SHA:
-            raise ValueError("DA3 checksum mismatch. Run prepare_da3.sh.")
+            raise ValueError("DA3 checksum mismatch. Run cluster/prepare.sh.")
         samples = load_actions(args.dataset, args.views_root)
         hashes = image_hashes(samples)
         found = {context_identity(s, hashes): s for s in samples}

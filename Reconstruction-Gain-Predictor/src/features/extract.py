@@ -12,8 +12,12 @@ from lvsm_features import context_identity, feature_identity
 from src.data.records import digest, sample_key
 from src.data.splits import load_actions
 from src.utils.file_io import atomic_save, file_sha256, image_hashes
-from .backbone import Extractor, SOURCE_REV, WEIGHTS, WEIGHTS_SHA
-from .geometry import COLUMNS, cameras, descriptor
+from src.models.backbones.da3 import Extractor, SOURCE_REV, WEIGHTS, WEIGHTS_SHA
+from .depth import COLUMNS, cameras, descriptor
+
+# Cache version, never checked against the code. Change it when depth.py or backbones/da3.py compute something else;
+# see "Cache versions" in docs/feature_extraction.md. The value is the source checksum used until 2026-12-30.
+VERSION = "7cb12a1390e7da203f38cd666a215728d2db6b28b063b42175de9c00b70c07ba"
 
 
 def smoke_samples(samples, count):
@@ -53,12 +57,11 @@ def build(args):
         keys[sample_key(s)] = key
     weights = args.runtime / "model/model.safetensors"
     if file_sha256(weights) != WEIGHTS_SHA:
-        raise ValueError("DA3 weight checksum mismatch. Run prepare.sh.")
+        raise ValueError("DA3 weight checksum mismatch. Run cluster/prepare.sh.")
     spec = dict(backbone=WEIGHTS, source_revision=SOURCE_REV, checkpoint_sha256=WEIGHTS_SHA,
                 resolution=args.resolution, grid=args.grid, stride=args.stride, depth_tolerance=.02,
                 columns=COLUMNS, precision="cuda-bf16" if args.device == "cuda" else "cpu-fp32",
-                implementation=digest([file_sha256(Path(__file__).with_name(name))
-                                       for name in ("geometry.py", "backbone.py")]))
+                implementation=VERSION)
     identity = digest(spec)
     artifact = args.output / "features.pt"
     scope = "smoke" if args.smoke_objects else "full"

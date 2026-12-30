@@ -21,7 +21,7 @@ import torch
 
 import context_first as cf
 import run
-from da3_geometry import cv_tokens
+from src.features import loading
 
 PARTS = ("pca", "foreground", "similarity", "novelty")
 
@@ -60,7 +60,7 @@ def build(samples, rows, train_rows, tokens_path, candidates_path):
     cells = unit(cache["grid"][which].flatten(1, 2))            # [n, 16, 1024]
     cells_fg = cache["grid_foreground"][which].flatten(1)       # [n, 16]
 
-    views = cv_tokens.load_view_contexts(tokens_path, samples, rows, names=("dinov3",), grid=True)
+    views = loading.load_view_contexts(tokens_path, samples, rows, names=("dinov3",), grid=True)
     context_of, offsets = views["context_of"], views["offsets"]
     view_tokens = views["dinov3"]["tokens"]                     # [sum V, 1024], layer 24, as in the head
     view_cells, view_fg = views["dinov3"]["grid"], views["dinov3"]["grid_foreground"]

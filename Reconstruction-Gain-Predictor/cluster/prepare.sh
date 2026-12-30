@@ -4,7 +4,7 @@
 # the gated DINOv3 ViT-L/16 weights into RUNTIME/dinov3. That needs a Hugging Face login with the
 # DINOv3 licence accepted (huggingface-cli login once, or HF_TOKEN in the environment).
 set -eo pipefail
-runtime="${1:?Usage: bash da3_geometry/prepare.sh RUNTIME_DIRECTORY}"
+runtime="${1:?Usage: bash cluster/prepare.sh RUNTIME_DIRECTORY}"
 extra="${2:-}"
 if [[ -n "$extra" && "$extra" != dinov3 ]]; then
   echo "Unknown option $extra (only: dinov3)" >&2; exit 1

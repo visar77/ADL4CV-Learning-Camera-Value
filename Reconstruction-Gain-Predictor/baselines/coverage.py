@@ -1,12 +1,12 @@
 """Cluster step: what the context views already cover of the surface each candidate would see -> coverage.pt.
 
-Per action: 10 visual hull features (geometry/hull.py), 20 features of the context's DA3 depth projected into the
-candidate (geometry/depth.py) and 8 image texture statistics (geometry/texture.py), two of them weighted by the
+Per action: 10 visual hull features (src/features/hull.py), 20 features of the context's DA3 depth projected into the
+candidate (src/features/depth.py) and 8 image texture statistics (src/features/texture.py), two of them weighted by the
 patches the candidate looks at. DA3 sees the context views only. No candidate image is used.
 One shard per context, resumable: <output folder>/coverage-shards/<context identity>.pt
 
   python -m baselines.coverage --dataset all-psnr.jsonl --runtime <DA3 runtime> --output coverage.pt    (GPU)
-  python -m baselines.coverage --from-tokens tokens-v3.pt      copy the same features out of a da3_geometry cache
+  python -m baselines.coverage --from-tokens tokens-v3.pt      copy the same features out of a cache of src.features.tokens
 """
 import argparse
 import fcntl
@@ -17,9 +17,9 @@ import numpy as np
 import torch
 
 from baselines.data import DATA
-from baselines.geometry.depth import cameras, descriptor, surface_clouds
-from baselines.geometry.hull import HULL_COLUMNS, ContextHull
-from baselines.geometry.texture import TEXTURE_COLUMNS, texture_maps, visible_texture
+from src.features.depth import cameras, descriptor, surface_clouds
+from src.features.hull import HULL_COLUMNS, ContextHull
+from src.features.texture import TEXTURE_COLUMNS, texture_maps, visible_texture
 from lvsm_features import context_identity, feature_identity
 from src.data.splits import load_actions
 from src.utils.file_io import atomic_save, image_hashes
@@ -82,7 +82,7 @@ def context_features(out, candidates):
 
 
 def extract(args):
-    from baselines.geometry.da3 import WEIGHTS_SHA, Extractor
+    from src.models.backbones.da3 import WEIGHTS_SHA, Extractor
     from src.utils.file_io import file_sha256
     shards = args.output.parent / "coverage-shards"
     shards.mkdir(parents=True, exist_ok=True)
@@ -97,7 +97,7 @@ def extract(args):
         print(f"{len(contexts) - len(missing)} of {len(contexts)} contexts already cached", flush=True)
         if missing:
             if file_sha256(args.runtime / "model/model.safetensors") != WEIGHTS_SHA:
-                raise ValueError("DA3 checksum mismatch. Run prepare_da3.sh.")
+                raise ValueError("DA3 checksum mismatch. Run cluster/prepare.sh.")
             network, started = Extractor(args.runtime, args.device), time.monotonic()
             for number, c in enumerate(missing, 1):
                 first = next(iter(contexts[c].values()))
@@ -135,7 +135,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--dataset", type=Path, default=DATA / "view14.jsonl")
     parser.add_argument("--views-root", type=Path, help="Rebase image paths to a staged views directory")
-    parser.add_argument("--runtime", type=Path, help="DA3 runtime of geometry/prepare_da3.sh")
+    parser.add_argument("--runtime", type=Path, help="DA3 runtime of geometry/cluster/prepare.sh")
     parser.add_argument("--from-tokens", type=Path, help="Copy from this tokens cache instead of running DA3")
     parser.add_argument("--output", type=Path, default=DATA / "coverage.pt")
     parser.add_argument("--device", default="cuda")

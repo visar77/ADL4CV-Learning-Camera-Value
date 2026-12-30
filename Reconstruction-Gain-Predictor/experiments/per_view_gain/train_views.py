@@ -29,7 +29,7 @@ import torch
 
 import context_first as cf
 import fisherrf_compare as fc
-import pose_jitter
+from src.data import pose_jitter
 import run
 from experiments.fastgs_extended_data import study
 from src.models.classifier import GainTiers
@@ -37,7 +37,7 @@ from src.models.hlgauss import ContinuousHLGaussLoss
 from src.utils.file_io import atomic_save
 from src.utils.geometry import RELATIVE_POSE_DIM
 from train import SCHEDULER_OPTIONS
-from view_model import TestViewHead, camera_inputs
+from baselines.per_view.model import TestViewHead, camera_inputs
 
 HERE = Path(__file__).resolve().parent
 VIEWS = view_labels.VIEWS

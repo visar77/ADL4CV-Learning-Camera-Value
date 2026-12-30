@@ -20,7 +20,7 @@ import torch
 import baseline_scores as table
 import run
 from baselines.rri.labels import FORMAT, MINIMUM_IOU
-from da3_geometry import cv_tokens
+from src.features import loading
 from experiments.fastgs_extended_data import study
 
 TARGETS = ("psnr", "rri", "rri_sampled")  # RRI with seen surface at zero, and from plain point-to-point distances
@@ -56,7 +56,7 @@ def main():
     print(f"{len(rows)} of {len(test)} test actions; left out for their outline: {bad or 'none'}")
     part = [samples[i] for i in rows]
     truth = dict(psnr=gains[rows].numpy(), rri=rri[rows], rri_sampled=sampled[rows])
-    column = lambda name: [run.STATE["hull"][rows, cv_tokens.HULL_COLUMNS.index(name)].numpy()]
+    column = lambda name: [run.STATE["hull"][rows, loading.HULL_COLUMNS.index(name)].numpy()]
     scores = {"oracle_psnr": [truth["psnr"]], "oracle_rri": [truth["rri"]], "oracle_rri_sampled": [sampled[rows]],
               "hl_reg_wide": list(fc.predicted_db([table.OUT / f"hlgauss-combined-20261220/hl_reg_wide/seed{s}.pt"
                                                    for s in run.SEEDS], rows)),

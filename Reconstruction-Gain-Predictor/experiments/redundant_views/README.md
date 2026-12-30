@@ -1,6 +1,6 @@
 # Training with the redundant views
 
-Our best model (`hl_reg_wide`, see [RESULTS.md](../fastgs_ijkl_split/RESULTS.md) §7) trained once more with the redundant views (two per
+Our model `hl_reg_wide` (see [RESULTS.md](../fastgs_ijkl_split/RESULTS.md) §7) trained once more with the redundant views (two per
 context, gain 0 dB) and six classes: ≤ 0, > 0–.25, > .25–.5, > .5–1, > 1–1.5 and > 1.5 dB. Every redundant view is in ≤ 0. **Trained 2026-12-27.**
 
 | | Train | Validation (I/J) | Test (K/L) |
@@ -26,7 +26,7 @@ Retrained candidates only (`real`, six classes); differences with 95 % object bo
 
 ## Run
 
-Needs the manifest of `da3_geometry/features_all.sbatch` on scratch and the `hlgauss` run of
+Needs the manifest of `cluster/features_all.sbatch` on scratch and the `hlgauss` run of
 [fastgs_ijkl_split](../fastgs_ijkl_split/README.md#reproduce-the-results) on the workstation.
 
 1. Cluster, from `Reconstruction-Gain-Predictor`: `sbatch experiments/redundant_views/redundant_views.sbatch`

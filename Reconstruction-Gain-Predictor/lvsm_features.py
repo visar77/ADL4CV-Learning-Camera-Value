@@ -11,7 +11,7 @@ import torch
 
 from src.data.batches import collate_cameras, collate_gain_samples, device_batch
 from src.data.records import digest, require_calibration
-from src.models.lvsm import LVSM_CHECKPOINT_NAME, LVSMFeatureBackbone
+from src.models.backbones.lvsm import LVSM_CHECKPOINT_NAME, LVSMFeatureBackbone
 from src.utils.file_io import (
     PROJECT_ROOT,
     atomic_save,

@@ -4,7 +4,8 @@
 context images and cameras only. The target is one of six PSNR-gain tiers. Setups and arm
 definitions are in [METHODS.md](METHODS.md), commands in [README.md](README.md#reproduce-the-results).
 
-**Best model.** `hl_reg_wide` (§7): test Spearman .665, regret .149 dB. Sections 1–5 use an earlier, incomplete version of the data, sections 6–9
+**Best model of this folder.** `hl_reg_wide` (§7): test Spearman .665, regret .149 dB. [`per_view`](../per_view_gain/README.md) extends it with
+the evaluation cameras and reaches .687 and .129 dB. Sections 1–5 use an earlier, incomplete version of the data, sections 6–9
 the complete one. Their numbers are not comparable with each other.
 
 **Class boundaries.** All comparisons use the **dynamic** tiers: zero plus the 20/40/60/80 %

@@ -70,7 +70,7 @@ conda activate "${DA3_ENV:-adl4cv-learning}"
 export LD_LIBRARY_PATH="$CONDA_PREFIX/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 export OMP_NUM_THREADS="${SLURM_CPUS_PER_TASK:-4}"
 export OPENBLAS_NUM_THREADS=1
-bash baselines/geometry/check_da3.sh "$runtime"
+bash cluster/check_runtime.sh "$runtime"
 if [[ "${1:-}" == --check ]]; then
   exec python -c 'import baselines.vin_nbv.depth, baselines.vin_nbv.train; print("Ready to submit.")'
 fi

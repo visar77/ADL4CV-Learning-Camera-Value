@@ -6,7 +6,7 @@ One pose-conditioned DA3 forward per context. Per candidate camera it stores:
   geometry  [20]            the existing projected-depth descriptor (quadrant coverage/confidence)
   hull      [10]            silhouette visual-hull visibility features (hull.py)
   texture   [8]             foreground image texture of the context (6) and of the seen surfaces
-                            projected into the candidate (2), from texture.py; optional in cv_tokens
+                            projected into the candidate (2), from texture.py; optional in loading.py
 and per context the foreground mean of the unit-normalized patch tokens [layers, 1024].
 Per context view v (v3, same order as the sample's context poses), for the same candidate:
   view_visible [V, layers, 1024]  the view's own share of the readout: its weighted patch-token
@@ -22,7 +22,7 @@ Per context view, independent of any candidate (so views can be related before t
 ragged by context: rows context_view_offsets[j]:context_view_offsets[j + 1] belong to context j
 (the context_index of an action). Extras store the same as context_view_*_<name>.
 With --extra dinov3,lvsm the same DA3 projection also reads out DINOv3 and LVSM-encoder patch
-tokens (views.py): visible_<name> per action, view_visible_<name> per action and view, and
+tokens (src/models/backbones): visible_<name> per action, view_visible_<name> per action and view, and
 context_tokens_<name> per context.
 Each backbone has its own resumable shards; adding an extra later keeps finished DA3 shards.
 The candidate image and the labels are never read, so every object is extracted by default
@@ -42,13 +42,23 @@ from lvsm_features import context_identity, feature_identity
 from src.data.records import digest, sample_key
 from src.data.splits import load_actions
 from src.utils.file_io import atomic_save, file_sha256, image_hashes
-from .backbone import Extractor, SOURCE_REV, WEIGHTS, WEIGHTS_SHA
+from src.models.backbones.da3 import Extractor, SOURCE_REV, WEIGHTS, WEIGHTS_SHA
+from src.models.backbones.dinov3 import (DINO_LAYERS, DINO_REPO, DINO_RESOLUTION, DINO_REV, DinoV3,
+                                          dino_checksum)
+from src.models.backbones.images import foreground
+from src.models.backbones.lvsm import LVSM_RESOLUTION, LVSMImageTokens
+from .depth import COLUMNS, cameras, descriptor, surface_clouds
 from .extract import smoke_samples
-from .geometry import COLUMNS, cameras, descriptor, surface_clouds
 from .hull import HULL_COLUMNS, ContextHull
 from .texture import TEXTURE_COLUMNS, texture_maps, visible_texture
-from .views import EXTRAS, checkpoint_spec, foreground, load_extra
 
+# Cache versions, part of the identity of every shard and of tokens.pt. NOTHING CHECKS THEM AGAINST THE CODE: if a
+# change alters any stored value, replace the version by a new string, or old and new features get mixed silently.
+# See "Cache versions" in docs/feature_extraction.md for the files each one covers. Moves, renames and comments
+# keep them. The two values are the source checksums used until 2026-12-30, so existing caches stay valid.
+DA3_VERSION = "a811256b0a2ba4025a34f1cbbc672e7a62e6f7e6591323af2b44efb276372a2b"
+EXTRAS_VERSION = "20551d20e11b8aa1aab88511a67558a2bcbc964bc1fe57bb73704b58c914504c"
+EXTRAS = ("dinov3", "lvsm")
 FORMAT = "fastgs_da3_tokens_v3"  # v2 plus the per-view readouts; readers accept both
 COMPATIBLE_FORMATS = ("fastgs_da3_tokens_v2", FORMAT)
 LAYERS = (15, 23)
@@ -60,6 +70,20 @@ DESCRIPTOR_GRID = 64
 STRIDE = 2
 DEPTH_TOLERANCE = .02
 VIEW_GRID = 4
+
+
+def checkpoint_spec(name, runtime=None, lvsm_checkpoint=None):
+    if name == "dinov3":
+        return dict(repository=DINO_REPO, revision=DINO_REV, checkpoint_sha256=dino_checksum(runtime), layers=list(DINO_LAYERS),
+                    resolution=DINO_RESOLUTION)
+    return dict(checkpoint_sha256=file_sha256(lvsm_checkpoint), layer="encoder-last-image-tokens",
+                resolution=LVSM_RESOLUTION)
+
+
+def load_extra(name, args):
+    if name == "dinov3":
+        return DinoV3(args.runtime, args.device)
+    return LVSMImageTokens(args.lvsm_checkpoint, args.device)
 
 
 def frozen_objects(dataset, sweeps):
@@ -282,20 +306,18 @@ def build(args):
         groups[context_identity(s, hashes)][key] = s
         action_keys[sample_key(s)] = key
     if file_sha256(args.runtime / "model/model.safetensors") != WEIGHTS_SHA:
-        raise ValueError(f"{WEIGHTS} checksum mismatch. Run prepare.sh.")
+        raise ValueError(f"{WEIGHTS} checksum mismatch. Run cluster/prepare.sh.")
     spec = dict(backbone=WEIGHTS, source_revision=SOURCE_REV, checkpoint_sha256=WEIGHTS_SHA,
                 resolution=args.resolution, layers=list(LAYERS), projection_grid=PROJECTION_GRID,
                 descriptor_grid=DESCRIPTOR_GRID, stride=STRIDE, depth_tolerance=DEPTH_TOLERANCE,
                 geometry_columns=list(COLUMNS), hull_columns=list(HULL_COLUMNS),
                 texture_columns=list(TEXTURE_COLUMNS),
                 precision="cuda-bf16" if args.device == "cuda" else "cpu-fp32",
-                implementation=digest([file_sha256(Path(__file__).with_name(name))
-                                       for name in ("tokens.py", "hull.py", "texture.py", "geometry.py",
-                                                    "backbone.py")]))
+                implementation=DA3_VERSION)
     identity = digest(spec)
     # Extra readouts depend on the DA3 projection, so their identities include the DA3 one.
     extra_specs = {name: dict(base=identity, **checkpoint_spec(name, args.runtime, args.lvsm_checkpoint),
-                              implementation=file_sha256(Path(__file__).with_name("views.py")))
+                              implementation=EXTRAS_VERSION)
                    for name in args.extra}
     identities = {"da3": identity, **{name: digest(extra) for name, extra in extra_specs.items()}}
     full_identity = digest(identities)

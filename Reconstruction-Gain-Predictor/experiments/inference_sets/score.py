@@ -24,7 +24,7 @@ import projection
 import run
 import train_ssim as ts
 import train_views as tv
-from da3_geometry.hull import HULL_COLUMNS
+from src.features.hull import HULL_COLUMNS
 from experiments.fastgs_extended_data import study
 from src.data.batches import collate_cameras
 from src.models.classifier import GainTiers

@@ -4,7 +4,7 @@ from pathlib import Path
 import torch
 
 from experiments.regressor.models import BACKBONES, create_model
-from src.models.lvsm import LVSM_CHECKPOINT_NAME
+from src.models.backbones.lvsm import LVSM_CHECKPOINT_NAME
 from src.utils.file_io import PROJECT_ROOT, file_sha256, resolve_reference
 from src.utils.devices import compute_precision, resolve_device
 from lvsm_features import compatible_implementation

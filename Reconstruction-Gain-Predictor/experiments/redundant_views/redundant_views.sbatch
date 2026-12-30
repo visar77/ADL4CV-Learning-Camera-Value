@@ -26,7 +26,7 @@ conda activate "${DA3_ENV:-adl4cv-learning}"
 export LD_LIBRARY_PATH="$CONDA_PREFIX/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 export OMP_NUM_THREADS="${SLURM_CPUS_PER_TASK:-4}"
 export OPENBLAS_NUM_THREADS=1
-bash da3_geometry/check_runtime.sh "$runtime"
+bash cluster/check_runtime.sh "$runtime"
 views=()
 if [[ -d "$data/views" ]]; then
   views=(--views-root "$data/views")

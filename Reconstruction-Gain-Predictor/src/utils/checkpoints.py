@@ -4,7 +4,7 @@ from pathlib import Path
 import torch
 
 from src.models.classifier import create_classifier
-from src.models.lvsm import LVSM_CHECKPOINT_NAME, LVSMFeatureBackbone
+from src.models.backbones.lvsm import LVSM_CHECKPOINT_NAME, LVSMFeatureBackbone
 from src.utils.file_io import PROJECT_ROOT, file_sha256, resolve_reference
 from src.utils.devices import compute_precision, resolve_device
 from lvsm_features import compatible_implementation

@@ -2,14 +2,14 @@
 
 DA3 runs once per context over all of its posed views, as in tokens.py, so every token has already
 seen the other views of that context. The candidate is not an input. Kept patches are more than half
-object (views.foreground). Layers 15 and 23 are unit-normalized and projected on PCA bases that are
+object (backbones/images.py, foreground). Layers 15 and 23 are unit-normalized and projected on PCA bases that are
 fitted on a fixed random sample of training contexts. Two steps, both resumable:
 
   basis.pt          center [2, 1024], vectors [2, 1024, dim], std [2, dim], the spec and its identity
   shards/<id>/<context identity>.pt
       tokens [N, 2 * dim] (half, not standardized), patch [N] (row * 36 + column), view [N], views
 
-This is a separate module because tokens.py hashes its own source into the identity of its shards.
+The identity covers the spec only, not the code. Use a new output directory after changing what is computed.
 --inputs is the file written by experiments/fastgs_ijkl_split/patch_attention.py inputs. It names the
 contexts to extract and which of them are training contexts.
 """
@@ -25,8 +25,8 @@ from lvsm_features import context_identity
 from src.data.records import digest
 from src.data.splits import load_actions
 from src.utils.file_io import atomic_save, file_sha256, image_hashes
-from .backbone import Extractor, SOURCE_REV, WEIGHTS, WEIGHTS_SHA
-from .views import foreground
+from src.models.backbones.da3 import Extractor, SOURCE_REV, WEIGHTS, WEIGHTS_SHA
+from src.models.backbones.images import foreground
 
 LAYERS = (15, 23)
 PATCH = 14
@@ -136,7 +136,7 @@ def main():
     if args.device == "cuda" and not (torch.cuda.is_available() and torch.cuda.is_bf16_supported()):
         parser.error("CUDA extraction needs a bf16-capable GPU.")
     if file_sha256(args.runtime / "model/model.safetensors") != WEIGHTS_SHA:
-        raise ValueError(f"{WEIGHTS} checksum mismatch. Run prepare.sh.")
+        raise ValueError(f"{WEIGHTS} checksum mismatch. Run cluster/prepare.sh.")
     inputs = torch.load(args.inputs, map_location="cpu", weights_only=True)
     wanted = inputs["contexts"]
     training = {wanted[c] for c in inputs["context_of"][inputs["indices"]["train"]].unique().tolist()}

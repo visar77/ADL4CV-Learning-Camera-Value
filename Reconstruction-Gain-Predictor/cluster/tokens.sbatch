@@ -10,7 +10,7 @@
 #SBATCH --output=da3-tokens-%j.out
 
 # Third step of features_all.sbatch, which also builds the manifest. To run it alone, submit from
-# Reconstruction-Gain-Predictor:  sbatch da3_geometry/tokens.sbatch
+# Reconstruction-Gain-Predictor:  sbatch cluster/tokens.sbatch
 # Optional arguments: [data dir with all-psnr.jsonl] [runtime from prepare.sh] [output dir].
 # Every object is extracted (no labels are read). Finished contexts are saved as shards,
 # so resubmitting the same command resumes.
@@ -25,18 +25,18 @@ runtime="${2:-$scratch/da3-runtime-1.1}"
 out="${3:-$data/da3-tokens}"
 manifest="$data/all-psnr.jsonl"
 if [[ ! -s "$manifest" ]]; then
-  echo "Missing or empty input manifest: $manifest. Run da3_geometry/features_all.sbatch or pass the directory that holds it." >&2
+  echo "Missing or empty input manifest: $manifest. Run cluster/features_all.sbatch or pass the directory that holds it." >&2
   exit 1
 fi
 if [[ ! -s "$runtime/model/model.safetensors" ]]; then
-  echo "Missing DA3 runtime at $runtime. Run on the login node: bash da3_geometry/prepare.sh $runtime" >&2
+  echo "Missing DA3 runtime at $runtime. Run on the login node: bash cluster/prepare.sh $runtime" >&2
   exit 1
 fi
 
 extras="${DA3_EXTRAS-dinov3,lvsm}"
 extra_args=(--extra "$extras")
 if [[ ",$extras," == *,dinov3,* && ! -s "$runtime/dinov3/model.safetensors.sha256" ]]; then
-  echo "Missing DINOv3 at $runtime/dinov3. Run on the login node: bash da3_geometry/prepare.sh $runtime dinov3" >&2
+  echo "Missing DINOv3 at $runtime/dinov3. Run on the login node: bash cluster/prepare.sh $runtime dinov3" >&2
   exit 1
 fi
 if [[ ",$extras," == *,lvsm,* ]]; then
@@ -64,9 +64,9 @@ export LD_LIBRARY_PATH="$CONDA_PREFIX/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 export OMP_NUM_THREADS="${SLURM_CPUS_PER_TASK:-4}"
 export OPENBLAS_NUM_THREADS=1
 if [[ ",${DA3_EXTRAS-dinov3,lvsm}," == *,dinov3,* ]]; then
-  bash da3_geometry/check_runtime.sh "$runtime" dinov3
+  bash cluster/check_runtime.sh "$runtime" dinov3
 else
-  bash da3_geometry/check_runtime.sh "$runtime"
+  bash cluster/check_runtime.sh "$runtime"
 fi
-exec python -u -m da3_geometry.tokens --dataset "$manifest" "${view_args[@]}" \
+exec python -u -m src.features.tokens --dataset "$manifest" "${view_args[@]}" \
   --runtime "$runtime" --output "$out" --device cuda --resolution 504 "${extra_args[@]}"

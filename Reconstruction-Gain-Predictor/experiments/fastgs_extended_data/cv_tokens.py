@@ -1,7 +1,7 @@
 """Cross-validate DA3-LARGE-1.1 token, geometry and visual-hull features on development objects.
 
 Same five object folds, fit seeds, tier cutoffs and 32-unit recipe as
-experiments/fastgs_extended_data/cv_fusion.py; the frozen G/H objects are excluded.
+cv_fusion.py; the frozen G/H objects are excluded.
 Arms:
   pose        relative-pose set encoder (reproduces cv_fusion "pose")
   pose_hull   pose encoder + 10 hull + 20 projected-depth features in its correction MLP
@@ -30,24 +30,22 @@ import random
 import sys
 import time
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import numpy as np
 import torch
 
 from experiments.fastgs_extended_data import cv_fusion, study
 from experiments.fastgs_six_class_head_capacity import run as baseline
-from lvsm_features import FeatureStore, context_identity, feature_identity
+from lvsm_features import FeatureStore
 from src.data.records import signed_gains
 from src.data.splits import load_actions
+from src.features.hull import HULL_COLUMNS
+from src.features.loading import HEURISTICS, PCA_DIM, load_da3, pca, token_blocks
+from src.features.tokens import EXTRAS
 from src.models.classifier import decode_probabilities
 from src.models.heads import PoseGainHead
-from src.utils.file_io import image_hashes
 from src.utils.scoring import classification_metrics, classifier_inputs
-from da3_geometry.hull import HULL_COLUMNS
-from da3_geometry.texture import TEXTURE_COLUMNS
-from da3_geometry.tokens import CHANNELS, COMPATIBLE_FORMATS, EXTRA_SHAPES, FORMAT, LAYERS, VIEW_GRID
-from da3_geometry.views import EXTRAS
 
 ARMS = ("pose", "pose_hull", "pose_da3", "da3", "lvsm")
 COMPARISONS = (("pose_hull", "pose"), ("pose_da3", "pose"), ("pose_da3", "lvsm"), ("da3", "lvsm"), ("lvsm", "pose"))
@@ -56,9 +54,7 @@ TEXTURE_COMPARISONS = (("pose_texture", "pose"), ("pose_da3_texture", "pose_da3"
 EXTRA_ARMS = {"dinov3": "pose_dino", "lvsm": "pose_lvsmtok"}
 EXTRA_COMPARISONS = {"pose_dino": ("pose", "pose_da3", "lvsm"), "pose_lvsmtok": ("pose", "pose_da3", "lvsm"),
                      "pose_all": ("pose", "pose_da3", "lvsm")}
-HEURISTICS = ("novel_pixel_fraction", "novel_surface_fraction")
-PCA_DIM = 64
-REFERENCE = Path(__file__).resolve().parents[1] / "experiments/fastgs_extended_data/cv-fusion-20261213"
+REFERENCE = Path(__file__).resolve().parent / "cv-fusion-20261213"
 STATE = {}
 
 
@@ -83,117 +79,6 @@ def make_folds(samples):
         train = [o for j in range(cv_fusion.FOLDS) if j not in (k, val) for o in fold_objects[j]]
         folds.append({"train": gather(train), "validation": gather(fold_objects[val]), "test": gather(fold_objects[k])})
     return folds, development, test_objects
-
-
-def load_da3(path, samples, rows, synthetic, extra=()):
-    """Per-sample DA3 (and extra-backbone) blocks, zeros outside `rows`, joined by image-and-camera fingerprint."""
-    hashes = image_hashes([samples[i] for i in rows])
-    keys = {i: feature_identity(samples[i], hashes) for i in rows}
-    n = len(samples)
-    d = dict(hull=torch.zeros(n, len(HULL_COLUMNS)), geometry=torch.zeros(n, 20),
-             texture=torch.zeros(n, len(TEXTURE_COLUMNS)), visible=torch.zeros(n, len(LAYERS), 1024),
-             context=torch.zeros(n, 1024))
-    for name in extra:
-        d[f"visible_{name}"], d[f"context_{name}"] = torch.zeros(n, *EXTRA_SHAPES[name]), torch.zeros(n, EXTRA_SHAPES[name][1])
-    if synthetic:
-        generator = torch.Generator().manual_seed(0)
-        target = torch.tensor(rows)
-        for field, block in d.items():
-            draw = torch.rand if field in ("hull", "geometry", "texture") else torch.randn
-            block[target] = draw(len(rows), *block.shape[1:], generator=generator)
-        return d, {"synthetic": True, "extras": list(extra)}
-    cache = torch.load(str(path), map_location="cpu", weights_only=True, mmap=True)  # v3 caches are several GB
-    if cache.get("format") not in COMPATIBLE_FORMATS:
-        raise ValueError(f"{path} is not a {FORMAT} cache. Re-run tokens.py.")
-    absent = [name for name in extra if name not in cache["extras"]]
-    if absent:
-        raise ValueError(f"{path} has no {', '.join(absent)} tokens. Extract them with tokens.py --extra.")
-    index = {k: j for j, k in enumerate(cache["keys"])}
-    missing = sum(keys[i] not in index for i in rows)
-    if missing:
-        raise ValueError(f"DA3 cache misses {missing} development actions (images or cameras differ).")
-    order = torch.tensor([index[keys[i]] for i in rows])
-    target = torch.tensor(rows)
-    contexts = cache["context_index"][order]
-    for field in ("hull", "geometry", "visible", "texture"):
-        d[field][target] = cache[field][order].float()
-    d["context"][target] = cache["context_tokens"][contexts, -1].float()
-    for name in extra:
-        d[f"visible_{name}"][target] = cache[f"visible_{name}"][order].float()
-        d[f"context_{name}"][target] = cache[f"context_tokens_{name}"][contexts, -1].float()
-    return d, {"identity": cache["identity"], "identities": cache["identities"], "spec": cache["spec"],
-               "extra_specs": cache["extra_specs"], "stats": cache["stats"], "extras": list(extra)}
-
-
-VIEW_BACKBONES = ("da3", "dinov3", "lvsm")
-
-
-def load_view_contexts(path, samples, rows, names=VIEW_BACKBONES, grid=False, synthetic=False):
-    """Candidate-independent per-view encodings (tokens.py v3) for the contexts of `rows`.
-
-    Returns a dict with context_of [n] (row -> context, -1 outside rows), views [C] (views per context),
-    offsets [C + 1] into the flat per-view arrays, and per backbone name: tokens [sum V, channels] (last
-    layer) and, with grid, grid [sum V, VIEW_GRID**2, channels] (half precision) and grid_foreground
-    [sum V, VIEW_GRID**2].
-    Views follow each sample's context order, the order of its relative pose tokens."""
-    hashes = image_hashes([samples[i] for i in rows])
-    first = {}
-    for i in rows:
-        first.setdefault(context_identity(samples[i], hashes), i)
-    local = {key: j for j, key in enumerate(first)}
-    context_of = torch.full((len(samples),), -1, dtype=torch.long)
-    for i in rows:
-        context_of[i] = local[context_identity(samples[i], hashes)]
-    views = torch.tensor([len(samples[i].context_poses) for i in first.values()])
-    out = dict(context_of=context_of, views=views, offsets=torch.cat((torch.zeros(1, dtype=torch.long), views.cumsum(0))))
-    channels = {"da3": CHANNELS, **{n: shape[1] for n, shape in EXTRA_SHAPES.items()}}
-    cells = VIEW_GRID * VIEW_GRID
-    if synthetic:
-        generator = torch.Generator().manual_seed(0)
-        total = int(views.sum())
-        for name in names:
-            out[name] = dict(tokens=torch.randn(total, channels[name], generator=generator))
-            if grid:
-                out[name].update(grid=torch.randn(total, cells, channels[name], generator=generator).half(),
-                                 grid_foreground=torch.rand(total, cells, generator=generator))
-        return out
-    cache = torch.load(str(path), map_location="cpu", weights_only=True, mmap=True)
-    if "context_view_offsets" not in cache:
-        raise ValueError(f"{path} has no per-view context encodings. Re-run tokens.py (format v3).")
-    index = {k: j for j, k in enumerate(cache["keys"])}
-    actions = [index.get(feature_identity(samples[i], hashes)) for i in first.values()]
-    if None in actions:
-        raise ValueError(f"View cache misses {actions.count(None)} contexts (images or cameras differ).")
-    contexts = cache["context_index"][torch.tensor(actions)]
-    cached = cache["context_view_offsets"]
-    if not torch.equal(cached[contexts + 1] - cached[contexts], views):
-        raise ValueError("View cache and samples disagree on the number of context views.")
-    flat = torch.cat([torch.arange(int(cached[c]), int(cached[c + 1])) for c in contexts])
-    for name in names:
-        suffix = "" if name == "da3" else f"_{name}"
-        out[name] = dict(tokens=cache[f"context_view_tokens{suffix}"][flat, -1].float())
-        if grid:
-            out[name].update(grid=cache[f"context_view_grid{suffix}"][flat].reshape(len(flat), cells, -1),
-                             grid_foreground=cache[f"context_view_grid_foreground{suffix}"][flat].reshape(len(flat), cells).float())
-    return out
-
-
-def pca(blocks, training):
-    """Project each token block on its top PCA_DIM training components (exact eigendecomposition)."""
-    out = []
-    for block in blocks:
-        x = block.double()
-        center = x[training].mean(0)
-        centered = x[training] - center
-        _, vectors = torch.linalg.eigh(centered.T @ centered)
-        out.append(((x - center) @ vectors[:, -PCA_DIM:].flip(1)).float())
-    return torch.cat(out, 1)
-
-
-def token_blocks(d, name):
-    """Visible blocks per layer plus the last-layer context block."""
-    visible = d["visible" if name == "da3" else f"visible_{name}"]
-    return [visible[:, j] for j in range(visible.shape[1])] + [d["context" if name == "da3" else f"context_{name}"]]
 
 
 def extras(fold):
@@ -261,7 +146,7 @@ def predict(arm, classes, fold, seed, output):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--tokens", type=Path, help="tokens.pt from da3_geometry/tokens.py")
+    parser.add_argument("--tokens", type=Path, help="tokens.pt from python -m src.features.tokens")
     parser.add_argument("--synthetic", action="store_true", help="Random DA3 features: checks the pipeline and "
                         "that pose/lvsm reproduce the cv_fusion reference")
     parser.add_argument("--texture", action="store_true", help="Also fit the two texture arms")

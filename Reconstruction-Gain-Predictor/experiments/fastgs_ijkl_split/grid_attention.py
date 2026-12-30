@@ -20,11 +20,11 @@ from pathlib import Path
 import torch
 
 import patch_attention as pa
-import pose_jitter
-from context_first import fit_pca
-from da3_geometry import cv_tokens
-from da3_geometry.patch_tokens import SIDE
-from da3_geometry.tokens import VIEW_GRID
+from src.data import pose_jitter
+from src.features import loading
+from src.features.loading import fit_pca
+from src.features.patch_tokens import SIDE
+from src.features.tokens import VIEW_GRID
 from src.data.records import digest
 from src.data.splits import load_actions
 
@@ -76,7 +76,7 @@ def main():
     data = torch.load(args.inputs, map_location="cpu", weights_only=True)
     data["extra"], data["tokens"] = torch.zeros(len(data["views"]), 0), None
     samples = load_actions(pa.DATA / "view14.jsonl")
-    cached = cv_tokens.load_view_contexts(args.tokens, samples, range(len(samples)), grid=True)
+    cached = loading.load_view_contexts(args.tokens, samples, range(len(samples)), grid=True)
     if not torch.equal(cached["context_of"], data["context_of"]) or not torch.equal(
             cached["views"][data["context_of"]], data["views"]):
         raise ValueError("The grid cache and patch-inputs.pt disagree on the contexts.")

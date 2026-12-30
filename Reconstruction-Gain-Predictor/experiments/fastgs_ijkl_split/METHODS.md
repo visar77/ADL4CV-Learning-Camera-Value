@@ -5,15 +5,15 @@ outputs, how features are read from those outputs, and what each classification 
 Results are in [RESULTS.md](RESULTS.md), all baselines in [BASELINES.md](../../baselines/BASELINES.md), and the commands in
 [README.md](README.md#reproduce-the-results). Paths are relative to `Reconstruction-Gain-Predictor/`.
 
-**The best model, `hl_reg_wide`,** is the context-first head without attention between the views (`ctx_pool_da3`, §11), trained with the HL-Gauss loss,
-dropout .4, feature noise .5 and pose jitter (§13).
+**The best model of this folder, `hl_reg_wide`,** is the context-first head without attention between the views (`ctx_pool_da3`, §11), trained with
+the HL-Gauss loss, dropout .4, feature noise .5 and pose jitter (§13).
 
 | Sections | Experiment | Script | Output folder |
 | --- | --- | --- | --- |
 | 0–7 | Backbone comparison | `run.py` | `output/run-20261216/` |
 | 8 | Pose-only hyperparameter search | `search_pose.py` | `output/pose-search-20261217/` |
 | 9 | Attention between context views, pose tokens | `run.py`, `attention_study.py` | `output/attn-20261217/`, `output/attn-study-20261217/` |
-| 10 | Per-view feature cache | `da3_geometry/tokens.py` | `data/fastgs-ijkl/tokens-v3.pt` |
+| 10 | Per-view feature cache | `src/features/tokens.py` | `data/fastgs-ijkl/tokens-v3.pt` |
 | 11 | Context-first head, with and without grids | `context_first.py` | `output/context-first-20261218/`, `output/context-first-grid-20261218/` |
 | 12 | Comparisons across runs | `compare_runs.py` | `output/cross-run-deltas.csv` |
 | 13 | Boundaries at 0, .25, .5, 1 and 1.5 dB, class weighting | `balanced_tiers.py` | `output/balanced-tiers-20261220/`, `output/middle-tier-jitter-20261220/`, `output/regularize-hlgauss-20261220/`, `output/hlgauss-combined-20261220/`, `output/rank-loss-20261221/` |
@@ -71,7 +71,7 @@ Training is in `fastgs_six_class_head_capacity/run.py::fit` and `train.py::fit_c
   The relative-pose block is fed in raw.
 - **Pose jitter.** On by default since 2026-12-20 for every model with camera inputs, see below.
 
-### Pose jitter (default training regularization, `pose_jitter.py`)
+### Pose jitter (default training regularization, `src/data/pose_jitter.py`)
 
 **Idea.** All cameras come from the same 100 lattice positions, so a head can memorize positions. Moving
 each camera a little in every batch makes it learn from the geometry instead.
@@ -119,7 +119,7 @@ Candidates of the same context are ranked by `E[tier]`. This ranking gives two m
 Both metrics are averaged per object, then over objects. Comparisons between arms use a paired
 bootstrap over objects with 10,000 draws.
 
-### The relative-pose set encoder (`PoseGainHead`, `src/models/heads.py`)
+### The relative-pose set encoder (`PoseGainHead`, `src/models/heads/basic.py`)
 
 This encoder is part of every arm whose name starts with `pose`, so it is described once here.
 
@@ -210,7 +210,7 @@ for example whether the region is unseen or ambiguous. We take that state before
 pixels and pool it into one vector.
 
 **Backbone.** LVSM scene encoder–decoder (`lvsm_scene_encoder_decoder_res512.pt`), frozen,
-in bf16 at 512 px. Code: `src/models/lvsm.py`, `lvsm_features.py`.
+in bf16 at 512 px. Code: `src/models/backbones/lvsm.py`, `lvsm_features.py`.
 
 **Encoder input** (context only):
 - Every context image is the RGBA render converted to RGB (PIL drops alpha), resized to 512²
@@ -254,7 +254,7 @@ estimates are used.
 - **DA3 depth.** The DA3 depth maps are projected into the candidate view. This recovers
   concavities and actual surface coverage.
 
-### 3a. Visual-hull features (10-D, `da3_geometry/hull.py`)
+### 3a. Visual-hull features (10-D, `src/features/hull.py`)
 
 - **Input.** The context alpha masks (alpha ≥ 128 at 504 px, any-pooled 4×4 to 126²), the
   context cameras and the candidate camera. No neural network is involved.
@@ -285,7 +285,7 @@ estimates are used.
 `novel_pixel_fraction` and `novel_surface_fraction` are also evaluated directly as training-free
 ranking scores, listed in `summary.csv` as `heuristic:*`.
 
-### 3b. DA3 projected-depth descriptor (20-D, `da3_geometry/geometry.py`)
+### 3b. DA3 projected-depth descriptor (20-D, `src/features/depth.py`)
 
 - **Backbone input and output.** DA3-LARGE-1.1, as described in §4. Only the **depth** and
   **depth confidence** maps are used here.
@@ -328,7 +328,7 @@ features from §3 are kept alongside.
 ### Backbone: Depth Anything 3 (DA3-LARGE-1.1)
 
 The model is frozen, runs in bf16 on the GPU, and makes **one forward pass per context**,
-shared by all of that context's candidates. Code: `da3_geometry/backbone.py`.
+shared by all of that context's candidates. Code: `src/models/backbones/da3.py`.
 
 - **Inputs.**
   - Context renders resized to 504×504, with alpha premultiplied (black background) and
@@ -346,7 +346,7 @@ shared by all of that context's candidates. Code: `da3_geometry/backbone.py`.
   - Intermediate patch tokens of transformer **layers 15 and 23**, each
     `[views, 36, 36, 1024]` (504 / 14 = 36 patches per side). They are L2-normalized per token.
 
-### Readout: projecting tokens into the candidate (`da3_geometry/tokens.py::projected_weights`)
+### Readout: projecting tokens into the candidate (`src/features/tokens.py::projected_weights`)
 
 1. Build the DA3 surface point clouds as in §3b.
 2. Project every context point into a **32×32 grid over the candidate image**. Per candidate
@@ -388,7 +388,7 @@ differently from a new view. Simple image statistics of the observed foreground,
 texture energy specifically under the candidate's footprint, are meant to capture that.
 
 **Backbone.** None for the statistics themselves. The two "visible" values reuse the DA3
-projection weights from §4. Code: `da3_geometry/texture.py`.
+projection weights from §4. Code: `src/features/texture.py`.
 
 - **Input.** The context renders at 504 px (alpha-premultiplied RGB) and their alpha masks. Only
   *interior* foreground pixels are used (the mask eroded by 2 px), so silhouette edges do not
@@ -425,7 +425,7 @@ the context-patch grid that points map back to changes to each backbone's patch 
 are compared with DA3 on the same geometric footing. In all three arms the 30 hull and depth
 features (§3) are included as well.
 
-### DINOv3 ViT-L/16 (`facebook/dinov3-vitl16-pretrain-lvd1689m`, `da3_geometry/views.py`)
+### DINOv3 ViT-L/16 (`facebook/dinov3-vitl16-pretrain-lvd1689m`, `src/models/backbones/dinov3.py`)
 
 - **Input.** Each context view is processed **independently**: there is no cross-view attention
   and no poses. Images are 512², alpha-premultiplied and ImageNet-normalized.
@@ -438,7 +438,7 @@ features (§3) are included as well.
   **222-D**.
 - **Head.** `pose_dino` is the pose encoder with `(222 + 33) → 32 → 6`.
 
-### LVSM image tokens (`views.py::LVSMImageTokens`)
+### LVSM image tokens (`LVSMImageTokens`, `src/models/backbones/lvsm.py`)
 
 - **Input.** The same LVSM *encoder* input as in §2: posed context images with Plücker rays, plus
   the 3,072 latents.
@@ -509,7 +509,7 @@ Rules shared by every arm of `run.py`:
 therefore cannot depend on the other views, for example on whether two views are redundant.
 Self-attention before the pooling allows that.
 
-**Block** (`ViewSelfAttention`, `src/models/heads.py`). A pre-norm transformer block with padding
+**Block** (`ViewSelfAttention`, `src/models/heads/basic.py`). A pre-norm transformer block with padding
 masked out:
 
 ```
@@ -546,7 +546,7 @@ Stage B takes the stage-A checkpoint of the same seed and cutoff scheme.
 
 ---
 
-## 10. Per-view feature cache (`tokens-v3.pt`, `da3_geometry/tokens.py`)
+## 10. Per-view feature cache (`tokens-v3.pt`, `src/features/tokens.py`)
 
 The first cache (`tokens.pt`) stores one merged vector per candidate, or one per context. Relations
 between the *contents* of the views cannot be learned from it. Format `fastgs_da3_tokens_v3` keeps

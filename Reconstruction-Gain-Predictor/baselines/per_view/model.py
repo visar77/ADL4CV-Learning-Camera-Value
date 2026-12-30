@@ -1,9 +1,9 @@
-"""Context-first head that is asked for the gain on given test cameras, and its camera inputs."""
+"""Network of the per_view baseline: context-first head that is asked for the gain on given test cameras, and its camera inputs."""
 import torch
 from torch import Tensor, nn
 
-import pose_jitter
-from pose_jitter import pose9
+from src.data import pose_jitter
+from src.data.pose_jitter import pose9
 from src.models.heads import ContextFirstHead
 from src.utils.geometry import RELATIVE_POSE_DIM, apply_frame, context_frame, relative_camera_poses
 

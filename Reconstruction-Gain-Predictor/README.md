@@ -36,11 +36,13 @@ Each candidate gets six probabilities, a most likely tier, an expected tier used
 | --- | --- |
 | `dataset.py` and `lvsm_features.py` | Manifest construction, LVSM feature extraction, and cache access |
 | `train.py`, `evaluate.py`, `predict.py` | Classifier fitting, held-out evaluation, and direct prediction |
-| `src/data/`, `src/models/`, `src/utils/` | Shared samples, networks, and utilities |
-| [Context features](da3_geometry/README.md) | Frozen DA3, DINOv3 and LVSM features of the context views, and the cluster job that extracts them |
+| `src/models/backbones/` | Image encoders: LVSM, DA3 and DINOv3 (frozen), and a small CNN |
+| `src/models/heads/` | Trainable architectures, among them the context-first head of `hl_reg_wide` |
+| `src/features/`, `cluster/` | [Context features](docs/feature_extraction.md): from the frozen backbones to model inputs, and the jobs that extract them |
+| `src/data/`, `src/utils/` | Shared samples, camera inputs, pose jitter, and utilities |
 | [Baselines](baselines/BASELINES.md) | All baselines, their results, and the comparison with a new model |
-| [Best model and cohort-split study](experiments/fastgs_ijkl_split/README.md) | `hl_reg_wide`, all models on the I/J and K/L split, [methods](experiments/fastgs_ijkl_split/METHODS.md) and [results](experiments/fastgs_ijkl_split/RESULTS.md) |
-| [Gain on each test view](experiments/per_view_gain/README.md) | The best model predicting the 14 single gains |
+| [Cohort-split study](experiments/fastgs_ijkl_split/README.md) | `hl_reg_wide`, the best model without the evaluation cameras, and all models on the I/J and K/L split: [methods](experiments/fastgs_ijkl_split/METHODS.md) and [results](experiments/fastgs_ijkl_split/RESULTS.md) |
+| [Gain on each test view](experiments/per_view_gain/README.md) | The best model when the evaluation cameras are known (`per_view` in the baselines): `hl_reg_wide` extended to predict the 14 single gains |
 | [SSIM gain](experiments/ssim_gain/README.md) | The same models trained on SSIM instead of PSNR |
 | [Redundant views](experiments/redundant_views/README.md) | Training with candidates that repeat a context view |
 | [True RRI](experiments/rri_oracle/README.md) | How well the target of VIN-NBV ranks views for rendering quality |
@@ -50,6 +52,8 @@ Each candidate gets six probabilities, a most likely tier, an expected tier used
 
 The numbers in different guides are not comparable with each other. The baselines use 1,400 objects, 14 test views and fixed cohorts for validation and test. `fastgs_ijkl_split` uses the same cohorts and labels, partly with an earlier version of the data, as its results state. `per_view_gain`, `ssim_gain`,
 `redundant_views` and `rri_oracle` use the data of the baselines. `inference_sets` has its own candidates. The 34-object studies and the other `fastgs_*` experiments use earlier data with eight test views and their own object splits.
+
+New backbones and complete architectures go to `src/models/`. `experiments/` holds what answers one question: data variants, class boundaries, checks, and small changes of a method. Methods that others are compared with go to `baselines/`.
 
 Manifests and checkpoints use relative artifact paths. Keep the same relative layout when moving a run, or supply the dataset, views, and feature paths to `evaluate.py`.
 

@@ -27,7 +27,7 @@ import numpy as np
 import torch
 from torch import nn
 
-import pose_jitter
+from src.data import pose_jitter
 import run
 from experiments.fastgs_extended_data import study
 from plot_class_errors import plot, summarize

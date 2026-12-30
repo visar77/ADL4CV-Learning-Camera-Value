@@ -1,6 +1,6 @@
 # Frozen features of the context views (DA3, DINOv3, LVSM)
 
-This folder extracts the inputs of the models that use more than one LVSM vector per candidate. Three frozen networks see the
+This extraction makes the inputs of the models that use more than one LVSM vector per candidate. Three frozen networks see the
 context images and cameras. For each candidate camera, their features are read out where the candidate would look. The candidate image
 and the gains are never read, so all objects are extracted, including validation and test.
 
@@ -19,7 +19,7 @@ Run all commands from `Reconstruction-Gain-Predictor/`.
 **1. Install DA3 and DINOv3**, once, on the login node in the predictor environment:
 
 ```bash
-bash da3_geometry/prepare.sh /scratch/vc15/$USER/da3-runtime-1.1 dinov3
+bash cluster/prepare.sh /scratch/vc15/$USER/da3-runtime-1.1 dinov3
 ```
 
 This downloads the pinned DA3 code and weights (1.64 GB, checksum verified) and the DINOv3 weights (1.21 GB). DINOv3 is gated: accept its
@@ -29,7 +29,7 @@ the checksum of the first download is recorded and checked from then on. Without
 **2. Run the job:**
 
 ```bash
-sbatch da3_geometry/features_all.sbatch
+sbatch cluster/features_all.sbatch
 ```
 
 It needs the run folders of all 14 sweeps on scratch, the LVSM weights (`lvsm_scene_encoder_decoder_res512.pt` here or in `data/weights/`,
@@ -37,9 +37,9 @@ or `LVSM_CHECKPOINT`) and 16 GB of free space. If it stops, submit it again and 
 
 | Step | Script | Result | Copy to `data/fastgs-ijkl-full/` as |
 | --- | --- | --- | --- |
-| Manifest of all sweeps | `all_sweeps_manifest.py` | `all-psnr.jsonl` | not needed |
-| LVSM vector per candidate | `../lvsm_features.py` | `lvsm512-bf16/features.pt` | `lvsm-features.pt` |
-| Features in the table below | `tokens.py` (`tokens.sbatch`) | `da3-tokens/tokens.pt` (7 GB) | `tokens-v3.pt` |
+| Manifest of all sweeps | `cluster/all_sweeps_manifest.py` | `all-psnr.jsonl` | not needed |
+| LVSM vector per candidate | `lvsm_features.py` | `lvsm512-bf16/features.pt` | `lvsm-features.pt` |
+| Features in the table below | `src/features/tokens.py` (`cluster/tokens.sbatch`) | `da3-tokens/tokens.pt` (7 GB) | `tokens-v3.pt` |
 
 | Variable | Effect |
 | --- | --- |
@@ -91,26 +91,45 @@ nearest surface. The patches of these points share the weight of the cell equall
 
 | File | Role |
 | --- | --- |
-| `prepare.sh`, `check_runtime.sh` | Install DA3 and DINOv3; repair and check the installation |
-| `features_all.sbatch`, `tokens.sbatch` | The complete job; its last step alone |
-| `all_sweeps_manifest.py` | One manifest over the run folders of all sweeps |
-| `tokens.py` | Extraction and readout, one shard per context |
-| `backbone.py`, `views.py` | DA3; DINOv3 and the LVSM encoder |
-| `geometry.py`, `hull.py`, `texture.py` | Depth projection, visual hull and texture statistics |
-| `cv_tokens.py` | Reads the cache and reduces it for the models. Its own command is an older five-fold comparison on [earlier data](../experiments/fastgs_extended_data/README.md). |
-| `patch_tokens.py` | All DA3 patch tokens of the object, PCA-reduced, for the cross-attention model (`patch_attention.sbatch`) |
-| `extract.py` | Older extraction of the 20 `geometry` values alone. `tokens.py` uses its helper for small test runs. |
+| `cluster/prepare.sh`, `cluster/check_runtime.sh` | Install DA3 and DINOv3; repair and check the installation |
+| `cluster/features_all.sbatch`, `cluster/tokens.sbatch` | The complete job; its last step alone |
+| `cluster/all_sweeps_manifest.py` | One manifest over the run folders of all sweeps |
+| `src/models/backbones/` | `da3.py`, `dinov3.py`, `lvsm.py`; `images.py` loads the renders for all three |
+| `src/features/tokens.py` | Extraction and readout, one shard per context |
+| `src/features/depth.py`, `hull.py`, `texture.py` | Depth projection, visual hull and texture statistics |
+| `src/features/loading.py` | Reads the cache and reduces it for the models |
+| `src/features/patch_tokens.py` | All DA3 patch tokens of the object, PCA-reduced, for the cross-attention model (`patch_attention.sbatch`) |
+| `src/features/extract.py` | Older extraction of the 20 `geometry` values alone. `tokens.py` uses its helper for small test runs. |
 
-**Do not edit** `tokens.py`, `hull.py`, `texture.py`, `geometry.py`, `backbone.py` or `views.py` without need. Their checksums are part of the cache
-identity, so any change, even to a comment, makes the job extract everything again.
+## Cache versions
+
+**Risk: nothing notices when the extraction code changes.** If you change what is computed and keep the version, a resumed job reuses old shards
+next to new ones, and a finished `tokens.pt` is reported as complete although it holds the old values. There is no error message.
+
+| Version | Covers | Change it when |
+| --- | --- | --- |
+| `DA3_VERSION` in `src/features/tokens.py` | `tokens.py`, `hull.py`, `texture.py`, `depth.py` in `src/features/`; `da3.py`, `images.py` in `src/models/backbones/` | any stored DA3, hull, depth or texture value changes. This also invalidates the DINOv3 and LVSM shards. |
+| `EXTRAS_VERSION` in `src/features/tokens.py` | `dinov3.py`, `lvsm.py`, `images.py` in `src/models/backbones/`, and the image loading in `src/data/batches.py` | only the DINOv3 or LVSM values change |
+| `VERSION` in `src/features/extract.py` | `depth.py`, `da3.py`, `images.py` | the older `geometry` cache changes |
+
+- **Changing it:** replace the string by any new one, for example `"2027-01-depth-fix"`, and extract into a new folder.
+- **Keeping it:** moves, renames, comments and speedups with equal results do not need a new version. To check, extract a few objects before and after with
+  `python -m src.features.tokens --smoke-objects 2 ...` and compare the tensors.
+- **Already recorded, so safe:** resolution, layers, grids, checkpoint checksums and precision are part of the cache identity by themselves.
+- `patch_tokens.py` has no version. After a change use a new output folder.
+- `redundant_views` compares its features with `tokens-v3.pt` by `DA3_VERSION`.
+
+Until 2026-12-30 the versions were checksums of the source files, so even a moved file or an edited comment meant a new extraction. The current values are
+those last checksums. This keeps the existing caches valid. They look like checksums but are not compared with the code any more.
+On branches with the old `da3_geometry/` folder the old rule still holds: do not edit its files.
 
 ## "not a git repository"
 
-This error from `backbone.py` means that the scratch cleanup has removed the empty folders inside the DA3 checkout. The jobs repair this
+This error from `src/models/backbones/da3.py` means that the scratch cleanup has removed the empty folders inside the DA3 checkout. The jobs repair this
 before they start. To do it by hand:
 
 ```bash
-bash da3_geometry/check_runtime.sh /scratch/vc15/$USER/da3-runtime-1.1 dinov3
+bash cluster/check_runtime.sh /scratch/vc15/$USER/da3-runtime-1.1 dinov3
 ```
 
 New jobs that use this installation should call the script first.

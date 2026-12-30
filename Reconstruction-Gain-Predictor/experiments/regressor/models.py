@@ -1,30 +1,14 @@
 """Construct trainable models and register frozen feature backbones."""
-from torch import Tensor, nn
+from torch import nn
 import torch
 
-from .cnn import ContextPoseCNN
-from src.models.heads import FeatureGainHead, PoseGainHead
-from src.utils.geometry import COVERAGE_DIM, camera_coverage, relative_camera_poses
-from src.models.lvsm import LVSMFeatureBackbone
+from src.models.backbones.cnn import ContextPoseCNN
+from src.models.backbones.lvsm import LVSMFeatureBackbone
+from src.models.heads import CoverageGainHead, FeatureGainHead, PoseGainHead
+from src.utils.geometry import camera_coverage, relative_camera_poses
 
 MODELS = ("mean", "view-count", "geometry", "toy", "cached", "lvsm")
 BACKBONES = {"lvsm": LVSMFeatureBackbone}
-
-
-class CoverageGainHead(nn.Module):
-    """Linear camera-coverage estimate plus a candidate-conditioned correction."""
-
-    def __init__(self, input_dim: int, dropout: float = 0.0,
-                 hidden_dim: int = 32, hidden_layers: int = 1):
-        super().__init__()
-        self.coverage_gain = nn.Linear(COVERAGE_DIM, 1, bias=False)
-        self.correction = FeatureGainHead(input_dim, dropout, hidden_dim, hidden_layers)
-
-    def forward(self, inputs: Tensor) -> Tensor:
-        coverage = inputs[..., -COVERAGE_DIM:]
-        return self.coverage_gain(coverage) + self.correction(inputs)
-
-
 FEATURE_HEADS = {"mlp": FeatureGainHead, "coverage": CoverageGainHead, "pose": PoseGainHead}
 DEFAULT_HEAD_WIDTH = {"mlp": 64, "coverage": 32, "pose": 32}
 

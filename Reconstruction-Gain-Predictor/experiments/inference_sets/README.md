@@ -23,7 +23,7 @@ candidates of cohort L in the same contexts as `sphere`.
 
 From `Reconstruction-Gain-Predictor/`. The saved models of [fastgs_ijkl_split](../fastgs_ijkl_split/README.md#reproduce-the-results),
 [per_view_gain](../per_view_gain/README.md) and [ssim_gain](../ssim_gain/README.md) have to exist. Install DA3 and DINOv3 with
-`bash da3_geometry/prepare.sh experiments/inference_sets/output/runtime-1.1 dinov3` and put the LVSM weights into `output/`.
+`bash cluster/prepare.sh experiments/inference_sets/output/runtime-1.1 dinov3` and put the LVSM weights into `output/`.
 
 `data/inference-sets/<set>/` holds the `results/` and `views/` of each set and its manifest:
 
@@ -44,11 +44,11 @@ done
 
 ```bash
 O=experiments/inference_sets/output
-for set in sphere full; do    # full takes about 1.8 h on the CPU
-  python -m da3_geometry.tokens --dataset data/inference-sets/$set/view14.jsonl \
-    --runtime $O/runtime-1.1 --output $O/tokens-$set --device cpu --extra dinov3,lvsm \
-    --lvsm-checkpoint $O/lvsm_scene_encoder_decoder_res512.pt
-done
+python -m src.features.tokens --dataset data/inference-sets/sphere/view14.jsonl \
+  --runtime $O/runtime-1.1 --output $O/tokens-sphere --device cpu    # view tokens come from data/fastgs-ijkl-full/tokens-v3.pt
+python -m src.features.tokens --dataset data/inference-sets/full/view14.jsonl \
+  --runtime $O/runtime-1.1 --output $O/tokens-full --device cpu --extra dinov3,lvsm \
+  --lvsm-checkpoint $O/lvsm_scene_encoder_decoder_res512.pt   # about 1.8 h on the CPU
 python experiments/inference_sets/projection.py
 python experiments/inference_sets/score.py
 ```

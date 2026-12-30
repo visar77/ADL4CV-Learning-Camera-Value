@@ -1,6 +1,6 @@
 """Fused point cloud of one context: VIN-NBV's partial reconstruction, with a normal and a view count per point.
 
-Lengths are in units of the framed object radius R (geometry/hull.py), with the object centred at the origin.
+Lengths are in units of the framed object radius R (src/features/hull.py), with the object centred at the origin.
 """
 import torch
 

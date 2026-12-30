@@ -20,7 +20,7 @@ import torch
 
 import context_first as cf
 import run
-from da3_geometry import cv_tokens
+from src.features import loading
 from experiments.fastgs_extended_data import study
 from src.models.classifier import GainTiers
 
@@ -85,16 +85,16 @@ def main():
     gains, pose = run.signed_gains(samples), run.classifier_inputs(samples)
     rows = sorted(i for part in indices.values() for i in part)
     full_tiers = {s: run.tiers(gains, indices["train"], s) for s in run.SCHEMES}
-    d, _ = cv_tokens.load_da3(args.tokens, samples, rows, False, ())
-    geometry, blocks = torch.cat((d["hull"], d["geometry"]), 1), cv_tokens.token_blocks(d, "da3")
-    contexts = cv_tokens.load_view_contexts(args.tokens, samples, rows, grid=False)
+    d, _ = loading.load_da3(args.tokens, samples, rows, False, ())
+    geometry, blocks = torch.cat((d["hull"], d["geometry"]), 1), loading.token_blocks(d, "da3")
+    contexts = loading.load_view_contexts(args.tokens, samples, rows, grid=False)
     context_of = contexts["context_of"]
     first_rows = torch.full((len(contexts["views"]),), -1, dtype=torch.long)
     for i in reversed(rows):
         first_rows[context_of[i]] = i
     run.STATE.update(samples=samples, gains=gains, pose=pose, indices=indices)
     cf.STATE.update(samples=samples, gains=gains, pose=pose, context_of=context_of)
-    relative, mask, candidate, context_pose = cf.camera_inputs(samples, context_of, first_rows)
+    relative, mask, candidate, context_pose = cf.camera_inputs(samples, first_rows)
     cf.STATE.update(relative=relative, candidate=candidate, context_pose=context_pose, vmax=mask.shape[1])
 
     record = {}
@@ -111,7 +111,7 @@ def main():
             in_training[context_of[subset]] = True
             views, view_mask = cf.view_inputs(contexts, in_training, False)
             base = dict(indices={**indices, "train": subset * round(1 / fraction)}, views=views, view_mask=view_mask)
-            setup = (base, torch.cat((geometry, cv_tokens.pca(blocks, subset)), 1),
+            setup = (base, torch.cat((geometry, loading.pca(blocks, subset)), 1),
                      {s: subset_tiers(full_tiers[s], gains, subset) for s in run.SCHEMES})
             SETUPS[fraction, seed] = setup
             if fraction == 1:

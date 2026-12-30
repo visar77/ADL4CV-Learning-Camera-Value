@@ -12,7 +12,7 @@ import train_views as tv
 import numpy as np
 import torch
 
-import pose_jitter
+from src.data import pose_jitter
 
 tv.prepare(Path(__file__).parent / "output/inputs.pt")
 torch.set_num_threads(4)
