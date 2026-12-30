@@ -66,8 +66,10 @@ Both are averaged per object, then over objects. Trained rows are means over see
 | `nearest_test_camera` | no | evaluation cameras, candidate camera | .270 | .480 | .272 | .510 |
 | `random` | no | nothing | 0 | .489 | 0 | .507 |
 
-`hl_reg_wide` is the best model of the `da3` branch when this was written (2026-12-28). It combines frozen DA3, DINOv3 and LVSM features
-of the context images with the camera poses. It is not part of this folder.
+`hl_reg_wide` combines frozen DA3, DINOv3 and LVSM features of the context images with the camera poses. It is described in
+[METHODS.md](../experiments/fastgs_ijkl_split/METHODS.md), §11 and §13. After [training it](../experiments/fastgs_ijkl_split/README.md#reproduce-the-results),
+its rows come from
+`python -m baselines.evaluate --model hl_reg_wide=experiments/fastgs_ijkl_split/output/hlgauss-combined-20261220/hl_reg_wide/scores.pt`.
 
 **It beats every baseline on both metrics and both splits.** The differences are paired bootstraps over objects (10,000 draws, 95 %
 intervals), and all of them exclude zero:
@@ -143,6 +145,8 @@ Both targets were tested on 195 test objects. The outline of the other five did 
 | VIN-NBV, DA3 depth | PSNR gain | .435 / .252 | .343 / .114 |
 | VIN-NBV, exact depth | RRI | .288 / .337 | .757 / .025 |
 | True RRI | – | .310 / .332 | 1 / 0 |
+
+The rows of our model and the true RRI come from [rri_oracle](../experiments/rri_oracle/README.md).
 
 **The target decides what a model is good at.** The true RRI itself is a weak guide to rendering quality, so no model trained on it can be
 expected to rank PSNR gains well. On the RRI, our model and VIN-NBV do not differ measurably (Spearman +.007 [−.021, .034]).
@@ -272,8 +276,11 @@ sweep has the dataset ID `fastgs-100`, the others have the names in `ObjaverseRe
 
 ```bash
 python3 -B ObjaverseRenderer/sync_reconstruction.py pull --repo NiklasKoch/reconstruction_gains \
-  --dataset-id "$sweep" --destination "Reconstruction-Gain-Predictor/data/fastgs-all/hf/$sweep"
+  --dataset-id "$sweep" --destination "Reconstruction-Gain-Predictor/data/fastgs-all/hf/$sweep" \
+  --revision 9ef092f9ae42c37234bf36be7ca0cab8e8b52a94
 ```
+
+This is the revision behind all reported numbers.
 
 Cluster jobs read and write `/scratch/vc15/$USER/fastgs-ijkl/` (`$data` below) and expect the manifest there as `all-psnr.jsonl`. It is
 built from the sweep run folders on scratch, with `scratch=/scratch/vc15/$USER`:

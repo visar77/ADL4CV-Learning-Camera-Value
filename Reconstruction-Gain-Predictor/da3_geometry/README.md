@@ -9,7 +9,7 @@ and the gains are never read, so all objects are extracted, including validation
 - **DINOv3 ViT-L/16** (LVD-1689M) encodes each context view on its own.
 - **LVSM** is the scene encoder of `lvsm_features.py`. Here its tokens at the context image patches are used.
 
-This is only the extraction. The [baselines](../baselines/BASELINES.md) can take their hull, depth and texture features from this cache.
+The features feed the models in [fastgs_ijkl_split](../experiments/fastgs_ijkl_split/README.md). The [baselines](../baselines/BASELINES.md) can take their hull, depth and texture features from this cache.
 They also have their own smaller job for them.
 
 Run all commands from `Reconstruction-Gain-Predictor/`.
@@ -97,6 +97,8 @@ nearest surface. The patches of these points share the weight of the cell equall
 | `tokens.py` | Extraction and readout, one shard per context |
 | `backbone.py`, `views.py` | DA3; DINOv3 and the LVSM encoder |
 | `geometry.py`, `hull.py`, `texture.py` | Depth projection, visual hull and texture statistics |
+| `cv_tokens.py` | Reads the cache and reduces it for the models. Its own command is an older five-fold comparison on [earlier data](../experiments/fastgs_extended_data/README.md). |
+| `patch_tokens.py` | All DA3 patch tokens of the object, PCA-reduced, for the cross-attention model (`patch_attention.sbatch`) |
 | `extract.py` | Older extraction of the 20 `geometry` values alone. `tokens.py` uses its helper for small test runs. |
 
 **Do not edit** `tokens.py`, `hull.py`, `texture.py`, `geometry.py`, `backbone.py` or `views.py` without need. Their checksums are part of the cache

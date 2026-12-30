@@ -23,8 +23,9 @@ from src.data.records import signed_gains
 from src.data.splits import load_actions, object_splits
 from src.models.classifier import (CLASSES, GainTiers, classification_loss, decode_probabilities,
                                    ranked_probability_score)
+from src.models.heads import PoseGainHead
 from src.utils.file_io import atomic_save
-from src.utils.scoring import classification_metrics
+from src.utils.scoring import classification_metrics, classifier_inputs
 from train import MIN_DELTA, SCHEDULER_OPTIONS, fit_classifier
 
 DEFAULT_INPUTS = {
@@ -58,10 +59,12 @@ def build_head(dimension, widths, output_dim=CLASSES):
 
 def build_study_head(widths):
     classes = DATA["log_prior"].numel()
+    if DATA.get("model_kind") == "pose-only":
+        return PoseGainHead(0, DROPOUT, widths[0], output_dim=classes)
     return build_head(DATA["features"].shape[1], widths, classes)
 
 
-def prepare(reference, output):
+def prepare(reference, output, *, model_kind="lvsm"):
     protocol = json.loads(reference.read_text()) if reference is not None else {}
     inputs = {**DEFAULT_INPUTS, **protocol}
     samples = load_actions(Path(inputs["dataset"]), Path(inputs["views_root"]))
@@ -72,16 +75,23 @@ def prepare(reference, output):
     training = indices["train"]
     calibration = GainTiers.fit(gains[training])
     levels = calibration.levels(gains)
-    store = FeatureStore(inputs["features"])
-    if store.identity != protocol.get("feature_identity", store.identity):
-        raise ValueError("LVSM cache differs from the reference sweep.")
-    features = store.matrix(samples)
-    center = features[training].mean(0)
-    std = features[training].std(0, unbiased=False).clamp_min(1e-5)
+    feature_source = {}
+    if model_kind == "pose-only":
+        features = classifier_inputs(samples)
+        center = features.new_zeros(features.shape[1])
+        std = features.new_ones(features.shape[1])
+    else:
+        store = FeatureStore(inputs["features"])
+        if store.identity != protocol.get("feature_identity", store.identity):
+            raise ValueError("LVSM cache differs from the reference sweep.")
+        features = store.matrix(samples)
+        center = features[training].mean(0)
+        std = features[training].std(0, unbiased=False).clamp_min(1e-5)
+        feature_source = {"features": inputs["features"], "feature_identity": store.identity}
     counts = torch.bincount(levels[training], minlength=CLASSES).float() + .5
     DATA.update(features=(features - center) / std, levels=levels, gains=gains, samples=samples,
                 indices=indices, calibration=calibration, center=center, std=std,
-                log_prior=(counts / counts.sum()).log())
+                log_prior=(counts / counts.sum()).log(), model_kind=model_kind)
     sample_counts = {split: len(rows) for split, rows in indices.items()}
     cutoffs = calibration.cutoffs.tolist()
     checks = {"db_cutoffs": cutoffs, "samples": sample_counts, "scheduler": SCHEDULER_OPTIONS,
@@ -96,7 +106,7 @@ def prepare(reference, output):
         "loss": "softmax-ce", "label_smoothing": SMOOTHING, "dropout": DROPOUT,
         "learning_rate": .003, "weight_decay": .1, **checks,
         "checkpoint_metric": "validation RPS", "head_selection": ["validation top-1", "validation top-2"],
-        "model_kind": "lvsm", "features": inputs["features"], "feature_identity": store.identity,
+        "model_kind": model_kind, **feature_source,
         **{key: inputs[key] for key in ("dataset", "views_root", "split_seed")}, "split_objects": assignments,
     }, indent=2) + "\n")
     print(f"Prepared {len(training)} training actions on the matched object split.", flush=True)
@@ -114,12 +124,14 @@ def evaluate(model, split):
     return metrics, hits
 
 
-def fit(widths, seed, output, *, training_loss_weights=None, focal_gamma=0.0, label_smoothing=SMOOTHING):
+def fit(widths, seed, output, *, training_loss_weights=None, focal_gamma=0.0, label_smoothing=SMOOTHING,
+        epoch_inputs=None):
     torch.manual_seed(seed)
     model = build_study_head(widths)
     weights = DATA["features"].new_tensor(training_loss_weights) if training_loss_weights is not None else None
     with torch.no_grad():
-        model[-1].bias.copy_(DATA["log_prior"])
+        output_layer = model.correction[-1] if isinstance(model, PoseGainHead) else model[-1]
+        output_layer.bias.copy_(DATA["log_prior"])
 
     def loss(logits, levels):
         if not model.training:
@@ -144,7 +156,7 @@ def fit(widths, seed, output, *, training_loss_weights=None, focal_gamma=0.0, la
                 model, DATA["features"], DATA["levels"], DATA["indices"]["train"],
                 DATA["indices"]["validation"], optimizer=optimizer, scheduler=scheduler,
                 loss_fn=loss, epochs=EPOCHS, batch_size=BATCH,
-                generator=torch.Generator().manual_seed(seed), writer=writer,
+                generator=torch.Generator().manual_seed(seed), writer=writer, epoch_inputs=epoch_inputs,
             )
     model.load_state_dict(model_state)
     row = {"head": name(widths), "seed": seed, "parameters": sum(p.numel() for p in model.parameters()),
@@ -153,7 +165,7 @@ def fit(widths, seed, output, *, training_loss_weights=None, focal_gamma=0.0, la
     if row["rps"] != rps:
         raise ValueError(f"{key} did not reproduce its validation RPS.")
     atomic_save({"hidden_widths": widths, "dropout": DROPOUT, "seed": seed, "model": model_state,
-                 "model_kind": "lvsm",
+                 "model_kind": DATA.get("model_kind", "lvsm"),
                  "input_mean": DATA["center"], "input_std": DATA["std"],
                  "db_cutoffs": DATA["calibration"].cutoffs, "upper_inclusive": DATA.get("upper_inclusive", False),
                  "db_representatives": DATA["calibration"].representatives,

@@ -114,7 +114,7 @@ def loss_details(protocol):
 
 
 def plot(rows, output, object_count, seeds, overall_accuracy=None, tier_labels=None, training_details=(),
-         model_label="LVSM + MLP"):
+         model_label="LVSM + MLP", dataset=None, filename="lvsm_class_error_rates", formats=("png", "svg")):
     import matplotlib.pyplot as plt
     from matplotlib.patches import Rectangle
     from matplotlib.ticker import PercentFormatter
@@ -128,9 +128,12 @@ def plot(rows, output, object_count, seeds, overall_accuracy=None, tier_labels=N
     fig.subplots_adjust(left=.18, right=.97, top=1 - (1.248 + header_height) / height,
                         bottom=1.04 / height, wspace=.16)
     fig.text(.055, 1 - .338 / height, f"{model_label} errors by gain tier", fontsize=24, weight="bold", color=ink)
+    dataset_label = dataset
     dataset = "FastGS-all test set" if len(rows) == 6 else f"FastGS-all test set, {len(rows)} classes"
     if tier_labels is not None:
         dataset = f"FastGS-all test set, {len(rows)} fixed classes"
+    if dataset_label is not None:
+        dataset = dataset_label
     subtitle = (f"{dataset}  ·  {sum(r['test_actions'] for r in rows):,} camera actions"
                 f" across {object_count} objects  ·  mean of {len(seeds)} fits")
     fig.text(.056, 1 - .65 / height, subtitle, fontsize=11, color=muted)
@@ -176,8 +179,8 @@ def plot(rows, output, object_count, seeds, overall_accuracy=None, tier_labels=N
     if rows[0]["tier"] == 0 and rows[0]["top2_error_pct"] == 100:
         interval_note += f" Tier 0 had {rows[0]['test_actions']} misses in every fit."
     fig.text(.056, .26 / height, interval_note, fontsize=10, color=muted)
-    fig.savefig(output / "lvsm_class_error_rates.png", dpi=200, facecolor="white")
-    fig.savefig(output / "lvsm_class_error_rates.svg", facecolor="white")
+    for extension in formats:
+        fig.savefig(output / f"{filename}.{extension}", dpi=200, facecolor="white")
     plt.close(fig)
 
 

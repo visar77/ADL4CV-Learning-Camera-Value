@@ -39,10 +39,17 @@ Each candidate gets six probabilities, a most likely tier, an expected tier used
 | `src/data/`, `src/models/`, `src/utils/` | Shared samples, networks, and utilities |
 | [Context features](da3_geometry/README.md) | Frozen DA3, DINOv3 and LVSM features of the context views, and the cluster job that extracts them |
 | [Baselines](baselines/BASELINES.md) | All baselines, their results, and the comparison with a new model |
+| [Best model and cohort-split study](experiments/fastgs_ijkl_split/README.md) | `hl_reg_wide`, all models on the I/J and K/L split, [methods](experiments/fastgs_ijkl_split/METHODS.md) and [results](experiments/fastgs_ijkl_split/RESULTS.md) |
+| [Gain on each test view](experiments/per_view_gain/README.md) | The best model predicting the 14 single gains |
+| [SSIM gain](experiments/ssim_gain/README.md) | The same models trained on SSIM instead of PSNR |
+| [Redundant views](experiments/redundant_views/README.md) | Training with candidates that repeat a context view |
+| [True RRI](experiments/rri_oracle/README.md) | How well the target of VIN-NBV ranks views for rendering quality |
+| [Extra test sets](experiments/inference_sets/README.md) | The saved models on two further candidate sets |
 | [Regression commands](experiments/regressor/README.md) | Archived training, evaluation, prediction, baselines, and manifest migration |
 | [34-object ordinal study](experiments/cluster_34_ordinal/SUMMARY.md) | Matched classifier and regressor results, including prior checkpoint formats |
 
-The numbers in different guides are not comparable with each other. The baselines use 1,400 objects, 14 test views and fixed cohorts for validation and test. The 34-object studies and the `fastgs_*` experiments use earlier data with eight test views and their own object splits.
+The numbers in different guides are not comparable with each other. The baselines use 1,400 objects, 14 test views and fixed cohorts for validation and test. `fastgs_ijkl_split` uses the same cohorts and labels, partly with an earlier version of the data, as its results state. `per_view_gain`, `ssim_gain`,
+`redundant_views` and `rri_oracle` use the data of the baselines. `inference_sets` has its own candidates. The 34-object studies and the other `fastgs_*` experiments use earlier data with eight test views and their own object splits.
 
 Manifests and checkpoints use relative artifact paths. Keep the same relative layout when moving a run, or supply the dataset, views, and feature paths to `evaluate.py`.
 
