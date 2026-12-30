@@ -34,7 +34,8 @@ def true_rri(path, samples, gains, rows):
         raise ValueError(f"{path} was made for other actions or labels.")
     # A base that already sees everything (CD = 0) cannot be improved.
     rri, sampled = (((c[:, 0] - c[:, 1]) / c[:, 0].clamp_min(1e-12)).numpy() for c in (data["chamfer"], data["chamfer_sampled"]))
-    bad = {o for o, v in data["iou"].items() if min(v) < MINIMUM_IOU}
+    tested = {samples[i].scene_id for i in rows}
+    bad = {o for o, v in data["iou"].items() if o in tested and min(v) < MINIMUM_IOU}
     kept = [i for i in rows if np.isfinite(rri[i]) and samples[i].scene_id not in bad]
     return rri, sampled, kept, sorted(bad)
 

@@ -4,12 +4,13 @@
 without the candidate's image. Its authors have published no code or weights that we could find (2026-12-23), so this is
 a reimplementation trained on our data. Call it that in any table.
 
-**Result (2026-12-24), three seeds:** test K/L Spearman .393, regret .259 dB; validation I/J .364, .279 dB. `hl_reg_wide` has .665 and
-.149 dB on test. The full comparison is in [baselines.md](../fastgs_ijkl_split/baselines.md).
+**Result (2026-12-26), PSNR target, 200 epochs, three seeds:** test K/L Spearman .437, regret .251 dB; validation I/J .403, .278 dB.
+`hl_reg_wide` has .665 and .149 dB on test. The 200-epoch run was chosen over 60 epochs (test .393, .259 dB) because its validation
+loss is lower for every seed (6.794, 6.813, 6.831 against 6.810, 6.872, 6.922). The best epochs were 74, 75 and 75; later epochs overfit.
 
-**Open:** 60 epochs, the paper's number, look too few on our data. Validation Spearman still rose from about .25 (epoch 20) to
-.37 (epoch 50) without overfitting, and only levelled off as the cosine schedule took the learning rate to zero. A 200-epoch run is
-prepared (`VIN_EPOCHS=200`, about 32 s per epoch, 5.3 h for three seeds). The schedule is chosen by validation loss on I/J.
+**Trained on its own target, the RRI, with exact depth:** see [rri_oracle](../rri_oracle/README.md).
+
+The full comparison is in [baselines.md](../fastgs_ijkl_split/baselines.md).
 
 ## What it does
 

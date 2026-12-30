@@ -36,6 +36,12 @@ conda activate "${DA3_ENV:-adl4cv-learning}"
 export LD_LIBRARY_PATH="$CONDA_PREFIX/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 export OMP_NUM_THREADS="${SLURM_CPUS_PER_TASK:-4}"
 export OPENBLAS_NUM_THREADS=1
+# Checked first, so a damaged runtime does not surface after an hour of LVSM features.
+if [[ ",${DA3_EXTRAS-dinov3,lvsm}," == *,dinov3,* ]]; then
+  bash da3_geometry/check_runtime.sh "$runtime" dinov3
+else
+  bash da3_geometry/check_runtime.sh "$runtime"
+fi
 
 mkdir -p "$out"
 exec 9>"$out/.features.lock"

@@ -4,30 +4,35 @@ RRI (relative reconstruction improvement) is the target of [VIN-NBV](https://arx
 `(CD(base) - CD(base + candidate)) / CD(base)`, with the Chamfer distance CD to the true surface. This experiment asks how
 well the *true* RRI picks views for rendering quality on K/L. If even that fails, no model trained on RRI can do well at it.
 
-## Result (2026-12-25, test K/L)
+## Result (2026-12-26, test K/L)
 
-195 of 200 objects, 5,850 candidates. Five objects are left out because their computed outline does not match the images: Mom
-Asparagus (2000s), Pawgust Puppy, Smoothie, darkwing-duck, old street lantern. Each cell is Spearman / regret.
+195 of 200 objects, 5,850 candidates. Each cell is Spearman / regret. RRI is the point-to-point version both models were trained on.
+Best trained model per column in bold.
 
-| Ranked by | PSNR gain (regret in dB) | RRI (regret in RRI) |
-| --- | --- | --- |
-| **`hl_reg_wide` (ours, trained on PSNR gain)** | **.662 / .151** | .332 / .250 |
-| VIN-NBV (ours, 60 epochs, trained on PSNR gain) | .390 / .260 | .315 / .241 |
-| Farthest camera | .410 / .347 | .431 / .108 |
-| Unseen hull surface | .372 / .236 | .549 / .172 |
-| True RRI, seen surface at zero | .273 / .348 | 1 / 0 |
-| True RRI, point-to-point | .310 / .332 | .823 / .049 |
-| Random | 0 / .491 | 0 / .383 |
+| Ranked by | Trained on | Rendering: PSNR gain (dB) | Geometry: RRI |
+| --- | --- | --- | --- |
+| Our model (`hl_reg_wide`) | PSNR gain | **.662 / .151** | .404 / .122 |
+| Our model | RRI | .336 / .333 | **.764 / .025** |
+| VIN-NBV (our reimplementation, DA3 depth) | PSNR gain | .435 / .252 | .343 / .114 |
+| VIN-NBV (our reimplementation, exact depth) | RRI | .288 / .337 | **.757 / .025** |
+| Unseen hull surface | - | .372 / .236 | .622 / .066 |
+| Farthest camera | - | .410 / .347 | .448 / .031 |
+| True RRI | - | .310 / .332 | 1 / 0 |
+| Random | - | 0 / .491 | 0 / .206 |
 
-- **The true RRI is a weak guide to rendering quality.** It beats random but is worse than our predictions (Spearman -.389
-  [-.426, -.351], regret +.197 dB [.156, .240]) and than VIN-NBV trained on PSNR gain.
-- **It prefers views from below.** With 2 to 6 base views its picks have a mean height of -.56 (camera direction, -1 is straight
-  below), against +.06 (2-3 views) and -.17 (4-6 views) for the best view by PSNR gain. Both pick the same view in 25 % of contexts.
-- **On RRI, our model and VIN-NBV do not differ measurably** (both trained on PSNR gain), and simple geometric scores beat both.
+- **The target decides what a model is good at.** Trained on the RRI, both models rank geometry well and rendering quality poorly,
+  close to what the true RRI achieves.
+- **For rendering quality our model beats VIN-NBV with either target.** Against VIN-NBV on the RRI: Spearman +.374 [.340, .409],
+  regret -.186 dB [-.224, -.150]. Against VIN-NBV on PSNR gain: +.227 [.204, .251], -.101 dB [-.123, -.080].
+- **On its own target we match VIN-NBV:** Spearman +.007 [-.021, .034], regret -.000 [-.006, .006], although VIN-NBV gets exact depth
+  and our model does not. On the other RRI version, with seen surface at zero, VIN-NBV ranks slightly better (.671 against .630,
+  difference -.041 [-.069, -.014]) with equal regret.
+- **The true RRI prefers views from below.** With 2 to 6 base views its picks have a mean height of -.56 (-1 is straight below),
+  against +.06 (2-3 views) and -.17 (4-6 views) for the best view by PSNR gain.
 
-Limits: the true RRI is not an upper bound for models trained on it. The farthest camera follows the RRI only partly, yet ranks
-PSNR gains better than the RRI does. So VIN-NBV trained on RRI still has to be measured. With 8 or more base views the
-first version often has nothing left to improve (RRI = 0 for 13 % of all candidates); the point-to-point version has no such ties.
+VIN-NBV on the RRI kept epochs 68, 51 and 59 of 200, our model 56, 40 and 51 of 60. 55 of 1,400 objects (5 in test: Mom Asparagus
+(2000s), Pawgust Puppy, Smoothie, darkwing-duck, old street lantern) have a computed outline that does not match their images and are
+used nowhere. The cause was not examined. Tables: `output/all/`.
 
 ## How the RRI is computed (`labels.py`)
 
@@ -57,7 +62,7 @@ VIN-NBV gets exact depth here and our model does not. Objects whose outline does
 
 ## Running it
 
-The K/L result above used an earlier version that compared all point pairs (almost 6 h). The KD-tree version needs scipy.
+The KD-tree in `geometry.py` needs scipy.
 
 ```bash
 # Workstation, from Reconstruction-Gain-Predictor/ (needs vin-inputs.pt)
@@ -72,7 +77,7 @@ B=pr26nl00@student-login.vc.cit.tum.de:/scratch/vc15/pr26nl00/fastgs-ijkl
 rsync -avP $B/rri/rri-labels.pt data/fastgs-ijkl-full/
 rsync -avP $B/vin-nbv/run-200-rri-exact/vin-scores.pt data/fastgs-ijkl-full/vin-scores-rri.pt
 python experiments/rri_oracle/our_model.py                                   # about 5 to 10 minutes on the CPU
-python experiments/rri_oracle/oracle.py --output experiments/rri_oracle/output/all
+python experiments/rri_oracle/oracle.py --vin-scores data/fastgs-ijkl-full/vin-scores-200.pt --output experiments/rri_oracle/output/all
 ```
 
 `oracle.py` ranks every method by the PSNR gain and by both versions of the RRI: Spearman, regret, paired bootstraps, and a split by

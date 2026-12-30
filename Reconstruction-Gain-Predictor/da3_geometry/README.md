@@ -71,6 +71,24 @@ job needed 450 s for 1,735 contexts. This run adds about 0.1 s of CPU readout pe
 On the CPU smoke test (2 views) the DINOv3 and LVSM readouts added 1–3 ms per candidate.
 The LVSM encoder pass is the same one the production LVSM cache runs per context.
 
+### "not a git repository" in `backbone.py`
+
+This stopped jobs on both vc15 and vc17 in December 2026 (job 6558 after 72 minutes). The error is
+`git -C …/da3-runtime-1.1/source rev-parse HEAD` returning status 128. `.git/refs` had vanished while the
+commit, the files and the weights were intact. In the pinned, detached checkout that folder tree is empty,
+and something on scratch, most likely an automatic cleanup, removes empty folders. Git does not accept a
+repository without `refs/`.
+
+`check_runtime.sh` restores the folders, puts `.keep` files in them so they are no longer empty, and checks
+the revision, weights and imports. `features_all.sbatch`, `tokens.sbatch` and `patch_attention.sbatch` run it
+before any GPU work, and `prepare.sh` writes the `.keep` files for new runtimes. To run it by hand:
+
+```bash
+bash da3_geometry/check_runtime.sh /scratch/vc15/$USER/da3-runtime-1.1 dinov3
+```
+
+Do not rely on empty folders on scratch. New jobs that use this runtime should call the script first.
+
 ## Local cross-validation (`cv_tokens.py`)
 
 ```bash

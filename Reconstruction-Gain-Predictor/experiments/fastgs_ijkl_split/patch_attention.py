@@ -28,6 +28,7 @@ sys.path.insert(0, str(HERE))
 import numpy as np
 import torch
 
+import pose_jitter
 from da3_geometry.patch_tokens import SIDE, load_patches
 from src.models.classifier import classification_loss, decode_probabilities, ranked_probability_score
 from src.models.heads import PatchAttentionHead
@@ -39,7 +40,7 @@ SCHEMES = ("fixed", "dynamic")
 SPLITS = ("validation", "test")
 ARMS = {"patch_rays": (False, False), "patch_xattn": (True, False), "patch_xattn_da3": (True, True)}  # tokens, extras
 RECIPE = dict(lr=1e-3, weight_decay=.05, smoothing=.1, batch=128, dropout=.2, width=128, layers=2, heads=4, hidden=32,
-              epochs=40, warmup_epochs=1, clip=1., keep_patches=.5)
+              epochs=40, warmup_epochs=1, clip=1., keep_patches=.5, pose_jitter=pose_jitter.DEFAULT)
 BASE, CONTEXT = "run-20261216", "context-first-20261218"
 REFERENCES = (("base", "pose"), ("base", "pose_da3"), ("context", "ctx_pool"), ("context", "ctx_pool_da3"))
 PAIRS = [("patch_xattn", "patch_rays"), ("patch_xattn_da3", "patch_xattn")]
@@ -77,7 +78,7 @@ def patch_rays(relative, intrinsics, patch):
     return torch.cat((relative[..., :3], torch.nn.functional.normalize(direction, dim=-1)), -1)
 
 
-def patch_batch(data, rows, keep=1.):
+def patch_batch(data, rows, keep=1., relative=None):
     """Padded head inputs of the given actions. keep < 1 draws that fraction of each context's patches."""
     contexts = data["context_of"][rows]
     patches = data["patches"]
@@ -95,18 +96,22 @@ def patch_batch(data, rows, keep=1.):
     index = (start[:, None] + local).masked_fill(~mask, 0)
     view = patches["view"][index].masked_fill(~mask, 0)
     actions = torch.arange(len(rows), device=rows.device)[:, None]
-    rays = patch_rays(data["relative"][rows][actions, view], data["intrinsics"][rows][actions, view],
+    rays = patch_rays((data["relative"][rows] if relative is None else relative)[actions, view], data["intrinsics"][rows][actions, view],
                       patches["patch"][index])
     return index, rays, mask
 
 
-def logits(model, data, rows, arm, keep=1.):
+def logits(model, data, rows, arm, keep=1., rotation=None):
+    """With a rotation per lattice camera (pose_jitter.py), rays and candidate pose follow the rotated cameras."""
     with_tokens, with_extra = ARMS[arm]
-    index, rays, mask = patch_batch(data, rows, keep)
+    relative, candidate = data["relative"][rows], data["candidate"][rows]
+    if rotation is not None:
+        relative, _, candidate = pose_jitter.pose_inputs(data["cameras"], rows, rotation)
+    index, rays, mask = patch_batch(data, rows, keep, relative)
     tokens = data["patches"]["tokens"][index].float() if with_tokens else None
     extra = data["extra"][rows] if with_extra else data["extra"][rows, :0]
     with torch.autocast(rows.device.type, dtype=torch.bfloat16, enabled=rows.device.type == "cuda"):
-        out = model(tokens, rays, mask, data["candidate"][rows], data["views"][rows], extra)
+        out = model(tokens, rays, mask, candidate, data["views"][rows], extra)
     return out.float()
 
 
@@ -139,12 +144,18 @@ def fit(arm, scheme, seed, data, output):
     scheduler = torch.optim.lr_scheduler.LambdaLR(optimizer, lambda i: min((i + 1) / warmup, 1.) * .5 * (
         1 + np.cos(np.pi * min(i / total, 1.))))
     best, best_epoch, best_state, history = float("inf"), 0, None, []
+    if RECIPE["pose_jitter"] and "cameras" not in data:
+        raise ValueError("The inputs file has no cameras for the pose jitter. Write it again with the inputs command.")
+    jitter = pose_jitter.sampler(data["cameras"], RECIPE["pose_jitter"]) if RECIPE["pose_jitter"] else None
+    step = 0
     started = time.monotonic()
     for epoch in range(1, RECIPE["epochs"] + 1):
         model.train()
         running = 0.
         for batch in train[torch.randperm(len(train), device=device)].split(RECIPE["batch"]):
-            loss = classification_loss(logits(model, data, batch, arm, RECIPE["keep_patches"]), levels[batch],
+            step += 1
+            rotation = jitter.rotations(seed, step)[0] if jitter else None
+            loss = classification_loss(logits(model, data, batch, arm, RECIPE["keep_patches"], rotation), levels[batch],
                                        "softmax-ce", label_smoothing=RECIPE["smoothing"])
             optimizer.zero_grad()
             loss.backward()
@@ -246,6 +257,7 @@ def write_inputs(args):
                 indices={k: torch.tensor(v) for k, v in indices.items()},
                 levels={s: run.STATE["tiers"][s][1] for s in SCHEMES},
                 log_prior={s: run.STATE["tiers"][s][2] for s in SCHEMES})
+    data["cameras"] = run.jitter_state()
     data["identity"] = digest([[sample_key(s) for s in samples], data["keys"], gains.tolist()])
     atomic_save(data, args.output)
     print(f"{args.output}: {len(samples)} actions, {len(contexts)} contexts, "
@@ -352,6 +364,7 @@ def main():
     command.add_argument("--output", type=Path, required=True)
     command.add_argument("--arms", default=",".join(ARMS))
     command.add_argument("--epochs", type=int, default=RECIPE["epochs"])
+    pose_jitter.add_option(command)
     command.add_argument("--device", choices=("cpu", "cuda"), default="cuda")
     add_score_options(commands.add_parser("score"))
     args = parser.parse_args()
@@ -361,7 +374,7 @@ def main():
     elif args.command == "fit":
         if unknown := set(args.arms.split(",")) - set(ARMS):
             parser.error(f"Unknown arms: {', '.join(sorted(unknown))}")
-        RECIPE["epochs"] = args.epochs
+        RECIPE["epochs"], RECIPE["pose_jitter"] = args.epochs, args.pose_jitter
         fit_all(args)
     else:
         torch.set_num_threads(4)
