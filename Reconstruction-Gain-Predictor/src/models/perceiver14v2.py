@@ -52,13 +52,14 @@ class SurfacePerceiver(ViewGainPerceiver):
 
     def __init__(self, feature_dim: int, looks: int, query: int, dim: int = 128, depth: int = 2, heads: int = 4,
                  latents: int = 16, context_layers: int = 1, dropout: float = 0.2, token_dropout: float = 0.3,
-                 channel_dropout: float = 0.2, max_gain: float = 8.0):
-        """looks: numbers in batch[self.looks]. query: width of the input of self.place."""
-        place = 9 * (1 + 2 * BANDS) + 3  # Ray and point in Fourier bands, and the normal
+                 channel_dropout: float = 0.2, max_gain: float = 8.0, rays: bool = True):
+        """looks: numbers in batch[self.looks]. query: width of the input of self.place. rays: whether a token knows the
+        ray of its camera, and so the exact pose of that camera."""
+        place = (9 if rays else 3) * (1 + 2 * BANDS) + 3  # Ray and point in Fourier bands, and the normal
         super().__init__(token=feature_dim + TOKEN_NUMBERS + looks, world=place + 2, ray=place + 4, query=query, pair=5,
                          dim=dim, depth=depth, heads=heads, latents=latents, context_layers=context_layers,
                          dropout=dropout, token_dropout=token_dropout, max_gain=max_gain)
-        self.channel_dropout = channel_dropout
+        self.channel_dropout, self.rays = channel_dropout, rays
         self.glance = nn.Sequential(nn.LayerNorm(2 * dim), nn.Linear(2 * dim, dim))
 
     def fit_quantiles(self, batches):
@@ -89,21 +90,24 @@ class SurfacePerceiver(ViewGainPerceiver):
         few = (1 / batch["valid"][::M].float().sum(dim=1).clamp(min=1))[:, None, None].expand(sets, T, 1)
         directions, moments = world_rays(batch)
         mirror = torch.cat((one, side, one), dim=-1)  # y -> -y. A moment also changes its sign.
-        world = [directions * mirror, moments * mirror * side, batch["point"] * mirror, batch["normal"] * mirror]
+        world = [batch["point"] * mirror, batch["normal"] * mirror]
+        if self.rays:
+            world = [directions * mirror, moments * mirror * side, *world]
         if self.training:
             angle = 2 * math.pi * torch.rand(sets, device=tokens.device)
             cos, sin, zero = angle.cos(), angle.sin(), torch.zeros_like(angle)
             turn = torch.stack((cos, -sin, zero, sin, cos, zero, zero, zero, zero + 1), dim=-1).view(sets, 3, 3)
             world = [values @ turn for values in world]
-        places = fourier_encode(torch.cat(world[:3], dim=-1), BANDS)
-        tokens = self.share_context(tokens, torch.cat((places, world[3], batch["area"], few), dim=-1), batch["pad"])
+        places = fourier_encode(torch.cat(world[:-1], dim=-1), BANDS)
+        tokens = self.share_context(tokens, torch.cat((places, world[-1], batch["area"], few), dim=-1), batch["pad"])
 
         # The same tokens as seen from every candidate
         mirror = expand(torch.cat((side, one, one), dim=-1))  # In the frame of a camera x -> -x.
         rotation = candidate[:, :3, :3]  # Row vectors times this are in the frame of the candidate.
-        ray, moment = candidate_rays(batch)
-        near = [ray * mirror, moment * mirror * expand(side),
-                expand(batch["point"]) @ rotation * mirror]  # The point relative to the object center, not the camera
+        near = [expand(batch["point"]) @ rotation * mirror]  # The point relative to the object center, not the camera
+        if self.rays:
+            ray, moment = candidate_rays(batch)
+            near = [ray * mirror, moment * mirror * expand(side), *near]
         view = expand(batch["view"])
         source = F.normalize(batch["src"][:, :, :3, 3], dim=-1)
         to_candidate = torch.einsum("bi,bni->bn", F.normalize(candidate[:, :3, 3], dim=-1), source).gather(1, view)
@@ -121,7 +125,7 @@ class SurfacePerceiver(ViewGainPerceiver):
         pairs = torch.stack((to_test, to_candidate[:, None].expand_as(to_test), expand(along_test),
                              expand(batch["by_test"].transpose(1, 2)),
                              batch["by_candidate"][:, None].expand_as(to_test)), dim=-1)
-        return self.read(tokens, places, batch["pad"], queries, pairs)
+        return self.output(self.read(tokens, places, batch["pad"], queries, pairs), batch)
 
     @staticmethod
     def _first_look(batch: dict, tokens: Tensor, sets: int, M: int) -> tuple[Tensor, Tensor]:

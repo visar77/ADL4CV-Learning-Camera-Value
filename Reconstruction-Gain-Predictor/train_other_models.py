@@ -17,7 +17,7 @@ from src.data.batches import DEFAULT_IMAGE_SIZE
 from src.data.image_features import FeatureBatches, cache_image_features
 from src.data.records import sample_key, signed_gains
 from src.data.splits import load_actions, object_splits, view_sets
-from src.models.classifier import GainTiers, Prediction, tier_balance
+from src.models.classifier import TIER_SCHEME, GainTiers, Prediction, tier_balance
 from src.models.losses import BINS, GainDistributionLoss
 from src.models.perceiver import MultiViewCandidatePredictor
 from src.utils.devices import autocast_for, compute_precision, resolve_device
@@ -57,7 +57,8 @@ def train(args):
     device = resolve_device(args.device)
     precision = compute_precision("bf16", device) if device.startswith("cuda") else "fp32"
     torch.manual_seed(args.seed)
-    samples = load_actions(args.dataset, args.views_root)
+    # The fixed tiers have a tier for candidates without a gain, which redundant ones fill.
+    samples = load_actions(args.dataset, args.views_root, redundant=TIER_SCHEME == "fixed")
     groups, assignments = object_splits(samples, args.seed, args.split_file)
     gains = signed_gains(samples)
     tiers = GainTiers.fit(gains[groups["train"]])

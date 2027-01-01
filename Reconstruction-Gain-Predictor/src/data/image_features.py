@@ -23,13 +23,62 @@ def _load_image(path, image_size):
         return torch.from_numpy(np.array(image, copy=True)).permute(2, 0, 1)
 
 
+def cache_parts(folder):
+    """The caches that a cache folder stands for: those in its parts.json, relative to the folder, or the folder itself. This
+    way, new objects can get a cache of their own and be read together with the old ones."""
+    folder = Path(folder)
+    parts = folder / "parts.json"
+    return [folder / part for part in json.loads(parts.read_text())] if parts.exists() else [folder]
+
+
+class JoinedArrays:
+    """Arrays read as one along their first axis, without copying them. Takes a number, a slice or a list of rows."""
+
+    def __init__(self, arrays):
+        if len({(array.shape[1:], array.dtype) for array in arrays}) != 1:
+            raise ValueError("The parts of a cache must have arrays of the same shape and type.")
+        self.arrays, self.dtype = arrays, arrays[0].dtype
+        self.starts = np.cumsum([0] + [len(array) for array in arrays])
+        self.shape = (int(self.starts[-1]), *arrays[0].shape[1:])
+
+    def __len__(self):
+        return self.shape[0]
+
+    def __getitem__(self, rows):
+        if isinstance(rows, slice):
+            rows = np.arange(len(self))[rows]
+        rows = np.asarray(rows)
+        if rows.size and not (0 <= rows.min() and rows.max() < len(self)):
+            raise IndexError("Row outside of the joined arrays.")
+        part = np.searchsorted(self.starts, rows, side="right") - 1
+        if rows.ndim == 0:
+            return self.arrays[part][rows - self.starts[part]]
+        output = np.empty((*rows.shape, *self.shape[1:]), self.dtype)
+        for i, array in enumerate(self.arrays):
+            here = part == i
+            if here.any():
+                output[here] = array[rows[here] - self.starts[i]]
+        return output
+
+
+def load_parts(folder, name, **options):
+    """The array with this file name in a cache folder, joined if the cache has parts."""
+    arrays = [np.load(part / name, **options) for part in cache_parts(folder)]
+    return arrays[0] if len(arrays) == 1 else JoinedArrays(arrays)
+
+
+def _is_complete(folder):
+    return all((part / "images.json").exists() for part in cache_parts(folder))
+
+
 def _write_index(index, paths):
     """Written after the arrays, so an interrupted cache is rebuilt."""
     index.write_text(json.dumps([os.path.relpath(path, PROJECT_ROOT) for path in paths]))
 
 
 def _read_index(index, paths):
-    rows = {os.path.normpath(PROJECT_ROOT / name): i for i, name in enumerate(json.loads(index.read_text()))}
+    names = [name for part in cache_parts(index.parent) for name in json.loads((part / index.name).read_text())]
+    rows = {os.path.normpath(PROJECT_ROOT / name): i for i, name in enumerate(names)}
     missing = sum(os.path.abspath(path) not in rows for path in paths)
     if missing:
         raise ValueError(f"The feature cache {index.parent} is missing {missing} of {len(paths)} images. "
@@ -44,7 +93,7 @@ def cache_image_features(backbone, paths, folder, image_size, device, chunk=32):
     An existing cache must contain all paths. It is found by image path, so it doesn't notice changed images.
     """
     index, array = Path(folder) / "images.json", Path(folder) / "features.npy"
-    if not index.exists():
+    if not _is_complete(folder):
         index.parent.mkdir(parents=True, exist_ok=True)
         shape = (len(paths), *backbone.grid_size((image_size, image_size)), backbone.out_dim)
         features = np.lib.format.open_memmap(array, "w+", np.float16, shape)
@@ -57,7 +106,7 @@ def cache_image_features(backbone, paths, folder, image_size, device, chunk=32):
         features.flush()
         _write_index(index, paths)
     rows = _read_index(index, paths)
-    features = np.load(array, mmap_mode="r")
+    features = load_parts(folder, array.name, mmap_mode="r")
     grid = (*backbone.grid_size((image_size, image_size)), backbone.out_dim)
     if features.shape[1:] != grid:
         raise ValueError(f"The feature cache {folder} has shape {features.shape}, but the backbone gives {grid} per image.")
@@ -95,7 +144,7 @@ def image_maps(rgba, mask_size=128, look_size=32):
 def cache_image_maps(paths, folder, device, chunk=64):
     """The arrays of image_maps() for all images, and the row of every path in them. Follows cache_image_features()."""
     index, files = Path(folder) / "images.json", [Path(folder) / f"{name}.npy" for name in ("masks", "looks")]
-    if not index.exists():
+    if not _is_complete(folder):
         index.parent.mkdir(parents=True, exist_ok=True)
         parts = []
         with ThreadPoolExecutor(min(16, os.cpu_count() or 1)) as pool:
@@ -108,7 +157,7 @@ def cache_image_maps(paths, folder, device, chunk=64):
         for file, arrays in zip(files, zip(*parts)):
             np.save(file, np.concatenate(arrays))
         _write_index(index, paths)
-    return *(np.load(file) for file in files), _read_index(index, paths)
+    return *(load_parts(folder, file.name) for file in files), _read_index(index, paths)
 
 
 class FeatureBatches:

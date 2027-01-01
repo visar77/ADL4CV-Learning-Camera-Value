@@ -10,12 +10,13 @@ from .heads import FeatureGainHead, PoseGainHead
 
 # GAIN_TIERS chooses the tiers. It is read once, at import.
 #   dynamic (default): tier 0 holds gains up to 0 dB; tiers 1-5 are equal shares of the positive training gains.
-#   fixed: five tiers split at FIXED_CUTOFFS dB. Tier 0 holds every gain below the first limit, negative ones included.
+#   fixed: six tiers. Tier 0 holds gains up to 0 dB, like those of redundant candidates; the others are split at
+#   FIXED_CUTOFFS dB.
 TIER_SCHEME = os.environ.get("GAIN_TIERS", "dynamic")
 if TIER_SCHEME not in ("dynamic", "fixed"):
     raise ValueError(f"Unknown GAIN_TIERS {TIER_SCHEME!r}: use dynamic or fixed.")
-FIXED_CUTOFFS = (0.25, 0.5, 1.0, 2.0)
-CLASSES = len(FIXED_CUTOFFS) + 1 if TIER_SCHEME == "fixed" else 6
+FIXED_CUTOFFS = (0.0, 0.25, 0.5, 1.0, 2.0)
+CLASSES = 6
 # TIER_BALANCE=inverse weights the per-candidate tier and HL-Gauss losses by 1 / (share of the candidate's tier in the
 # training split), normalised to mean 1 over the training candidates. In expectation this is oversampling the rare tiers,
 # without breaking up the view sets that ListNet ranks. Only train_other_models.py and the new_src_code losses read it.

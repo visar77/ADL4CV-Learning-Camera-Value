@@ -12,9 +12,10 @@ from src.utils.manifest import load_manifest
 PARTITIONS = ("train", "validation", "test")
 
 
-def load_actions(dataset, views_root=None):
+def load_actions(dataset, views_root=None, redundant=False):
+    """redundant: keep the renderer's redundancy controls, candidates that repeat a context camera and gain 0 dB."""
     samples = [s for s in load_manifest(dataset, views_root=views_root)
-               if s.label_kind != "redundancy_control"]
+               if redundant or s.label_kind != "redundancy_control"]
     if not samples:
         raise ValueError("The manifest has no scored candidate actions.")
     require_calibration(samples)

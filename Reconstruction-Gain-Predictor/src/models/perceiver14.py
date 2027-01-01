@@ -1,8 +1,8 @@
 """Perceiver14: one query per test view, and one distribution over the PSNR gain on each of the 14 test views.
 
 The mean of the 14 expected gains ranks the candidates. The gain tier has no output of its own: tier_log_probs() derives it
-from this mean and the spread of the 14 distributions. The tiers are always the five fixed ones (FIXED_CUTOFFS), whatever
-GAIN_TIERS says.
+from this mean and the spread of the 14 distributions. The tiers are always the six fixed ones (FIXED_CUTOFFS), whatever
+GAIN_TIERS says. Tier 0, no gain, is mostly redundant candidates, which repeat a context camera.
 """
 import math
 
@@ -23,7 +23,7 @@ CENTER_BANDS = 3     # ... of the centers of the test cameras
 ANGLE_NUMBERS = 15   # view_angles()
 HULL_NUMBERS = 9     # hull_numbers()
 LOOKS = 10           # Color, edge and mask numbers of a patch, see src/data/perceiver14.py
-CALIBRATION = 7      # Parameters of tier_log_probs()
+CALIBRATION = 10     # Parameters of tier_log_probs(). The last three belong to tier 0.
 MEAN_WEIGHT = 0.5    # Weight of the loss on the mean gain
 TEMPERATURE = 0.5    # Of the ranking loss, in dB
 
@@ -51,24 +51,29 @@ def hl_gauss_loss(logits: Tensor, values: Tensor, edges: Tensor) -> Tensor:
 
 
 def gain_tiers(gains: Tensor) -> Tensor:
-    return torch.bucketize(gains.contiguous(), gains.new_tensor(FIXED_CUTOFFS), right=True)
+    return torch.bucketize(gains.contiguous(), gains.new_tensor(FIXED_CUTOFFS), right=True).masked_fill(gains <= 0, 0)
 
 
 def tier_log_probs(gains: Tensor, std: Tensor, entropy: Tensor, theta: Tensor) -> Tensor:
-    """Log-probabilities [...,5] of the tiers from the outputs of Perceiver14.decode(), each [...,14].
+    """Log-probabilities [...,6] of the tiers from the outputs of Perceiver14.decode(), each [...,14].
 
-    A Gaussian in symlog space around the mean gain. Its width starts from the spread of the bins, so uncertain views give
-    less certain tiers. With theta = 0 the width is that spread itself. theta corrects the width and the center.
+    Tier 0 has a probability of its own, because redundant candidates gain exactly 0 dB, which no Gaussian describes. It is a
+    logistic function of the mean gain and the spread of the bins. The other tiers share the rest by a Gaussian in symlog
+    space around the mean gain. Its width starts from the spread of the bins, so uncertain views give less certain tiers. With
+    theta = 0 the width is that spread itself. theta corrects the width, the center and the logistic function.
     """
     gain = gains.mean(dim=-1)
     x = symlog(gain)
     spread = std.square().mean(dim=-1).sqrt() / (SCALE + gain.abs())  # In symlog units, by the slope of symlog
     width = (theta[0] + theta[1] * x + theta[2] * x * x + (1 + theta[5]) * spread.clamp(min=1e-3).log()
              + theta[6] * entropy.mean(dim=-1) / math.log(BINS)).clamp(-3, 3).exp()
-    limits = symlog(gain.new_tensor(FIXED_CUTOFFS)) - (x + theta[3] + theta[4] * x)[..., None]
+    limits = symlog(gain.new_tensor(FIXED_CUTOFFS[1:])) - (x + theta[3] + theta[4] * x)[..., None]
     below = torch.special.ndtr(limits / width[..., None])
     ends = torch.zeros_like(below[..., :1])
-    return torch.cat((ends, below, ends + 1), dim=-1).diff(dim=-1).clamp(min=1e-6).log()
+    others = torch.cat((ends, below, ends + 1), dim=-1).diff(dim=-1).clamp(min=1e-6).log()
+    none = 2 + theta[7] - (10 + theta[8]) * x + theta[9] * spread.clamp(min=1e-3).log()  # Even odds at about 0.05 dB
+    none = none.clamp(-14, 14)[..., None]
+    return torch.cat((F.logsigmoid(none), F.logsigmoid(-none) + others), dim=-1)
 
 
 def fit_calibration(truth: Tensor, decoded: dict[str, Tensor]) -> Tensor:
@@ -285,6 +290,14 @@ class ViewGainPerceiver(nn.Module):
         self.register_buffer("edges", edges)
         self.register_buffer("centers", symexp((edges[1:] + edges[:-1]) / 2))
         self.theta = nn.Parameter(torch.zeros(CALIBRATION))  # See tier_log_probs()
+        self.register_load_state_dict_pre_hook(self._extend_theta)
+
+    @staticmethod
+    def _extend_theta(_, state, prefix, *args):
+        """Runs before 31 December 2026 had no tier 0, and three parameters less. Its odds then stay at their start."""
+        theta = state.get(prefix + "theta")
+        if theta is not None and len(theta) < CALIBRATION:
+            state[prefix + "theta"] = F.pad(theta, (0, CALIBRATION - len(theta)))
 
     def share_context(self, tokens: Tensor, places: Tensor, padding: Tensor) -> Tensor:
         """The patch tokens after the attention between all context views, once per view set."""
@@ -294,8 +307,8 @@ class ViewGainPerceiver(nn.Module):
         return tokens
 
     def read(self, tokens: Tensor, places: Tensor, padding: Tensor, queries: Tensor, pairs: Tensor) -> Tensor:
-        """Bin logits [candidate,14,BINS]. tokens and padding: [set,token,...]. places: [candidate,token,...], the tokens as
-        seen from the candidate. queries: [candidate,14,dim]. pairs: [candidate,14,token,...], inputs of the bias."""
+        """States of the queries [candidate,14,dim]. tokens and padding: [set,token,...]. places: [candidate,token,...], the
+        tokens as seen from the candidate. queries: [candidate,14,dim]. pairs: [candidate,14,token,...], inputs of the bias."""
         M = len(queries) // len(tokens)
         dropped = None
         if self.training and self.token_dropout:
@@ -309,7 +322,11 @@ class ViewGainPerceiver(nn.Module):
         queries = torch.cat((queries, latents), dim=1)
         for block in self.blocks:
             queries = block(queries, tokens, padding, bias)
-        return self.head(queries[:, :TESTS]).float()
+        return queries[:, :TESTS]
+
+    def output(self, states: Tensor, batch: dict) -> Tensor:
+        """Bin logits [candidate,14,BINS] from the states of the queries."""
+        return self.head(states).float()
 
     def decode(self, logits: Tensor) -> dict[str, Tensor]:
         """Expected gain in dB, its standard deviation in dB and the entropy of the bins, each [...,14]."""
@@ -319,15 +336,15 @@ class ViewGainPerceiver(nn.Module):
         entropy = -(probabilities * logits.log_softmax(dim=-1)).sum(dim=-1)
         return {"gains": gains, "std": variance.clamp(min=1e-6).sqrt(), "entropy": entropy}
 
-    def loss(self, logits: Tensor, truth: Tensor, candidates: int) -> Tensor:
+    def loss(self, logits: Tensor, truth: Tensor, candidates: int, rank_weight: float = 1.0) -> Tensor:
         """truth: gains [candidate,14] in dB. HL-Gauss on every test view, and on the mean gain SmoothL1, the log loss of
-        its tier and ListNet inside every view set of `candidates` consecutive rows."""
+        its tier and, times rank_weight, ListNet inside every view set of `candidates` consecutive rows."""
         decoded = self.decode(logits)
         gain, true_gain = decoded["gains"].mean(dim=1), truth.mean(dim=1)
         tiers = F.nll_loss(tier_log_probs(**decoded, theta=self.theta), gain_tiers(true_gain))
         return (hl_gauss_loss(logits, symlog(truth), self.edges)
                 + MEAN_WEIGHT * F.smooth_l1_loss(gain, true_gain, beta=0.25) + tiers
-                + listnet_loss(gain.view(-1, candidates), true_gain.view(-1, candidates), TEMPERATURE))
+                + rank_weight * listnet_loss(gain.view(-1, candidates), true_gain.view(-1, candidates), TEMPERATURE))
 
 
 class Perceiver14(ViewGainPerceiver):
@@ -369,4 +386,4 @@ class Perceiver14(ViewGainPerceiver):
         to_test = torch.einsum("bni,ti->btn", source, tests).gather(2, view[:, None].expand(-1, TESTS, -1))
         along_test = -torch.einsum("bti,qi->bqt", directions, tests).repeat_interleave(M, 0)
         pairs = torch.stack((to_test, to_candidate[:, None].expand_as(to_test), along_test), dim=-1)
-        return self.read(tokens, places, batch["pad"], queries, pairs)
+        return self.output(self.read(tokens, places, batch["pad"], queries, pairs), batch)

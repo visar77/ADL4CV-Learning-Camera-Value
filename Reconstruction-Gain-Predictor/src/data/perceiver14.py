@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from pathlib import Path
 import json
+import math
 import time
 
 import numpy as np
@@ -32,29 +33,43 @@ HULL_POINTS = 256
 HULL_EXTENT = 0.4  # Half the side of the hull's cube, as a share of the distance of the cameras.
 
 
-def view_gains(samples, manifest):
-    """[sample,14]: candidate PSNR minus base PSNR in dB on every test view, read from the results.json files."""
+def view_scores(samples, manifest):
+    """[sample,14,2,2] in double precision: on every test view, without and with the candidate, PSNR in dB and SSIM (nan if
+    it was not measured), read from the results.json files."""
     folder = Path(manifest).resolve().parent
     sources = {sample_key(sample): sample.source_results for sample in load_manifest(manifest)}
-    records, gains = {}, []
+    records, scores = {}, []
     for sample in samples:
         repeats = []
         for key in sample.label_sources or (sample_key(sample),):  # load_actions() averages repeated measurements.
             _, experiment, candidate = key.split("\x1f")
+            if sample.label_kind == "redundancy_control":
+                candidate = "base"  # It repeats a context camera. Some files don't list its scores.
             if sources[key] not in records:
                 payload = json.loads(resolve_reference(sources[key], folder).read_text())
                 payload = payload.get("results", payload) if isinstance(payload, dict) else payload
                 records[sources[key]] = payload if isinstance(payload, list) else [payload]
             record, = (r for r in records[sources[key]] if r["experiment_id"] == experiment)
-            psnr = [[view["PSNR"] for block in ("metrics", "face_metrics")
-                     for _, view in sorted(record[block][name]["per_view"].items())] for name in (candidate, "base")]
-            repeats.append(np.subtract(*psnr))
-        gains.append(np.mean(repeats, axis=0))
-    gains = torch.from_numpy(np.stack(gains)).float()
+            views = [[(view["PSNR"], view.get("SSIM", math.nan)) for block in ("metrics", "face_metrics")
+                      for _, view in sorted(record[block][name]["per_view"].items())] for name in ("base", candidate)]
+            repeats.append(np.stack(views, axis=1))
+        scores.append(np.mean(repeats, axis=0))
+    scores = torch.from_numpy(np.stack(scores))
+    gains = (scores[:, :, 1, 0] - scores[:, :, 0, 0]).float()
     if gains.shape[1] != len(TEST_VIEW_DIRECTIONS) or not torch.allclose(gains.mean(dim=1), signed_gains(samples), atol=1e-4):
         raise ValueError("The gains on the 14 test views do not average to the gains of the manifest. "
                          "Build it with dataset.py --metrics-key metrics_14view.")
-    return gains
+    return scores
+
+
+def view_psnr(samples, manifest):
+    """[sample,14,2]: the PSNR of view_scores()."""
+    return view_scores(samples, manifest)[..., 0]
+
+
+def view_gains(samples, manifest):
+    """[sample,14]: candidate PSNR minus base PSNR in dB on every test view."""
+    return view_psnr(samples, manifest).diff(dim=2)[..., 0].float()
 
 
 def patch_rays(intrinsics, side, device):

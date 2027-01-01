@@ -1,4 +1,4 @@
-"""Calibrated OpenCV cameras and context-only scene normalization."""
+"""Calibrated OpenCV cameras, context-only scene normalization, and spherical harmonics."""
 from __future__ import annotations
 
 from torch import Tensor
@@ -14,6 +14,7 @@ TEST_VIEW_DIRECTIONS = (
     *((x, y, z) for x in (-_CORNER, _CORNER) for y in (-_CORNER, _CORNER) for z in (-_CORNER, _CORNER)),
     (1.0, 0.0, 0.0), (-1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, -1.0, 0.0), (0.0, 0.0, 1.0), (0.0, 0.0, -1.0),
 )
+DEGREE = torch.tensor([0] + [1] * 3 + [2] * 5 + [3] * 7)  # Of each of the 16 functions of harmonics()
 
 
 def relative_camera_poses(poses: Tensor, candidate: Tensor, mask: Tensor) -> Tensor:
@@ -152,3 +153,15 @@ def geometry_features(poses: Tensor, candidate: Tensor, mask: Tensor) -> Tensor:
                 values.masked_fill(~mask, float("-inf")).amax(1))
     return torch.stack((count.log(), *stats(distance), *stats(angle),
                         *candidate[:, 0, :3, 3].unbind(-1)), dim=1)
+
+
+def harmonics(directions: Tensor) -> Tensor:
+    """Real spherical harmonics up to degree 3, [...,16] for unit vectors [...,3], for colors that depend on the viewing
+    direction. The squares of every degree l add up to 2 l + 1 in any direction."""
+    x, y, z = directions.unbind(dim=-1)
+    return torch.stack((
+        torch.ones_like(x), 3 ** 0.5 * x, 3 ** 0.5 * y, 3 ** 0.5 * z,
+        15 ** 0.5 * x * y, 15 ** 0.5 * y * z, 5 ** 0.5 / 2 * (3 * z * z - 1), 15 ** 0.5 * x * z, 15 ** 0.5 / 2 * (x * x - y * y),
+        (35 / 8) ** 0.5 * y * (3 * x * x - y * y), 105 ** 0.5 * x * y * z, (21 / 8) ** 0.5 * y * (5 * z * z - 1),
+        7 ** 0.5 / 2 * z * (5 * z * z - 3), (21 / 8) ** 0.5 * x * (5 * z * z - 1), 105 ** 0.5 / 2 * z * (x * x - y * y),
+        (35 / 8) ** 0.5 * x * (x * x - 3 * y * y)), dim=-1)

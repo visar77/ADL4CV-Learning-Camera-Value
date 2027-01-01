@@ -64,13 +64,20 @@ def classification_metrics(samples, prediction, gains, tiers):
     return {**result, "within_context_spearman": macro(0), "selection_regret_db": macro(1)}
 
 
+def _tied_ranks(values):
+    """Ranks in every row of [set,candidate]. Equal values share their mean rank."""
+    above, below = values[:, :, None] > values[:, None], values[:, :, None] < values[:, None]
+    return (above.float() - below.float()).sum(dim=2) / 2
+
+
 def view_set_metrics(gains, tier_log_probs, truth, tiers):
     """Scores of predictions for whole view sets. gains, truth and true tiers: [set,candidate], tier_log_probs: [...,tier].
 
     Unlike classification_metrics(), the ranking scores average over view sets, not over objects.
+    Redundant candidates all gain 0 dB, so equal values share a rank.
     """
     hits = tier_log_probs.argsort(dim=-1, descending=True) == tiers[..., None]
-    ranks = [values.argsort(dim=1).argsort(dim=1).float() for values in (gains, truth)]
+    ranks = [_tied_ranks(values) for values in (gains, truth)]
     a, b = (rank - rank.mean(dim=1, keepdim=True) for rank in ranks)
     picked = truth.gather(1, gains.argmax(dim=1, keepdim=True))[:, 0]
     return {"accuracy": hits[..., 0].float().mean().item(), "top2_accuracy": hits[..., :2].any(dim=-1).float().mean().item(),

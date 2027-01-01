@@ -95,33 +95,46 @@ def texture_numbers(rgba: Tensor) -> Tensor:
 def cell_grid(device) -> Tensor:
     """Centers [cell,3] of the cells of a ball around the object."""
     ticks = (torch.arange(GRID, device=device) + 0.5) * CELL - EXTENT
-    cells = torch.stack(torch.meshgrid(ticks, ticks, ticks, indexing="ij"), dim=-1).flatten(0, 2)
+    cells = torch.cartesian_prod(ticks, ticks, ticks)
     return cells[cells.norm(dim=-1) < EXTENT]
 
 
-def _front(index: Tensor, z: Tensor, use: Tensor) -> tuple[Tensor, Tensor]:
+def nearest_cells(index: Tensor, z: Tensor, use: Tensor, raster: int) -> tuple[Tensor, Tensor]:
     """[camera,pixel]: depth of the nearest used cell (1000 without one), and which cell it is (-1 without one)."""
     empty = (1 << 62) - 1
-    key = (z * 65536).long() * (1 << 20) + torch.arange(z.shape[1], device=z.device)  # Depth first, then the cell
-    nearest = torch.full((len(z), RASTER ** 2), empty, device=z.device)
+    key = (z * 65536).long() * (1 << 24) + torch.arange(z.shape[1], device=z.device)  # Depth first, then the cell
+    nearest = torch.full((len(z), raster ** 2), empty, device=z.device)
     nearest.scatter_reduce_(1, index, key.masked_fill(~use, empty), "amin")
     none = nearest == empty
-    return ((nearest >> 20).float() / 65536).masked_fill(none, 1e3), (nearest & ((1 << 20) - 1)).masked_fill(none, -1)
+    return ((nearest >> 24).float() / 65536).masked_fill(none, 1e3), (nearest & ((1 << 24) - 1)).masked_fill(none, -1)
 
 
-def outer_shape(alpha: Tensor, cells: Tensor, cameras: Tensor, focal: float) -> tuple[Tensor, Tensor]:
-    """The cells that all outlines [view,S,S] allow, and the share of this volume that each outline alone cuts away."""
-    index = project(cells, cameras, focal, alpha.shape[-1])[0]
-    inside = (alpha.flatten(1) > 0).gather(1, index)
-    if inside.all(dim=0).sum() < 200:  # Thin objects slip between the cells.
-        inside = (F.max_pool2d(alpha[:, None], 3, 1, 1).flatten(1) > 0).gather(1, index)
-    outside = (~inside).sum(dim=0)
+def outer_shape(alpha: Tensor, cells: Tensor, cameras: Tensor, focal: float, chunk: int = 1 << 20) -> tuple[Tensor, Tensor]:
+    """The cells that all outlines [view,S,S] allow, and the share of this volume that each outline alone cuts away. Works on
+    parts of the cells, because all of them in every view can need more memory than a GPU has."""
+    def count(outlines):
+        """[cell]: outlines that rule a cell out, and [view]: cells that only this outline rules out."""
+        counts, alone = [], torch.zeros(len(outlines), dtype=torch.long, device=cells.device)
+        for part in cells.split(chunk):
+            out = ~outlines.gather(1, project(part, cameras, focal, alpha.shape[-1])[0])
+            counts.append(out.sum(dim=0))
+            alone += (out & (counts[-1] == 1)).sum(dim=1)
+        return torch.cat(counts), alone
+
+    outside, alone = count(alpha.flatten(1) > 0)
+    if (outside == 0).sum() < 200:  # Thin objects slip between the cells.
+        outside, alone = count(F.max_pool2d(alpha[:, None], 3, 1, 1).flatten(1) > 0)
     outer = outside == 0
     if outer.sum() < 20:
-        outer = inside.float().mean(dim=0) > 0.8
+        outer = (len(alpha) - outside).float() / len(alpha) > 0.8
     if outer.sum() < 20:
         outer = cells.norm(dim=-1) < 0.3
-    return outer, (~inside & (outside == 1)).sum(dim=1) / outer.sum()
+    return outer, alone / outer.sum()
+
+
+def in_box(cells: Tensor, box: Tensor, side: float) -> Tensor:
+    """Which cells of this side lie in a box, given by two corners [2,3]."""
+    return ((cells > box[0] - side / 2) & (cells < box[1] + side / 2)).all(dim=-1)
 
 
 def _saved(part: Tensor, whole: Tensor) -> Tensor:
@@ -142,11 +155,24 @@ class TwoShapes:
     candidates. All colors are [R, G, B, gradient]."""
 
     def __init__(self, images: Tensor, depth: Tensor, context: Tensor, candidates: Tensor, tests: Tensor, focal: float,
-                 cells: Tensor):
+                 cells: Tensor, *, fine: float = 1.0, box: Tensor | None = None, shape: Tensor | None = None,
+                 cuts: Tensor | None = None):
         """images: image_colors() of the context views. depth: their depth maps [view,S,S], 0 for none. context, candidates,
-        tests: OpenCV camera-to-world matrices of cameras that look at the origin. cells: cell_grid()."""
+        tests: OpenCV camera-to-world matrices of cameras that look at the origin. cells: cell_grid().
+
+        fine: the cells are this much smaller than CELL. Images and margins get finer with them.
+        box: the outer shape ends at this box, two corners [2,3].
+        shape: [cell], an inner shape from elsewhere. It replaces the depth maps.
+        cuts: of outer_shape(), if the cells don't cover all that a single outline allows."""
         self.images, self.context, self.candidates, self.tests = images, context, candidates, tests
-        outer, self.cuts = outer_shape(images[..., 3], cells, context, focal)
+        self.cell, self.raster, self.margin = CELL / fine, round(RASTER * fine), MARGIN / fine
+        if box is None:
+            outer, own_cuts = outer_shape(images[..., 3], cells, context, focal)
+        else:
+            outer = in_box(cells, box, self.cell)
+            inside, own_cuts = outer_shape(images[..., 3], cells[outer], context, focal)
+            outer[outer.clone()] = inside
+        self.cuts = own_cuts if cuts is None else cuts
         self.cells = cells[outer]
         count, targets = len(self.cells), TESTS + len(candidates)
 
@@ -154,19 +180,27 @@ class TwoShapes:
         index = project(self.cells, context, focal, images.shape[1])[0]
         color, cover, texture = images.flatten(1, 2).gather(1, index[..., None].expand(-1, -1, 5)).split((3, 1, 1), dim=-1)
         self.looks = torch.cat((color / cover.clamp(min=0.05), texture), dim=-1).clamp(max=1)  # [view,cell,4]
-        index, z, _ = project(self.cells, context, focal, depth.shape[-1])
-        surface = depth.flatten(1).gather(1, index)
-        self.free = (surface > 0) & (z - surface < -MARGIN)
-        on = (surface > 0) & ((z - surface).abs() <= MARGIN)
-        self.through = self.free.sum(dim=0)
-        self.inner = self.through <= on.sum(dim=0)
+        if shape is None:
+            index, z, _ = project(self.cells, context, focal, depth.shape[-1])
+            surface = depth.flatten(1).gather(1, index)
+            self.free = (surface > 0) & (z - surface < -self.margin)
+            on = (surface > 0) & ((z - surface).abs() <= self.margin)
+            self.inner = self.free.sum(dim=0) <= on.sum(dim=0)
+        else:
+            self.inner = shape[outer]
         if self.inner.sum() < 20:
             self.inner = torch.ones_like(self.inner)
+        if shape is not None:
+            index, z, _ = project(self.cells, context, focal, self.raster)
+            surface = nearest_cells(index, z, self.inner.expand_as(z), self.raster)[0].gather(1, index)
+            self.free, on = z < surface - self.margin, (z <= surface + self.margin) & self.inner
+        self.through = self.free.sum(dim=0)
 
         cameras = torch.cat((tests, candidates, context))
-        self.index, self.z, _ = project(self.cells, cameras, focal, RASTER)
-        self.outer_front = _front(self.index, self.z, torch.ones_like(self.z, dtype=torch.bool))
-        self.inner_front = _front(self.index[:targets], self.z[:targets], self.inner.expand(targets, count))
+        self.index, self.z, _ = project(self.cells, cameras, focal, self.raster)
+        self.outer_front = nearest_cells(self.index, self.z, torch.ones_like(self.z, dtype=torch.bool), self.raster)
+        self.inner_front = nearest_cells(self.index[:targets], self.z[:targets], self.inner.expand(targets, count),
+                                         self.raster)
         self.sees_inner = on & self.inner  # [view,cell]: which context view sees which cell of a shape
         self.sees_outer = self._reaches(self.outer_front[0], slice(targets, None))
 
@@ -178,8 +212,8 @@ class TwoShapes:
         self.closest = (_directions(context) @ _directions(cameras[:targets]).T).argsort(dim=0, descending=True)
 
     def _reaches(self, nearest: Tensor, cameras: slice) -> Tensor:
-        """[camera,cell]: whether nothing of a shape, given by its _front() depth, lies in front of a cell."""
-        return self.z[cameras] <= nearest[cameras].gather(1, self.index[cameras]) + MARGIN
+        """[camera,cell]: whether nothing of a shape, given by its nearest_cells() depth, lies in front of a cell."""
+        return self.z[cameras] <= nearest[cameras].gather(1, self.index[cameras]) + self.margin
 
     def _look(self, views: Tensor, target: int) -> Tensor:
         """[cell,4]: the looks from the context view closest to the target, among those marked in views [view,cell]."""
@@ -190,7 +224,7 @@ class TwoShapes:
         """[candidate,14,SURFACE]: what is unseen or badly seen of a shape in the test views, and what the candidate fixes.
 
         A pixel counts by its area, brightness, contrast and texture, because an error on a dark, uniform surface costs
-        little PSNR. seen: [view,cell]. front: _front() of the shape.
+        little PSNR. seen: [view,cell]. front: nearest_cells() of the shape.
         Also returns the pixels that show the shape [14,pixel], their looks, and the cells that the candidates see.
         """
         M, nearest, count = len(self.candidates), front[0], seen.sum(dim=0)
@@ -220,8 +254,8 @@ class TwoShapes:
         change = torch.stack(((unseen & reveals[:, cell]).float(), (single & reveals[:, cell]).float(),
                               _soft(first) - _soft(torch.minimum(first, new)),
                               _soft(second) - _soft(torch.minimum(torch.maximum(first, new), second))))
-        static = torch.einsum("stp,ktp->tsk", static, costs) / RASTER ** 2
-        change = torch.einsum("smtp,ktp->mtsk", change, costs).clamp(min=0) / RASTER ** 2
+        static = torch.einsum("stp,ktp->tsk", static, costs) / self.raster ** 2
+        change = torch.einsum("smtp,ktp->mtsk", change, costs).clamp(min=0) / self.raster ** 2
         numbers = torch.cat((static.expand(M, -1, -1, -1).flatten(2).sqrt(), change.flatten(2).sqrt(),
                              _saved(change[:, :, 0], static[:, 1] + 0.05 * static[:, 0]),
                              _saved(change[:, :, 2], static[:, 3])), dim=-1)
@@ -240,7 +274,7 @@ class TwoShapes:
         background = looks[..., :3] * shown[..., None]
         wrong = torch.stack([(self._look(self.free, t)[:, :3] - background[t][self.index[t]]).square().mean(dim=-1)
                              for t in range(TESTS)])
-        wrong = wrong * (self.z[:TESTS] < inner_depth[:TESTS].gather(1, self.index[:TESTS]) - MARGIN)
+        wrong = wrong * (self.z[:TESTS] < inner_depth[:TESTS].gather(1, self.index[:TESTS]) - self.margin)
 
         # Views that look through a ghost onto the same color can't tell that it is there.
         weight, colors = self.free.float()[..., None], self.looks[..., :3]
@@ -258,7 +292,7 @@ class TwoShapes:
         index, z = (values[TESTS:TESTS + M] for values in (self.index, self.z))
         depth, cell = (values[TESTS:] for values in self.inner_front)
         outside = ~(cell >= 0).gather(1, index)
-        passes = ~outside & (z < depth.gather(1, index) - MARGIN)
+        passes = ~outside & (z < depth.gather(1, index) - self.margin)
         unseen = ~self.sees_inner.any(dim=0)
         behind = []
         for m in range(M):
@@ -277,7 +311,7 @@ class TwoShapes:
         def covered(ghosts):
             """[...,cell] -> error on the background and on the object, [...,14]."""
             errors = (ghosts[..., None, :] * wrong).flatten(0, -2)
-            worst = torch.zeros(len(errors), RASTER ** 2, device=errors.device)
+            worst = torch.zeros(len(errors), self.raster ** 2, device=errors.device)
             pixels = self.index[:TESTS].expand(*ghosts.shape[:-1], -1, -1).flatten(0, -2)
             worst = worst.scatter_reduce_(1, pixels, errors, "amax").unflatten(0, (*ghosts.shape[:-1], TESTS))
             return (worst * ~shown).mean(dim=-1), (worst * shown).mean(dim=-1)
@@ -290,7 +324,7 @@ class TwoShapes:
                         (empty - empty_after).clamp(min=0).sqrt(), (on_object - on_object_after).clamp(min=0).sqrt(),
                         ((empty + on_object + 1e-4) / (empty_after + on_object_after + 1e-4)).log()]
             volume, left = before.sum().expand(M), after.sum(dim=-1)
-            volumes += [(volume * CELL ** 3).sqrt(), ((volume - left).clamp(min=0) * CELL ** 3).sqrt(),
+            volumes += [(volume * self.cell ** 3).sqrt(), ((volume - left).clamp(min=0) * self.cell ** 3).sqrt(),
                         (volume - left) / volume.clamp(min=1)]
         return torch.stack(numbers, dim=-1), volumes, behind_spread
 
@@ -300,7 +334,7 @@ class TwoShapes:
             return values.float().mean(dim=-1)
 
         views, cells = len(self.context), len(self.cells)
-        ghost, volume = ~self.inner, cells * CELL ** 3
+        ghost, volume = ~self.inner, cells * self.cell ** 3
         near = _directions(self.candidates) @ _directions(self.context).T
         nearest, farthest = near.argmax(dim=1), near.argmin(dim=1)
         area = share(self.images[..., 3].flatten(1) > 0)

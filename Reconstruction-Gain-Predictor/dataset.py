@@ -116,9 +116,10 @@ def build_manifest(results_root: Path, views_root: Path, output: Path,
                 if candidate_id == "base" or candidate.get("status") not in {"complete", "redundant"}:
                     continue
                 metric = metrics.get(candidate_id, {}).get("averages", {})
-                if "PSNR" not in metric:
-                    continue
                 is_redundant = candidate.get("status") == "redundant"
+                # A redundant candidate has the scores of the base, which some results.json files don't repeat.
+                if "PSNR" not in metric and not is_redundant:
+                    continue
                 index = candidate.get("candidate_lattice_index")
                 candidate_indices = candidate.get("train_lattice_indices")
                 if index is None and candidate_indices is not None:
@@ -139,7 +140,7 @@ def build_manifest(results_root: Path, views_root: Path, output: Path,
                 if index is None:
                     raise ValueError(f"Missing candidate camera index for {candidate_id} in {results_path}")
                 _, pose, intrinsics = camera(index)
-                value = float(metric["PSNR"])
+                value = base if is_redundant else float(metric["PSNR"])
                 if not math.isfinite(value):
                     raise ValueError(f"Non-finite candidate PSNR in {results_path}")
                 gain = 0.0 if is_redundant else (value - base) / abs(base)

@@ -15,7 +15,7 @@ import torch
 import torch.nn.functional as F
 
 from src.data.batches import collate_cameras
-from src.data.image_features import load_rgba
+from src.data.image_features import cache_parts, load_parts, load_rgba
 from src.data.records import sample_key
 
 SAVE_EVERY = 50  # View sets after which an interrupted cache can go on.
@@ -30,7 +30,7 @@ def cache_depth_maps(samples, sets, folder, load_model, side, device):
     """
     folder = Path(folder)
     index, partial, progress = (folder / name for name in ("sets.json", "sets.partial.json", "progress.txt"))
-    if index.exists():
+    if all((part / index.name).exists() for part in cache_parts(folder)):
         return
     folder.mkdir(parents=True, exist_ok=True)
     keys = [[sample_key(samples[row]) for row in rows] for rows in sets.tolist()]
@@ -73,10 +73,10 @@ class DepthMaps:
 
     def __init__(self, folder, samples):
         folder = Path(folder)
-        self.depth, self.confidence = (np.load(folder / f"{name}.npy", mmap_mode="r") for name in ("depth", "conf"))
+        self.depth, self.confidence = (load_parts(folder, f"{name}.npy", mmap_mode="r") for name in ("depth", "conf"))
         views = {sample_key(sample): len(sample.image_paths) for sample in samples}
         self.place, end = {}, 0
-        for keys in json.loads((folder / "sets.json").read_text()):
+        for keys in [keys for part in cache_parts(folder) for keys in json.loads((part / "sets.json").read_text())]:
             if keys[0] not in views:
                 raise ValueError(f"The depth cache {folder} belongs to another dataset. Choose another folder.")
             begin, end = end, end + views[keys[0]]
@@ -84,9 +84,13 @@ class DepthMaps:
         if len(self.depth) != end:
             raise ValueError(f"The depth cache {folder} holds {len(self.depth)} depth maps, but its view sets have {end} images.")
 
-    def read(self, sample, device):
-        """Depth and confidence [view,S,S] of the view set of this sample, in the order of its images."""
+    def rows(self, sample):
+        """Where the maps of the view set of this sample are in the arrays, as a slice in the order of its images."""
         if sample_key(sample) not in self.place:
             raise ValueError("The depth cache has no maps for some view sets. Choose another folder to build a new cache.")
-        rows = self.place[sample_key(sample)]
+        return self.place[sample_key(sample)]
+
+    def read(self, sample, device):
+        """Depth and confidence [view,S,S] of the view set of this sample, in the order of its images."""
+        rows = self.rows(sample)
         return tuple(torch.from_numpy(np.array(x[rows])).to(device).float() for x in (self.depth, self.confidence))
