@@ -1,0 +1,13 @@
+{
+  "run_root": "/scratch/vc15/${USER}/test-300-layout-generalization",
+  "objects_root": "objects",
+  "objects_manifest": "objects/test50_from_new100_l_20270101.json",
+  "views_root": "views",
+  "experiments_dir": "experiments",
+  "experiments_per_object": 3,
+  "reconstructions_root": "reconstructions",
+  "results_root": "results",
+  "base_cloud_ply": null,
+  "object_count": 50,
+  "lattice_size": 300
+}
