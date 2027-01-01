@@ -1,0 +1,366 @@
+{
+  "seed": 78,
+  "selection": {
+    "source_manifest": "objects100_new_l_20261212.json",
+    "count": 30,
+    "method": "random.Random(seed).shuffle(sorted object IDs), first 30"
+  },
+  "annotation_source": "https://huggingface.co/datasets/cindyxl/ObjaversePlusPlus/resolve/main/annotated_800k.json",
+  "annotation_sha256": "c166c93556d3b42550c048942a80d686153692196b9ea37261ed2c4c70a86669",
+  "mapping_source": "https://virutalbuy-public.oss-cn-hangzhou.aliyuncs.com/share/aigc3d/gobjaverse_280k_index_to_objaverse.json",
+  "mapping_sha256": "8367944b32bba1e1971036701b04299a84bf705a3cb7045f06ee5d56a73a4c73",
+  "eligible_count": 77144,
+  "screening": {
+    "required_score": 3,
+    "accepted_styles": [
+      "realistic",
+      "cartoon",
+      "stylized"
+    ],
+    "excluded_annotations": [
+      "is_multi_object",
+      "is_scene",
+      "is_transparent",
+      "is_single_color"
+    ],
+    "face_count_range": [
+      120,
+      350000
+    ],
+    "max_glb_size_bytes": 30000000,
+    "animations_allowed": false,
+    "self_contained_glb": true
+  },
+  "objects": [
+    {
+      "source_id": "11/67336",
+      "mapped_path": "000-011/793399c599c14c8ca38421715cf67713.glb",
+      "uid": "793399c599c14c8ca38421715cf67713",
+      "object_id": "4 Wheels Turning - Day 24 #3DInktober2019-Dizzy",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 102802,
+      "size_bytes": 6594940,
+      "sha256": "e5bd3dede4be34e1f63da5e673ea6152bb7e3c028060052892967e1675bb5ff7"
+    },
+    {
+      "source_id": "26/142711",
+      "mapped_path": "000-026/8998df8dc63e486784a6b79b64539185.glb",
+      "uid": "8998df8dc63e486784a6b79b64539185",
+      "object_id": "BIGS2 Good Deity",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 1059,
+      "size_bytes": 104136,
+      "sha256": "2c52b8c6bc7f536c7d8ac7370f4727f798227fee0a7a48116084164dcf8d17bb"
+    },
+    {
+      "source_id": "46/242787",
+      "mapped_path": "000-046/8da91806d89b4510aea52c28d402f359.glb",
+      "uid": "8da91806d89b4510aea52c28d402f359",
+      "object_id": "Battery 2P3S 18650",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 44712,
+      "size_bytes": 1893388,
+      "sha256": "50030496583cabc544334cc27f2b945a70fa77c701dc3d218b70eab7d9a4d96e"
+    },
+    {
+      "source_id": "95/488087",
+      "mapped_path": "000-095/9c9fe4e65c8440318eadf322beb6c814.glb",
+      "uid": "9c9fe4e65c8440318eadf322beb6c814",
+      "object_id": "Blood Cloud [TEC-9 SKIN]",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 5348,
+      "size_bytes": 1588844,
+      "sha256": "34c483b55e4d455023b620b78430e16b93f96d34730644fdecb59651a5cd7ebc"
+    },
+    {
+      "source_id": "5/36865",
+      "mapped_path": "000-005/6061a2ab439e488d969272f7982b7dcd.glb",
+      "uid": "6061a2ab439e488d969272f7982b7dcd",
+      "object_id": "Bubsy",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 9726,
+      "size_bytes": 988088,
+      "sha256": "d743478de42169b7c3e1158ca4e7b0afe97d93d1c8036b5de8dd88bb6c72c2b8"
+    },
+    {
+      "source_id": "80/412850",
+      "mapped_path": "000-080/929768c9d04e42b7820bf02fde3e90b4.glb",
+      "uid": "929768c9d04e42b7820bf02fde3e90b4",
+      "object_id": "Butterfly wing upper left",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 137153,
+      "size_bytes": 4259860,
+      "sha256": "08baae62945c2fca88616996e4a6b7ce5632c444b00138d3cad698c08c12a149"
+    },
+    {
+      "source_id": "42/223172",
+      "mapped_path": "000-042/a256e51c762c467cae6430f89f1cd4d5.glb",
+      "uid": "a256e51c762c467cae6430f89f1cd4d5",
+      "object_id": "Cano 3d",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 9012,
+      "size_bytes": 255060,
+      "sha256": "b9254b7f11426e2919627d430f92e13033260a02a1f81bfe5a68e5c07c537277"
+    },
+    {
+      "source_id": "122/624381",
+      "mapped_path": "000-122/e03d1834ce4c4d4199ebec38ae93e89a.glb",
+      "uid": "e03d1834ce4c4d4199ebec38ae93e89a",
+      "object_id": "Dado",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 15306,
+      "size_bytes": 557960,
+      "sha256": "56eb56df8aee031e5f19f4578516c2643e75f9397f0912204363bf31d45bf23f"
+    },
+    {
+      "source_id": "35/189056",
+      "mapped_path": "000-035/cf8d5bc12f2d44b687d508db4a7c7e66.glb",
+      "uid": "cf8d5bc12f2d44b687d508db4a7c7e66",
+      "object_id": "EMP PRK 28E",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 75292,
+      "size_bytes": 2462268,
+      "sha256": "8168cf586b6df67db9d5fb0878632ce97f8ad1743dd58afb98ffdbd5be9db27b"
+    },
+    {
+      "source_id": "44/233492",
+      "mapped_path": "000-044/b293fb6371a949ef99ac00967000b610.glb",
+      "uid": "b293fb6371a949ef99ac00967000b610",
+      "object_id": "FiveSeven",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 11216,
+      "size_bytes": 1612172,
+      "sha256": "ead43a0a84d40c9a70e00bde182b2a1b105fc3f3347325ac7e4e90a244a88d85"
+    },
+    {
+      "source_id": "10/61607",
+      "mapped_path": "000-010/4fb04098369246f4b54a4a32c9de3fc0.glb",
+      "uid": "4fb04098369246f4b54a4a32c9de3fc0",
+      "object_id": "Fuyu Pocket Camp",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 1894,
+      "size_bytes": 168044,
+      "sha256": "f117ee05f7f47e9110b3cca70f8a57f7f374de90d24dfa5fc4ab2d4b2f8cbc6c"
+    },
+    {
+      "source_id": "37/195803",
+      "mapped_path": "000-037/266d00dd83c945f5b2675b8524138319.glb",
+      "uid": "266d00dd83c945f5b2675b8524138319",
+      "object_id": "God Of War Axe",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 3188,
+      "size_bytes": 1565136,
+      "sha256": "7a98a3e51447dfaf9171439aeb0427a809096657ee35dec2755efdc500432889"
+    },
+    {
+      "source_id": "150/763528",
+      "mapped_path": "000-150/b4e1a33675d746f0be8e991b3268407c.glb",
+      "uid": "b4e1a33675d746f0be8e991b3268407c",
+      "object_id": "Golden Gate Bridge Stylized Low Poly",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 7776,
+      "size_bytes": 423284,
+      "sha256": "9fcc06c9d465d6914647a49c1db2611056052bbdcadfbd02d33856aaca307a5b"
+    },
+    {
+      "source_id": "96/491686",
+      "mapped_path": "000-096/5683fcf1216f43c9ad6075004cb3b15f.glb",
+      "uid": "5683fcf1216f43c9ad6075004cb3b15f",
+      "object_id": "Gopro Max - FREE download",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 4960,
+      "size_bytes": 2448076,
+      "sha256": "e2e27616badb29739b38dd76f9024d4632dd1c676974ac4e1964e0a08f7cb471"
+    },
+    {
+      "source_id": "81/417400",
+      "mapped_path": "000-081/7d31a8d461ce451cadf0fc81d7a0aeae.glb",
+      "uid": "7d31a8d461ce451cadf0fc81d7a0aeae",
+      "object_id": "Gramaphone",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 6467,
+      "size_bytes": 3437680,
+      "sha256": "96bde4e679075be8078705f5459310baff9db93c154e2548b73cf580688084f4"
+    },
+    {
+      "source_id": "110/562877",
+      "mapped_path": "000-110/925ad46b0f54495aacd6540ae3e4bb21.glb",
+      "uid": "925ad46b0f54495aacd6540ae3e4bb21",
+      "object_id": "Justin S Wooden Mug",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 352,
+      "size_bytes": 1950088,
+      "sha256": "6e58004e997c8880330b7f65f88804984d2365f2b1b4ef7aec8c0229f5fa9172"
+    },
+    {
+      "source_id": "36/190011",
+      "mapped_path": "000-036/005e6a893d984538a7caee0cd403e0c6.glb",
+      "uid": "005e6a893d984538a7caee0cd403e0c6",
+      "object_id": "Latitude and longitude (low poly)",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 26224,
+      "size_bytes": 1312040,
+      "sha256": "30759e35c4462e436fc3710b50fde53e6f0eb508d7df91a32adc5d2a5d00f1f1"
+    },
+    {
+      "source_id": "33/176640",
+      "mapped_path": "000-033/549e5784e67f42e79024f9ecc8a421f4.glb",
+      "uid": "549e5784e67f42e79024f9ecc8a421f4",
+      "object_id": "Mailbox_Russian_post",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 861,
+      "size_bytes": 3991864,
+      "sha256": "57ac06d9fd8706432037ce4ff1af29416818242a4e22c274fe3be9905b605c1d"
+    },
+    {
+      "source_id": "35/187137",
+      "mapped_path": "000-035/6fd7a8fe17f045b1a8168e8d9b932f6a.glb",
+      "uid": "6fd7a8fe17f045b1a8168e8d9b932f6a",
+      "object_id": "Megatron Tank (Custom Tank)",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 183675,
+      "size_bytes": 12330220,
+      "sha256": "0bec1ab5f126167613fa7cf09fa9757b6d14d20787c9b74cd341b7b795ace3f6"
+    },
+    {
+      "source_id": "25/136416",
+      "mapped_path": "000-025/48ae30140771445d880d211e3b7f8f9e.glb",
+      "uid": "48ae30140771445d880d211e3b7f8f9e",
+      "object_id": "Odeon Light 4720_12L",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 9008,
+      "size_bytes": 262572,
+      "sha256": "13705a0227829ce7da18118e87b9c83b1228693a88fcea11f586fc0428954555"
+    },
+    {
+      "source_id": "101/516322",
+      "mapped_path": "000-101/42f6fd6e22b9458ab4fbd84781ca54ec.glb",
+      "uid": "42f6fd6e22b9458ab4fbd84781ca54ec",
+      "object_id": "Parametric Iland Rachel",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 66034,
+      "size_bytes": 1659392,
+      "sha256": "9615adf4706f373cd14aac7d9a3b4635837146e93714a1093bfc669e960fe0cd"
+    },
+    {
+      "source_id": "149/759330",
+      "mapped_path": "000-149/dcc4336464ff4325bd78a4bfa6b9fe98.glb",
+      "uid": "dcc4336464ff4325bd78a4bfa6b9fe98",
+      "object_id": "Patrio Graysmark ACNH Wolf",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 616,
+      "size_bytes": 47552,
+      "sha256": "c55c6e6ae88cc1a266f686c9e5d27885f6f3d78f60ee220cae56c97b24a3199d"
+    },
+    {
+      "source_id": "123/625717",
+      "mapped_path": "000-123/24d8115127b64fe8b92e695393ab37d2.glb",
+      "uid": "24d8115127b64fe8b92e695393ab37d2",
+      "object_id": "Person",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 199494,
+      "size_bytes": 11232932,
+      "sha256": "1905d10ddc0c0f8cc3d8996b78ec00acf7e8dc64712990ae3906b99431af6fa3"
+    },
+    {
+      "source_id": "82/422135",
+      "mapped_path": "000-082/6c4bcaf500a74c168528e8d8490a80c5.glb",
+      "uid": "6c4bcaf500a74c168528e8d8490a80c5",
+      "object_id": "Plasma_Barrel_LP",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 7094,
+      "size_bytes": 2359672,
+      "sha256": "246d503cddf40d54d285858c107c16175ee4486e019b93780906e16af52c4e2a"
+    },
+    {
+      "source_id": "128/652018",
+      "mapped_path": "000-128/66972651bde34b05a3f4fc2a2465d2c2.glb",
+      "uid": "66972651bde34b05a3f4fc2a2465d2c2",
+      "object_id": "Smartwatch",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 36080,
+      "size_bytes": 1281892,
+      "sha256": "4afba3d5d32de954fee5dfcf3f080bcd5a2273c4c65bfceb59c0ed94de07850f"
+    },
+    {
+      "source_id": "45/239295",
+      "mapped_path": "000-045/da4d88cd4ea84d38a52d02452ae42ef7.glb",
+      "uid": "da4d88cd4ea84d38a52d02452ae42ef7",
+      "object_id": "Terrasse couverte 6,00x2,60m",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 25556,
+      "size_bytes": 4118548,
+      "sha256": "eeed8cc462c0bb467f47b1ccb04eda1f0f530c97abcd079a70590fcb27b2ff03"
+    },
+    {
+      "source_id": "116/590519",
+      "mapped_path": "000-116/1bbf2b4f66b44d7e8a0f0037305a1ccf.glb",
+      "uid": "1bbf2b4f66b44d7e8a0f0037305a1ccf",
+      "object_id": "The Survivor Lion_ The gun",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 25554,
+      "size_bytes": 4064284,
+      "sha256": "3e73333e66e41d529398a99787c323db584fb8dd000732bca442334e655851d5"
+    },
+    {
+      "source_id": "18/101840",
+      "mapped_path": "000-018/5e43b5ea504146cd85704d0dededde91.glb",
+      "uid": "5e43b5ea504146cd85704d0dededde91",
+      "object_id": "Zergulio cup",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 11730,
+      "size_bytes": 449180,
+      "sha256": "7a56425abe8eac9ba86813cf3d31ff5d326bf91182108c8beaf22f190047a64d"
+    },
+    {
+      "source_id": "69/355847",
+      "mapped_path": "000-069/2bda12b9ddae476da516868a815bb4b5.glb",
+      "uid": "2bda12b9ddae476da516868a815bb4b5",
+      "object_id": "old street lantern",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 4140,
+      "size_bytes": 3586136,
+      "sha256": "df747cee50bc85363f09883185c35e9d208e8c656253e6ee2e113f44f8722b28"
+    },
+    {
+      "source_id": "47/249813",
+      "mapped_path": "000-047/f692bd750df041d5bdd95fb8be3a6124.glb",
+      "uid": "f692bd750df041d5bdd95fb8be3a6124",
+      "object_id": "wiata na auto 5x6m",
+      "score": 3,
+      "style": "realistic",
+      "face_count": 1332,
+      "size_bytes": 874656,
+      "sha256": "56073027fb42ed5b6e0db1e33e32e2861c8f3ccd9bbff1bac1acfa4fa0e46abe"
+    }
+  ]
+}
