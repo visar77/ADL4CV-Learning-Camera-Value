@@ -9,9 +9,10 @@
 # VIN-NBV is left out. With TRAIN_VIN=1 the same command trains it afterwards on the same features (point clouds are stored).
 #
 # Variables: WORKERS=4 (fewer if GPU memory runs out), LVSM_DECODE=1 (for the lvsm baselines, slower), JITTER_VARIANTS=4 (jittered copies per training context), JITTER_CANDIDATE and
-#   JITTER_CONTEXT (caps in lattice radii; defaults in camera_variants.py), VIN_EPOCHS=200, FASTGS_SCRATCH_ROOT, DA3_RUNTIME,
+#   JITTER_CONTEXT (caps in lattice radii; defaults in camera_variants.py), VIN_EPOCHS=200, FASTGS_SCRATCH_ROOT (sweeps are read there),
+#   JITTER_ROOT (everything new is written there, e.g. /scratch/vc17/$USER; default FASTGS_SCRATCH_ROOT), DA3_RUNTIME,
 #   LVSM_CHECKPOINT, MIN_FREE_GB=40. Other caps or numbers of variants get a folder of their own.
-# Result: $scratch/fastgs-1900/<run>/models/<model>/{scores,classes}.pt
+# Result: $JITTER_ROOT/fastgs-1900/<run>/models/<model>/{scores,classes}.pt
 set -eo pipefail
 if [[ -n "${SLURM_JOB_ID:-}" ]]; then
   cd "${SLURM_SUBMIT_DIR:?}"
@@ -21,7 +22,8 @@ fi
 step="${1:-submit}"
 scratch="${FASTGS_SCRATCH_ROOT:-/scratch/vc15/${USER:?}}"
 runtime="${DA3_RUNTIME:-$scratch/da3-runtime-1.1}"
-export FASTGS_IJKL_DATA="$scratch/fastgs-1900"
+root="${JITTER_ROOT:-$scratch}"
+export FASTGS_IJKL_DATA="$root/fastgs-1900"
 lvsm="${LVSM_CHECKPOINT:-$PWD/lvsm_scene_encoder_decoder_res512.pt}"
 if [[ ! -s "$lvsm" ]]; then
   lvsm="$PWD/data/weights/lvsm_scene_encoder_decoder_res512.pt"
@@ -50,8 +52,9 @@ if [[ "$step" == submit || "$step" == --check ]]; then
   bash cluster/check_runtime.sh "$runtime" dinov3
   python -c 'import baselines.vin_nbv.train, src.features.jittered; import runpy; runpy.run_path("experiments/gain_rules/train_jittered.py")'
   python -m baselines.build_data --scratch "$scratch" --check
-  free_gb=$(df --output=avail -BG "$scratch" | tail -1 | tr -dc 0-9)
-  echo "Free space at $scratch: ${free_gb} GB"
+  mkdir -p "$root"
+  free_gb=$(df --output=avail -BG "$root" | tail -1 | tr -dc 0-9)
+  echo "Free space at $root: ${free_gb} GB"
   if [[ ! -d "$run" ]] && (( free_gb < ${MIN_FREE_GB:-40} )); then
     echo "Less than ${MIN_FREE_GB:-40} GB free. Features and point clouds need about 30 GB." >&2
     exit 1

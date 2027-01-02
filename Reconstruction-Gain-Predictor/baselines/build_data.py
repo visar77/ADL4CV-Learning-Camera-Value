@@ -4,7 +4,7 @@ Split rule: validation = cohorts I and J, test = cohorts K and L, training = eve
 Every sweep must hold 100 objects with three contexts of ten candidates. Does not replace existing files.
 
   python -m baselines.build_data                                   workstation, from the Hub downloads of cluster/pull_sweeps.sh
-  python -m baselines.build_data --scratch /scratch/vc15/$USER     cluster, from <scratch>/hub if downloaded, else the run folders
+  python -m baselines.build_data --scratch /scratch/vc15/$USER     cluster, from the run folders, or the hub/ folder next to the benchmark if downloaded
 """
 import argparse
 from collections import defaultdict
@@ -49,7 +49,7 @@ def source_folders(scratch=None):
     """{sweep: folder with results/ and views/}"""
     found, missing = {}, []
     for sweep in SWEEPS:
-        places = ([scratch / "hub" / sweep / "current", scratch / RUN_FOLDERS.get(sweep, sweep)] if scratch
+        places = ([DATA.parent / "hub" / sweep / "current", scratch / RUN_FOLDERS.get(sweep, sweep)] if scratch
                   else [HUB / sweep / "current"])
         folder = next((p for p in places if complete(p)), None)
         if folder is None:
@@ -57,7 +57,7 @@ def source_folders(scratch=None):
         else:
             found[sweep] = folder
     if missing:
-        pull = f"PULL_ROOT={scratch / 'hub'} " if scratch else ""
+        pull = f"PULL_ROOT={DATA.parent / 'hub'} " if scratch else ""
         raise SystemExit(f"Missing or incomplete (100 objects, 14-view scores): {' '.join(missing)}\n"
                          f"Download them: {pull}bash cluster/pull_sweeps.sh {' '.join(missing)}")
     return found

@@ -28,6 +28,7 @@ All four use the DA3 readout, visual hull and projected depth for the candidate.
 baselines of [baselines/learned.py](../../baselines/learned.py). Training uses 1,500 objects (all sweeps up to M–Q except I–L), validation I/J, test K/L.
 
 ```bash
+export JITTER_ROOT=/scratch/vc17/$USER    # optional: write new files to another scratch folder than the sweeps
 bash cluster/jittered.sh --check     # login node; submits nothing
 bash cluster/jittered.sh             # builds the benchmark, submits one job; run again to resume
 ```
