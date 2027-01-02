@@ -42,7 +42,14 @@ export CUDA_CACHE_PATH="$scratch_root/.cache/nv/ComputeCache"
 mkdir -p "$TMPDIR" "$CUDA_CACHE_PATH"
 trap 'rm -rf "$TMPDIR"' EXIT
 
-nvidia-smi --query-gpu=name,driver_version --format=csv,noheader
+# nvidia-smi can fail on a node whose driver was just updated. Only CUDA itself matters.
+node="${SLURMD_NODENAME:-$(hostname)}"
+if ! python -B -c 'import torch; torch.ones(8, device="cuda").sum().item(); print("GPU:", torch.cuda.get_device_name(0))'; then
+  echo "CUDA does not work on $node. Submit to another node:" >&2
+  echo "  sbatch --exclude=$node full-vs-base-variability.sbatch" >&2
+  exit 1
+fi
+echo "Node: $node"
 # Downloads the five GLBs and freezes the settings; does nothing once prepared.
 # Its closing hint names reconstruct.sbatch, which this run does not use.
 bash prepare_reconstruction.sh | sed '/^Submit from the repository root/d'
