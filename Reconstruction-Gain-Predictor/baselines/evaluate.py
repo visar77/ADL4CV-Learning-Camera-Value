@@ -1,7 +1,8 @@
 """Compare models with every baseline on the same candidates. Nothing is trained and no GPU is needed.
 
-Reads output/<baseline>/scores.pt for every baseline that has been run, plus any model given as
---model name=scores.pt (format: data.py). Spearman and regret are averaged per object, then over objects and
+Candidates with a gain below 0 dB are dropped for every method, redundant views are not ranked (src/data/gain_rules.py).
+Reads <OUTPUT>/<method>/scores.pt for every method that has been run, plus any model given as
+--model name=scores.pt (format: data.py). Score files from before the rules are refused. Spearman and regret are averaged per object, then over objects and
 runs. Differences are paired object bootstraps (10,000 draws).
 
   python -m baselines.evaluate                                      the baselines alone
@@ -20,7 +21,8 @@ from baselines.ranking import METRICS, bootstrap_delta, per_object_ranking, rand
 from src.data.records import sample_key
 
 BASELINES = ("farthest", "nearest_test_camera", "unseen_hull_pixels", "unseen_hull_surface", "fisherrf", "vin_nbv",
-             "vin_nbv_rri", "pose", "pose_texture", "pose_hull", "lvsm", "pose_lvsm", "per_view")
+             "vin_nbv_old", "vin_nbv_rri", "pose", "pose_texture", "pose_hull", "lvsm", "pose_lvsm", "hl_reg_wide_da3",
+             "per_view", "per_view_da3")  # and our other models, experiments/gain_rules
 SIZES = {"2-3": (2, 3), "4-6": (4, 6), "8-15": (8, 15)}
 
 
@@ -34,7 +36,7 @@ def named_path(text):
 def object_means(runs, objects):
     """[objects, metrics], averaged over the runs."""
     values = np.array([[run.get(o, (np.nan, np.nan)) for o in objects] for run in runs])
-    with warnings.catch_warnings():  # an object has no Spearman if a method scores all its candidates alike
+    with warnings.catch_warnings():  # an object has no Spearman if all its gains are tied
         warnings.simplefilter("ignore", RuntimeWarning)
         return np.nanmean(values, axis=0)
 

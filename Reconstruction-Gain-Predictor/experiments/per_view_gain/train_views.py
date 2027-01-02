@@ -130,7 +130,7 @@ def fit(job):
     model = build(arm, len(loss.centers))
     train, validation = torch.tensor(D["trained"]), torch.tensor(D["ranked"]["validation"])
     with torch.no_grad():
-        prior = torch.stack([loss.targets(k).mean(0) for k in targets(arm, train).T])  # one row per target
+        prior = torch.stack([loss.targets(k[~k.isnan()]).mean(0) for k in targets(arm, train).T])  # one row per target
         prior = prior.flatten() if arm.single and not arm.poses else prior.mean(0)
         model.head[-1].bias.copy_(prior.log())
     optimizer = torch.optim.AdamW(model.parameters(), lr=RECIPE["lr"], weight_decay=RECIPE["weight_decay"])

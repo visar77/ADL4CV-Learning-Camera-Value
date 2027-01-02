@@ -39,6 +39,7 @@ from src.features import loading
 from experiments.fastgs_extended_data import study
 from experiments.fastgs_six_class_head_capacity import run as baseline
 from lvsm_features import FeatureStore
+from src.data.gain_rules import CUTOFFS
 from src.data.records import signed_gains
 from src.data.splits import load_actions
 from src.models.classifier import GainTiers, decode_probabilities
@@ -49,7 +50,8 @@ ROOT = Path(__file__).resolve().parents[2]
 DATA = Path(os.environ.get("FASTGS_IJKL_DATA", ROOT / "data/fastgs-ijkl"))  # e.g. data/fastgs-ijkl-full
 FIXED = (0., .5, 1., 1.5, 2.)
 PRESET_CUTOFFS = {"fixed": FIXED, "quarter": (0., .25, .5, 1., 1.5),
-                  "quarter5": (.25, .5, 1., 1.5)}  # quarter, quarter5: balanced_tiers.py
+                  "quarter5": (.25, .5, 1., 1.5),  # quarter, quarter5: balanced_tiers.py, before 2027-01-02
+                  "rules": CUTOFFS}  # the classes to use, src/data/gain_rules.py
 SCHEMES = ("fixed", "dynamic")
 TOKEN_ARMS = ("pose_hull", "pose_da3", "da3", "pose_texture", "pose_da3_texture")
 EXTRA_ARMS = {"pose_dino": "dinov3", "pose_lvsmtok": "lvsm"}

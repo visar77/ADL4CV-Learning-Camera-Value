@@ -32,7 +32,7 @@ the checksum of the first download is recorded and checked from then on. Without
 sbatch cluster/features_all.sbatch
 ```
 
-It needs the run folders of all 14 sweeps on scratch, the LVSM weights (`lvsm_scene_encoder_decoder_res512.pt` here or in `data/weights/`,
+It needs the run folders of all 19 sweeps on scratch, the LVSM weights (`lvsm_scene_encoder_decoder_res512.pt` here or in `data/weights/`,
 or `LVSM_CHECKPOINT`) and 16 GB of free space. If it stops, submit it again and it resumes. It writes to `/scratch/vc15/$USER/fastgs-ijkl/`:
 
 | Step | Script | Result | Copy to `data/fastgs-ijkl-full/` as |
@@ -101,6 +101,14 @@ nearest surface. The patches of these points share the weight of the cell equall
 | `src/features/patch_tokens.py` | All DA3 patch tokens of the object, PCA-reduced, for the cross-attention model (`patch_attention.sbatch`) |
 | `src/features/extract.py` | Older extraction of the 20 `geometry` values alone. `tokens.py` uses its helper for small test runs. |
 
+## Jittered features
+
+`src/features/jittered.py` extracts the same features for the true cameras and, for training objects, again for several jittered copies of them
+([camera_variants.py](../src/data/camera_variants.py)). DA3, the LVSM encoder (with `--decode` also the decoder), hull, depth, texture and the VIN-NBV point clouds are all
+computed with the moved cameras. DINOv3 sees no camera and runs once. It stores one file per context in `shards/` and `clouds/`, and only what the
+current models read: no per-view readouts, no 4×4 grids. [`cluster/jittered.sh`](../cluster/jittered.sh) runs it, see
+[gain_rules](../experiments/gain_rules/README.md#train-everything-on-the-cluster). `train_jittered.py` reads the result.
+
 ## Cache versions
 
 **Risk: nothing notices when the extraction code changes.** If you change what is computed and keep the version, a resumed job reuses old shards
@@ -110,6 +118,7 @@ next to new ones, and a finished `tokens.pt` is reported as complete although it
 | --- | --- | --- |
 | `DA3_VERSION` in `src/features/tokens.py` | `tokens.py`, `hull.py`, `texture.py`, `depth.py` in `src/features/`; `da3.py`, `images.py` in `src/models/backbones/` | any stored DA3, hull, depth or texture value changes. This also invalidates the DINOv3 and LVSM shards. |
 | `EXTRAS_VERSION` in `src/features/tokens.py` | `dinov3.py`, `lvsm.py`, `images.py` in `src/models/backbones/`, and the image loading in `src/data/batches.py` | only the DINOv3 or LVSM values change |
+| `VERSION` in `src/features/jittered.py` | `jittered.py`, `camera_variants.py`, `src/data/fibonacci_jitter.py`, and `cloud.py`, `depth.py` in `baselines/vin_nbv/`. The two versions above are checked too. | the jitter, the stored fields or the point clouds change |
 | `VERSION` in `src/features/extract.py` | `depth.py`, `da3.py`, `images.py` | the older `geometry` cache changes |
 
 - **Changing it:** replace the string by any new one, for example `"2027-01-depth-fix"`, and extract into a new folder.

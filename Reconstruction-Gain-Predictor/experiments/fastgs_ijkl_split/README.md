@@ -1,5 +1,10 @@
 # Cohort split I/J (validation), K/L (test): all arms, dynamic (primary) and fixed boundaries
 
+> **Old label rules, do not compare with current results.** Since 2027-01-02 the classes are 0 (redundant views only), 0–.25, .25–.5, .5–1, 1–2
+> and > 2 dB, candidates with an average gain below 0 dB are dropped everywhere, and models of single test views ignore views below 0 dB
+> ([rules](../../src/data/gain_rules.py), [current results](../../baselines/BASELINES.md)). Everything below was made before that, with other classes, with the
+> candidates at or below 0 dB in the rankings, and with seeds 77–79. The split itself is unchanged. `hl_reg_wide` was retrained in [gain_rules](../gain_rules/README.md).
+
 Standing split from 2026-12-16: validation = cohorts I and J, test = cohorts K and L,
 train = every other sweep (fastgs-100, fastgs-20-original-80-new, A–H). Labels are the PSNR
 gain averaged over all 14 test views (8 cube corners + 6 face views, `metrics_14view`).
@@ -106,6 +111,8 @@ python $R/balanced_tiers.py --experiment rank --epochs 100 --output $O/rank-loss
 # RESULTS §9: needs fisherrf-scores.jsonl of the baselines, and candidate-dinov3.pt of candidate_dinov3.sbatch (cluster)
 python $R/fisherrf_compare.py --output $O/fisherrf-compare
 python $R/balanced_tiers.py --experiment candview --epochs 100 --output $O/candidate-view
+# hl_reg_wide with DA3 as its only backbone (not in RESULTS.md)
+python $R/balanced_tiers.py --experiment backbone --epochs 100 --output $O/backbone-da3-20270102
 ```
 
 `balanced_tiers.py` takes 60 epochs without `--epochs`. `--experiment attention` (`ctx_attn_da3` with the same training) is implemented, but its

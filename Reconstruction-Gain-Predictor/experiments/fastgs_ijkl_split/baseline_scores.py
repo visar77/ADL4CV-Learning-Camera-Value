@@ -1,4 +1,4 @@
-"""Baseline scores shared by the experiments that compare other models or labels with the baselines.
+"""Baseline scores from before the rules of 2027-01-02 (src/data/gain_rules.py), shared by the experiments that compare other models or labels with the baselines.
 
 The comparison of the baselines with hl_reg_wide on the PSNR gain is python -m baselines.evaluate (baselines/BASELINES.md).
 """
@@ -8,7 +8,7 @@ import fisherrf_compare as fc  # sets the import paths and the complete-data fol
 
 import numpy as np
 
-from baselines.data import OUTPUT, load_scores
+from baselines.data import OLD_OUTPUT as OUTPUT, load_scores
 from src.data.records import sample_key
 
 OUT = Path(__file__).resolve().parent / "output"
@@ -32,4 +32,4 @@ def saved_scores(path, samples, rows, split):
     if not Path(path).is_file():
         print(f"No {path}: left out.")
         return None
-    return load_scores(path, split, [sample_key(samples[i]) for i in rows])
+    return load_scores(path, split, [sample_key(samples[i]) for i in rows], rules=None)

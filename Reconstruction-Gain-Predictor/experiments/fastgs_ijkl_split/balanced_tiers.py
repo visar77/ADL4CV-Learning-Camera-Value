@@ -39,6 +39,10 @@ The head, inputs and recipe are those of context_first.py; the arms differ only 
   (about 128 actions), so hl_ctxbatch is the control with those batches and no ranking loss. Checkpoints are still
   chosen by validation RPS. Compared with hl_reg_wide of the hlgauss experiment (--combined) and with each other.
 
+--experiment backbone: hl_reg_wide_da3 is hl_reg_wide without the DINOv3 and LVSM features of the context views, so
+  DA3 is the only backbone it needs (its candidate features come from DA3 in every arm). Compared with hl_reg_wide of
+  the hlgauss experiment (--combined) and the control.
+
 --experiment balance: six tiers and four arms, recorded before the pose jitter became the default and
   kept without it:
 
@@ -78,8 +82,10 @@ import context_first as cf
 from src.data import pose_jitter
 import run
 from experiments.fastgs_extended_data import study
+from src.features.loading import VIEW_BACKBONES, VIEW_PCA
 from src.models.classifier import decode_probabilities, ranked_probability_score
 from src.models.hlgauss import ContinuousHLGaussLoss
+from src.utils.geometry import RELATIVE_POSE_DIM
 from src.utils.scoring import classification_metrics
 from train import SCHEDULER_OPTIONS
 
@@ -100,6 +106,7 @@ class Arm(NamedTuple):
     model: str = MODEL  # head from context_first.py; both da3 heads share the pose_da3 features
     candidate: bool = False  # oracle: also the candidate image (candidate_view.py)
     context_batch: bool = False  # batches of whole contexts instead of random actions
+    da3_views: bool = False  # only the DA3 features and the pose of each context view, no DINOv3 or LVSM
     rank: float = 0.  # weight of the listwise ranking loss within each context (needs hlgauss and context_batch)
 
 
@@ -125,6 +132,8 @@ EXPERIMENTS = {
     "attention": ("quarter5", {
         "attn_control": Arm(model="ctx_attn_da3"),
         "attn_hl_reg_wide": Arm(hlgauss=True, dropout=.4, noise=.5, max_db=8.2, model="ctx_attn_da3")}),
+    "backbone": ("quarter5", {
+        "hl_reg_wide_da3": Arm(hlgauss=True, dropout=.4, noise=.5, max_db=8.2, da3_views=True)}),
     "candview": ("quarter5", {
         "hl_reg_wide_cand": Arm(hlgauss=True, dropout=.4, noise=.5, max_db=8.2, candidate=True)}),
     "rank": ("quarter5", {
@@ -171,6 +180,16 @@ def extras(arm):
     return torch.cat((extra, CANDIDATE["block"]), 1) if arm in ARMS and ARMS[arm].candidate else extra
 
 
+def select_views(arm):
+    """Put the view features of an arm into cf.STATE. Arms of other runs (not in ARMS) use all backbones."""
+    full = cf.STATE.setdefault("all_views", cf.STATE["views"])
+    if arm in ARMS and ARMS[arm].da3_views:
+        assert VIEW_BACKBONES[0] == "da3" and full.shape[-1] == len(VIEW_BACKBONES) * VIEW_PCA + RELATIVE_POSE_DIM
+        cf.STATE["views"] = torch.cat((full[..., :VIEW_PCA], full[..., -RELATIVE_POSE_DIM:]), -1)
+    else:
+        cf.STATE["views"] = full
+
+
 def histogram(arm):
     """The HL-Gauss loss of an arm, or None for arms with tier outputs."""
     return ContinuousHLGaussLoss(round((arm.max_db + .2) / .1), -.2, arm.max_db) if arm.hlgauss else None
@@ -206,6 +225,7 @@ def fit(job):
     torch.manual_seed(seed)
     _, levels, _, _ = run.STATE["tiers"][SCHEME]
     extra, setup = extras(arm), ARMS[arm]
+    select_views(arm)
     assert cf.ARMS[setup.model][1] == cf.ARMS[MODEL][1], "the extra features are shared"
     validation = torch.tensor(cf.STATE["indices"]["validation"])
     train = torch.tensor(cf.STATE["ranking_indices" if setup.nonpositive else "indices"]["train"])
@@ -289,6 +309,7 @@ def score(arm, split, paths, scheme, merge=False, hlgauss=None, head=MODEL):
     """With merge, a six-class model is scored on the five positive tiers without its lowest class."""
     calibration, levels, _, _ = run.STATE["tiers"][scheme]
     extra = extras(arm)
+    select_views(arm)
     count = len(calibration.cutoffs) + 1
     model = cf.build(head, cf.STATE["views"].shape[-1], extra.shape[1], len(hlgauss.centers) if hlgauss else count + merge).eval()
     rows = torch.tensor(cf.STATE["indices"][split])
@@ -434,6 +455,11 @@ def main():
             heads["attn_reference"] = "ctx_attn_da3"
             pairs = [("attn_control", "control"), ("attn_hl_reg_wide", "hl_reg_wide"),
                      ("attn_hl_reg_wide", "attn_control"), ("hl_reg_wide", "control")]
+        if args.experiment == "backbone":
+            jobs.append(("control", SCHEME, [args.control / f"seed{s}.pt" for s in run.SEEDS]))
+            jobs.append(("hl_reg_wide", SCHEME, [args.combined / "hl_reg_wide" / f"seed{s}.pt" for s in run.SEEDS]))
+            losses["hl_reg_wide"] = histogram(EXPERIMENTS["hlgauss"][1]["hl_reg_wide"])
+            pairs = [("hl_reg_wide_da3", "hl_reg_wide"), ("hl_reg_wide_da3", "control")]
         if args.experiment == "candview":
             jobs.append(("control", SCHEME, [args.control / f"seed{s}.pt" for s in run.SEEDS]))
             jobs.append(("hl_reg_wide", SCHEME, [args.combined / "hl_reg_wide" / f"seed{s}.pt" for s in run.SEEDS]))

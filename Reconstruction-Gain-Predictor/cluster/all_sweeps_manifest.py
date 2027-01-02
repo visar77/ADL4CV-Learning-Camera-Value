@@ -9,12 +9,11 @@ import json
 from pathlib import Path
 from tempfile import mkdtemp
 
+from baselines import build_data
+from baselines.build_data import RUN_FOLDERS
 from dataset import build_manifest
 
-SWEEPS = ("fastgs-100-objects", "fastgs-20-original-80-new", *(f"fastgs-new100-{c}-{d}" for c, d in (
-    ("a", "20261205"), ("b", "20261205"), ("c", "20261206"), ("d", "20261206"), ("e", "20261207"),
-    ("f", "20261207"), ("g", "20261208"), ("h", "20261208"), ("i", "20261212"), ("j", "20261212"),
-    ("k", "20261212"), ("l", "20261212"))))
+SWEEPS = tuple(RUN_FOLDERS.get(s, s) for s in build_data.SWEEPS)
 
 
 def main():

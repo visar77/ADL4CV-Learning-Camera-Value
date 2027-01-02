@@ -1,5 +1,10 @@
 # Training with the redundant views
 
+> **Old label rules, do not compare with current results.** Since 2027-01-02 the classes are 0 (redundant views only), 0–.25, .25–.5, .5–1, 1–2
+> and > 2 dB, candidates with an average gain below 0 dB are dropped everywhere, and models of single test views ignore views below 0 dB
+> ([rules](../../src/data/gain_rules.py), [current results](../../baselines/BASELINES.md)). Everything below was made before that, with other classes, with the
+> candidates at or below 0 dB in the rankings, and with seeds 77–79. The idea is now part of the rules, with other class boundaries.
+
 Our model `hl_reg_wide` (see [RESULTS.md](../fastgs_ijkl_split/RESULTS.md) §7) trained once more with the redundant views (two per
 context, gain 0 dB) and six classes: ≤ 0, > 0–.25, > .25–.5, > .5–1, > 1–1.5 and > 1.5 dB. Every redundant view is in ≤ 0. **Trained 2026-12-27.**
 

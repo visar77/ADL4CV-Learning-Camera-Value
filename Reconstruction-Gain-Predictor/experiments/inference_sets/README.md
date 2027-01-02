@@ -1,5 +1,10 @@
 # Inference on the two extra test sets
 
+> **Old label rules, do not compare with current results.** Since 2027-01-02 the classes are 0 (redundant views only), 0–.25, .25–.5, .5–1, 1–2
+> and > 2 dB, candidates with an average gain below 0 dB are dropped everywhere, and models of single test views ignore views below 0 dB
+> ([rules](../../src/data/gain_rules.py), [current results](../../baselines/BASELINES.md)). Everything below was made before that, with other classes, with the
+> candidates at or below 0 dB in the rankings, and with seeds 77–79. It uses the old checkpoints.
+
 Runs the saved best models on two sets from the Hub dataset `NiklasKoch/reconstruction_gains`
 (folder `runs/`, revision `8c128617a430fc88380c3283f3e34e363b3d72e4`). Nothing is trained.
 Both sets hold the same 10 objects of test cohort L, with 30 contexts.

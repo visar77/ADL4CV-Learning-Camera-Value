@@ -8,6 +8,19 @@ This folder holds every baseline, the code that compares them with a model, and 
 [per_view_gain](../experiments/per_view_gain/README.md). Run all commands from
 `Reconstruction-Gain-Predictor/`.
 
+**Label rules since 2027-01-02** ([gain_rules.py](../src/data/gain_rules.py)), for every model and baseline:
+
+- Six classes by PSNR gain: 0 dB (redundant views only), 0–.25, .25–.5, .5–1, 1–2 and > 2 dB.
+- Candidates with an average gain below 0 dB are dropped from training, checkpoint selection, class metrics and rankings.
+- Models that predict single test views ignore the views with a gain below 0. The candidate stays, and its average gain is still the signed
+  mean over all 14 views.
+- Spearman and regret rank the reconstructed candidates only, not the redundant views. One seed (77).
+
+Score files carry the name of the rules, and `baselines.evaluate` refuses files without it. **The tables under [Results](#results) are older:** other
+classes, all candidates ranked, three seeds, 1,000 training objects. Do not compare new numbers with them.
+
+**Data since 2027-01-02:** `data/fastgs-1900`, 1,900 objects with cohorts M–Q added to training (1,500 / 200 / 200). Validation and test did not change.
+
 - [Compare your model](#compare-your-model)
 - [Results](#results)
 - [Methods](#methods)
@@ -33,19 +46,22 @@ This folder holds every baseline, the code that compares them with a model, and 
    python -m baselines.evaluate --model mine=my-scores.pt
    ```
 
-This prints the tables and writes `summary.csv`, `by_context_size.csv` and `paired_deltas.csv` to `baselines/output/comparison/`.
-`--model` can be repeated. Every action needs a score, also those without a gain.
+This prints the tables and writes `summary.csv`, `by_context_size.csv` and `paired_deltas.csv` to `comparison/` in the folder of the score files.
+`--model` can be repeated. Every action of `load_benchmark` needs a score.
 
-**What has to be there.** The benchmark in `data/fastgs-ijkl-full/` and the baselines' score files in `baselines/output/`. Neither is in
+**What has to be there.** The benchmark in `data/fastgs-1900/` and the baselines' score files in `baselines/output/<rules>-fastgs-1900/`. Neither is in
 Git. Copy both to a new checkout or link them. `FASTGS_IJKL_DATA` points to another data folder. A baseline without a score file is left
 out with a message.
 
 ## Results
 
+**Old label rules, see the top of this page. Do not compare new numbers with these.**
+
 Validation is cohorts I/J and test is K/L, each with 200 objects, 600 contexts and 6,000 candidates. Training uses the other sweeps
 (1,000 objects, 30,000 candidates).
 
 - **Spearman**: rank correlation of the scores with the true gains within a context. Higher is better, 0 is chance.
+  A context in which a method scores all candidates the same counts as 0.
 - **Regret**: PSNR gain lost by taking the method's first choice instead of the best candidate, in dB. Lower is better.
 
 Both are averaged per object, then over objects. Trained rows are means over seeds 77–79. Rows are sorted by test regret.
@@ -55,7 +71,7 @@ Both are averaged per object, then over objects. Trained rows are means over see
 | **`per_view`** | yes | images, cameras, evaluation cameras | **.687** | **.129** | **.677** | **.135** |
 | **Our model (`hl_reg_wide`)** | yes | images, cameras | .665 | .149 | .659 | .137 |
 | `pose_hull` | yes | images, cameras | .589 | .209 | .581 | .225 |
-| `unseen_hull_surface` | no | silhouettes, cameras | .375 | .234 | .368 | .262 |
+| `unseen_hull_surface` | no | silhouettes, cameras | .311 | .234 | .311 | .262 |
 | `pose_texture` | yes | images, cameras | .567 | .246 | .540 | .249 |
 | `vin_nbv` (our reimplementation) | yes | images, cameras | .437 | .251 | .403 | .278 |
 | `pose` | yes | cameras | .554 | .261 | .530 | .280 |
@@ -64,7 +80,7 @@ Both are averaged per object, then over objects. Trained rows are means over see
 | `pose_lvsm` | yes | images, cameras | .511 | .290 | .506 | .285 |
 | `vin_nbv_rri` (trained on its own target) | yes | images, cameras; object meshes for training and depth | .288 | .338 | .282 | .388 |
 | `farthest` | no | cameras | .414 | .346 | .383 | .447 |
-| `unseen_hull_pixels` | no | silhouettes, cameras | .280 | .409 | .258 | .503 |
+| `unseen_hull_pixels` | no | silhouettes, cameras | .222 | .409 | .200 | .503 |
 | `nearest_test_camera` | no | evaluation cameras, candidate camera | .270 | .480 | .272 | .510 |
 | `random` | no | nothing | 0 | .489 | 0 | .507 |
 
@@ -82,7 +98,7 @@ over objects (10,000 draws, 95 % intervals). All but the validation regret again
 | --- | --- | --- | --- | --- |
 | `per_view` | −.023 [−.032, −.014] | +.020 [+.009, +.031] | −.018 [−.027, −.010] | +.003 [−.009, +.016] |
 | `pose_hull` | +.075 [+.059, +.092] | −.059 [−.081, −.038] | +.078 [+.062, +.093] | −.087 [−.113, −.061] |
-| `unseen_hull_surface` | +.291 [+.252, +.330] | −.085 [−.108, −.062] | +.291 [+.255, +.326] | −.124 [−.155, −.095] |
+| `unseen_hull_surface` | +.353 [+.322, +.384] | −.085 [−.108, −.062] | +.347 [+.317, +.377] | −.124 [−.155, −.095] |
 | `pose_texture` | +.098 [+.080, +.116] | −.097 [−.125, −.070] | +.119 [+.101, +.137] | −.111 [−.143, −.082] |
 | `vin_nbv` | +.228 [+.205, +.251] | −.102 [−.124, −.081] | +.256 [+.231, +.280] | −.140 [−.169, −.113] |
 | `pose` | +.111 [+.091, +.130] | −.112 [−.136, −.090] | +.129 [+.109, +.148] | −.142 [−.178, −.108] |
@@ -91,7 +107,7 @@ over objects (10,000 draws, 95 % intervals). All but the validation regret again
 | `pose_lvsm` | +.154 [+.135, +.173] | −.141 [−.168, −.115] | +.153 [+.135, +.170] | −.147 [−.182, −.114] |
 | `vin_nbv_rri` | +.377 [+.343, +.410] | −.189 [−.226, −.153] | +.377 [+.347, +.406] | −.251 [−.299, −.207] |
 | `farthest` | +.251 [+.226, +.276] | −.197 [−.241, −.156] | +.276 [+.251, +.300] | −.310 [−.367, −.256] |
-| `unseen_hull_pixels` | +.386 [+.343, +.429] | −.259 [−.305, −.217] | +.401 [+.365, +.437] | −.365 [−.424, −.309] |
+| `unseen_hull_pixels` | +.443 [+.410, +.476] | −.259 [−.305, −.217] | +.459 [+.430, +.488] | −.365 [−.424, −.309] |
 | `nearest_test_camera` | +.395 [+.362, +.428] | −.331 [−.387, −.277] | +.387 [+.357, +.417] | −.373 [−.435, −.314] |
 | `random` | +.665 [+.643, +.685] | −.340 [−.372, −.309] | +.659 [+.638, +.679] | −.370 [−.408, −.333] |
 
@@ -111,7 +127,7 @@ Each cell is Spearman / regret in dB.
 | `per_view` | .742 / .233 | .704 / .159 | .664 / .066 |
 | **Our model (`hl_reg_wide`)** | .722 / .303 | .693 / .173 | .635 / .071 |
 | `pose_hull` | .558 / .460 | .623 / .220 | .592 / .099 |
-| `unseen_hull_surface` | .385 / .368 | .543 / .276 | .249 / .150 |
+| `unseen_hull_surface` | .385 / .368 | .532 / .276 | .179 / .150 |
 | `pose_texture` | .559 / .511 | .572 / .331 | .578 / .093 |
 | `vin_nbv` | .600 / .415 | .513 / .301 | .345 / .152 |
 | `pose` | .544 / .579 | .548 / .336 | .576 / .086 |
@@ -120,7 +136,7 @@ Each cell is Spearman / regret in dB.
 | `pose_lvsm` | .446 / .673 | .501 / .339 | .545 / .112 |
 | `vin_nbv_rri` | .236 / .769 | .439 / .366 | .241 / .150 |
 | `farthest` | .494 / .865 | .462 / .404 | .363 / .109 |
-| `unseen_hull_pixels` | .238 / 1.007 | .432 / .413 | .209 / .170 |
+| `unseen_hull_pixels` | .238 / 1.007 | .418 / .413 | .117 / .170 |
 | `nearest_test_camera` | −.001 / 1.291 | .285 / .407 | .374 / .207 |
 | `random` | 0 / .945 | 0 / .586 | 0 / .261 |
 
@@ -272,6 +288,10 @@ expected class.
 
 ## Run the baselines
 
+**Everything that is trained, in one go:** [`cluster/jittered.sh`](../cluster/jittered.sh) makes the features for `data/fastgs-1900` and trains the small
+heads, VIN-NBV and our models on them, see [gain_rules](../experiments/gain_rules/README.md#train-everything-on-the-cluster). The steps below run
+the methods one by one on the older data: 1,000 training objects and features from the true cameras only. Set `FASTGS_IJKL_DATA=data/fastgs-ijkl-full` for them.
+
 Score files that exist do not have to be made again. Every step resumes or skips finished work.
 
 | Step | Where | Command | Writes |
@@ -289,16 +309,13 @@ Score files that exist do not have to be made again. Every step resumes or skips
 The first three write to `data/fastgs-ijkl-full/`, the others to `baselines/output/`. With a `tokens-v3.pt` from the [feature extraction](../docs/feature_extraction.md),
 `python -m baselines.coverage --from-tokens <file>` replaces the GPU job for the coverage features.
 
-`build_data` reads the downloads of all 14 sweeps under `data/fastgs-all/hf/<sweep>/`. Fetch each one from the repository root. The first
-sweep has the dataset ID `fastgs-100`, the others have the names in `ObjaverseRenderer/sweeps/` and `fastgs-20-original-80-new`:
+`build_data` reads the downloads of all 19 sweeps under `data/fastgs-all/hf/<sweep>/` and writes `data/fastgs-1900/`. Download or update them with
 
 ```bash
-python3 -B ObjaverseRenderer/sync_reconstruction.py pull --repo NiklasKoch/reconstruction_gains \
-  --dataset-id "$sweep" --destination "Reconstruction-Gain-Predictor/data/fastgs-all/hf/$sweep" \
-  --revision 9ef092f9ae42c37234bf36be7ca0cab8e8b52a94
+bash cluster/pull_sweeps.sh
 ```
 
-This is the revision behind all reported numbers.
+The reported numbers use the first 14 sweeps at revision `9ef092f9ae42c37234bf36be7ca0cab8e8b52a94`, which are unchanged in the current one.
 
 Cluster jobs read and write `/scratch/vc15/$USER/fastgs-ijkl/` (`$data` below) and expect the manifest there as `all-psnr.jsonl`. It is
 built from the sweep run folders on scratch, with `scratch=/scratch/vc15/$USER`:

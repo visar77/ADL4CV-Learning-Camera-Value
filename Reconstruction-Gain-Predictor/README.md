@@ -2,6 +2,8 @@
 
 Rank possible camera views before acquiring their RGB images. The classifier maps frozen LVSM embeddings to six gain tiers with a single 32-unit hidden layer. Tier 0 is nonpositive PSNR change. Tiers 1–5 partition the positive gains observed on the training objects.
 
+**These tiers belong to the command-line classifier only.** The current models and all baselines use fixed classes: 0 (redundant views only), 0–.25, .25–.5, .5–1, 1–2 and > 2 dB. Candidates with an average gain below 0 dB are dropped everywhere, and models of single test views ignore views below 0 dB. The rules are in [gain_rules.py](src/data/gain_rules.py), the results in [BASELINES.md](baselines/BASELINES.md). Do not compare them with results from before 2027-01-02 or from the command-line classifier.
+
 ## Train and evaluate
 
 Run the commands from this directory in an environment with `pip install -r requirements.txt`. Only the RRI labels of the [baselines](baselines/BASELINES.md) need `scipy`. The example uses the 34-object export, with its LVSM cache and source images in `data/cluster_34/`. Datasets are not in Git.
@@ -41,6 +43,7 @@ Each candidate gets six probabilities, a most likely tier, an expected tier used
 | `src/features/`, `cluster/` | [Context features](docs/feature_extraction.md): from the frozen backbones to model inputs, and the jobs that extract them |
 | `src/data/`, `src/utils/` | Shared samples, camera inputs, pose jitter, and utilities |
 | [Baselines](baselines/BASELINES.md) | All baselines, their results, and the comparison with a new model |
+| [Current models](experiments/gain_rules/README.md) | `hl_reg_wide` and `per_view` under the current label rules, each also with DA3 as its only backbone |
 | [Cohort-split study](experiments/fastgs_ijkl_split/README.md) | `hl_reg_wide`, the best model without the evaluation cameras, and all models on the I/J and K/L split: [methods](experiments/fastgs_ijkl_split/METHODS.md) and [results](experiments/fastgs_ijkl_split/RESULTS.md) |
 | [Gain on each test view](experiments/per_view_gain/README.md) | The best model when the evaluation cameras are known (`per_view` in the baselines): `hl_reg_wide` extended to predict the 14 single gains |
 | [SSIM gain](experiments/ssim_gain/README.md) | The same models trained on SSIM instead of PSNR |

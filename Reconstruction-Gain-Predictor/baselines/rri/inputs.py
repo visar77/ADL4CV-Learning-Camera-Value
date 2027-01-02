@@ -13,7 +13,7 @@ def main():
     parser.add_argument("--vin-inputs", type=Path, default=DATA / "vin-inputs.pt")
     parser.add_argument("--output", type=Path, default=DATA / "rri-inputs.json")
     args = parser.parse_args()
-    samples, _, gains = load_benchmark()
+    samples, _, gains = load_benchmark(drop_negative=False)  # the RRI has its own labels
     vin = torch.load(args.vin_inputs, weights_only=True)
     if vin["gains"].tolist() != gains.tolist():
         raise ValueError(f"{args.vin_inputs} belongs to other actions.")

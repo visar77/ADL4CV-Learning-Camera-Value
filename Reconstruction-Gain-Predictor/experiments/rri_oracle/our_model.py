@@ -74,7 +74,8 @@ def main():
         for future in as_completed([pool.submit(bt.fit, j) for j in jobs]):
             print("{}/seed{} best_epoch={} val_rps={:.5f} ({:.0f}s)".format(*future.result()), flush=True)
     torch.set_num_threads(4)
-    save_action_scores(args.output / "scores.pt", samples, everything, lambda rows: fc.predicted_db(paths, rows))
+    save_action_scores(args.output / "scores.pt", samples, everything, lambda rows: fc.predicted_db(paths, rows),
+                       rules=None)  # trained before src/data/gain_rules.py
 
 
 if __name__ == "__main__":

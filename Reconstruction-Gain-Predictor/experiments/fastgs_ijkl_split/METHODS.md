@@ -1,5 +1,10 @@
 # Methods of the I/J/K/L split experiment (`fastgs_ijkl_split`)
 
+> **Old label rules, do not compare with current results.** Since 2027-01-02 the classes are 0 (redundant views only), 0–.25, .25–.5, .5–1, 1–2
+> and > 2 dB, candidates with an average gain below 0 dB are dropped everywhere, and models of single test views ignore views below 0 dB
+> ([rules](../../src/data/gain_rules.py), [current results](../../baselines/BASELINES.md)). Everything below was made before that, with other classes, with the
+> candidates at or below 0 dB in the rankings, and with seeds 77–79. The networks and training recipes described here are still used; the class boundaries are not.
+
 This file describes what each experiment on this split does: what each backbone receives, what it
 outputs, how features are read from those outputs, and what each classification head looks like.
 Results are in [RESULTS.md](RESULTS.md), all baselines in [BASELINES.md](../../baselines/BASELINES.md), and the commands in

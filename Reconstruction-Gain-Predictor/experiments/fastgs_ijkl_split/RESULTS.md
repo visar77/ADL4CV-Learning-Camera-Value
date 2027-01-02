@@ -1,5 +1,10 @@
 # Results of the I/J/K/L split experiments
 
+> **Old label rules, do not compare with current results.** Since 2027-01-02 the classes are 0 (redundant views only), 0–.25, .25–.5, .5–1, 1–2
+> and > 2 dB, candidates with an average gain below 0 dB are dropped everywhere, and models of single test views ignore views below 0 dB
+> ([rules](../../src/data/gain_rules.py), [current results](../../baselines/BASELINES.md)). Everything below was made before that, with other classes, with the
+> candidates at or below 0 dB in the rankings, and with seeds 77–79. `hl_reg_wide` was retrained in [gain_rules](../gain_rules/README.md).
+
 **Task.** Predict how much one candidate camera would improve a FastGS reconstruction, from the
 context images and cameras only. The target is one of six PSNR-gain tiers. Setups and arm
 definitions are in [METHODS.md](METHODS.md), commands in [README.md](README.md#reproduce-the-results).

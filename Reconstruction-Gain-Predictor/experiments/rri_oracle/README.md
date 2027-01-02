@@ -1,5 +1,10 @@
 # True RRI of our candidate views
 
+> **Old label rules, do not compare with current results.** Since 2027-01-02 the classes are 0 (redundant views only), 0–.25, .25–.5, .5–1, 1–2
+> and > 2 dB, candidates with an average gain below 0 dB are dropped everywhere, and models of single test views ignore views below 0 dB
+> ([rules](../../src/data/gain_rules.py), [current results](../../baselines/BASELINES.md)). Everything below was made before that, with other classes, with the
+> candidates at or below 0 dB in the rankings, and with seeds 77–79. Nothing here was retrained.
+
 RRI (relative reconstruction improvement) is the target of [VIN-NBV](https://arxiv.org/abs/2505.06219):
 `(CD(base) - CD(base + candidate)) / CD(base)`, with the Chamfer distance CD to the true surface. This experiment asks how
 well the *true* RRI picks views for rendering quality on K/L. If even that fails, no model trained on RRI can do well at it.

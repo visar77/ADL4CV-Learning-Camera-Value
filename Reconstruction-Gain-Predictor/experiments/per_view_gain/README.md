@@ -1,5 +1,10 @@
 # Predicting the gain on each test view
 
+> **Old label rules, do not compare with current results.** Since 2027-01-02 the classes are 0 (redundant views only), 0–.25, .25–.5, .5–1, 1–2
+> and > 2 dB, candidates with an average gain below 0 dB are dropped everywhere, and models of single test views ignore views below 0 dB
+> ([rules](../../src/data/gain_rules.py), [current results](../../baselines/BASELINES.md)). Everything below was made before that, with other classes, with the
+> candidates at or below 0 dB in the rankings, and with seeds 77–79. `views_poses` was retrained as `per_view` in [gain_rules](../gain_rules/README.md).
+
 Until now every model predicted the PSNR gain averaged over the 14 test views (8 cube corners, 6 cube faces). Here the best of them,
 `hl_reg_wide` ([methods](../fastgs_ijkl_split/METHODS.md), §13), predicts the 14 single gains. Two questions: does this help the average, and does the model need the test camera poses?
 

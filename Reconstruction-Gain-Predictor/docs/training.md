@@ -6,6 +6,8 @@ Use `--label-smoothing 0.1` to mix 10% of the uniform distribution over the six 
 
 Each row represents a context and a candidate view. Training filters renderer redundancy controls, averages repeated physical actions, and uses the measured signed PSNR difference as the label. It fits the five positive tiers and tier means across the training objects. Gains at or below zero belong to tier 0.
 
+These are the tiers of `train.py` only. The current models and baselines use the fixed classes of [gain_rules.py](../src/data/gain_rules.py) (0 for redundant views, then .25, .5, 1 and 2 dB, candidates below 0 dB dropped), so their results are not comparable with those of `train.py`.
+
 ## Object splits
 
 The default is a seeded 80/10/10 whole-object split, rounded with at least one validation and one test object. Use `--seed` to set the seed. To reuse a particular fold, pass `--split-file` with JSON lists named `train`, `validation`, and `test`. Assign each manifest object once. The default split is not the cohort split of the [baseline benchmark](../baselines/BASELINES.md), so scores of the two are not comparable. Archived whole-object folds identify actions through their study's action index, whose scene IDs can supply the corresponding object lists.

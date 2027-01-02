@@ -9,13 +9,14 @@
 #SBATCH --time=06:00:00
 #SBATCH --output=vin-nbv-%j.out
 
-# VIN-NBV baseline, from Reconstruction-Gain-Predictor. Needs vin-inputs.pt (python -m baselines.vin_nbv.inputs, on the workstation) in $data.
+# VIN-NBV baseline, from Reconstruction-Gain-Predictor. Needs vin-inputs-rules.pt (python -m baselines.vin_nbv.inputs, on the workstation) in $data.
+# Labels follow src/data/gain_rules.py. Earlier runs are in $data/vin-nbv/run and run-200 and are not comparable.
 #   bash baselines/vin_nbv/vin_nbv.sbatch --check    login node: input files and DA3 runtime; no GPU
-#   sbatch baselines/vin_nbv/vin_nbv.sbatch          clouds, then three seeds; resubmit to resume
-#   VIN_EPOCHS=200 sbatch baselines/vin_nbv/vin_nbv.sbatch    longer schedule, into $data/vin-nbv/run-200
-#   VIN_TARGET=rri sbatch baselines/vin_nbv/vin_nbv.sbatch    their own target and exact depth, into run-<...>-rri-exact
-#       needs $data/rri/rri-labels.pt and clouds-exact of baselines/rri/rri.sbatch
-# Variables: VIN_TARGET (psnr, rri), VIN_DEPTH (da3, exact; default exact for rri), VIN_EPOCHS, FASTGS_SCRATCH_ROOT, DA3_RUNTIME, MIN_FREE_GB. Result: $data/vin-nbv/run/scores.pt
+#   sbatch baselines/vin_nbv/vin_nbv.sbatch          clouds, then seed 77; resubmit to resume
+#   VIN_EPOCHS=200 sbatch baselines/vin_nbv/vin_nbv.sbatch    the schedule used in BASELINES.md, into $data/vin-nbv/run-rules-200
+#   VIN_TARGET=rri sbatch baselines/vin_nbv/vin_nbv.sbatch    their own target and exact depth, 3 seeds, into run-<...>-rri-exact
+#       needs vin-inputs.pt (inputs --for-rri), $data/rri/rri-labels.pt and clouds-exact of baselines/rri/rri.sbatch
+# Variables: VIN_TARGET (psnr, rri), VIN_DEPTH (da3, exact; default exact for rri), VIN_EPOCHS, FASTGS_SCRATCH_ROOT, DA3_RUNTIME, MIN_FREE_GB. Result: $data/vin-nbv/run-rules/scores.pt
 set -eo pipefail
 if [[ "${1:-}" != --check ]]; then
   cd "${SLURM_SUBMIT_DIR:?Submit from Reconstruction-Gain-Predictor}"
@@ -24,11 +25,16 @@ scratch="${FASTGS_SCRATCH_ROOT:-/scratch/vc15/${USER:?}}"
 data="$scratch/fastgs-ijkl"
 runtime="${DA3_RUNTIME:-$scratch/da3-runtime-1.1}"
 epochs="${VIN_EPOCHS:-60}"
+target="${VIN_TARGET:-psnr}"
 run="$data/vin-nbv/run"
+inputs="$data/vin-inputs.pt"
+if [[ "$target" != rri ]]; then
+  run="$run-rules"
+  inputs="$data/vin-inputs-rules.pt"
+fi
 if [[ "$epochs" != 60 ]]; then
   run="$run-$epochs"
 fi
-target="${VIN_TARGET:-psnr}"
 if [[ "$target" == rri ]]; then
   depth="${VIN_DEPTH:-exact}"
   run="$run-rri"
@@ -52,7 +58,7 @@ if [[ "$depth" == exact && ! -s "$clouds/spec.json" ]] || [[ "$target" == rri &&
   echo "Run baselines/rri/rri.sbatch first: exact clouds or RRI labels are missing." >&2
   exit 1
 fi
-for file in "$data/all-psnr.jsonl" "$data/vin-inputs.pt" "$runtime/model/model.safetensors"; do
+for file in "$data/all-psnr.jsonl" "$inputs" "$runtime/model/model.safetensors"; do
   if [[ ! -s "$file" ]]; then
     echo "Missing $file" >&2
     exit 1
@@ -80,8 +86,8 @@ if [[ -d "$data/views" ]]; then
   views=(--views-root "$data/views")
 fi
 if [[ "$depth" == da3 ]]; then
-  python -u -m baselines.vin_nbv.depth --dataset "$data/all-psnr.jsonl" "${views[@]}" --inputs "$data/vin-inputs.pt" \
+  python -u -m baselines.vin_nbv.depth --dataset "$data/all-psnr.jsonl" "${views[@]}" --inputs "$inputs" \
     --runtime "$runtime" --output "$clouds"
 fi
-python -u -m baselines.vin_nbv.train --inputs "$data/vin-inputs.pt" --clouds "$clouds" "${extra[@]}" \
+python -u -m baselines.vin_nbv.train --inputs "$inputs" --clouds "$clouds" "${extra[@]}" \
   --epochs "$epochs" --output "$run"

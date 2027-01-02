@@ -1,4 +1,4 @@
-"""Write the predictions of the saved hl_reg_wide checkpoints as a score file for python -m baselines.evaluate."""
+"""Write the predictions of the saved hl_reg_wide checkpoints as a score file. They predate src/data/gain_rules.py, so baselines.evaluate refuses it."""
 import argparse
 from pathlib import Path
 
@@ -15,7 +15,8 @@ def main():
     args = parser.parse_args()
     samples, everything, _ = fc.setup()
     paths = [args.checkpoints / f"seed{seed}.pt" for seed in run.SEEDS]
-    save_action_scores(args.output or args.checkpoints / "scores.pt", samples, everything, lambda rows: fc.predicted_db(paths, rows))
+    save_action_scores(args.output or args.checkpoints / "scores.pt", samples, everything, lambda rows: fc.predicted_db(paths, rows),
+                       rules=None)  # trained before the rules of src/data/gain_rules.py
 
 
 if __name__ == "__main__":

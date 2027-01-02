@@ -1,5 +1,10 @@
 # SSIM gain as the target, with six tiers
 
+> **Old label rules, do not compare with current results.** Since 2027-01-02 the classes are 0 (redundant views only), 0–.25, .25–.5, .5–1, 1–2
+> and > 2 dB, candidates with an average gain below 0 dB are dropped everywhere, and models of single test views ignore views below 0 dB
+> ([rules](../../src/data/gain_rules.py), [current results](../../baselines/BASELINES.md)). Everything below was made before that, with other classes, with the
+> candidates at or below 0 dB in the rankings, and with seeds 77–79. The PSNR boundaries do not apply to SSIM gains, and nothing here was retrained.
+
 The two best models (`mean`: average gain; `views_poses`: 14 single gains, see `../per_view_gain/`) trained on the SSIM gain
 (candidate - base) instead of the PSNR gain, and scored with several tier boundaries.
 
