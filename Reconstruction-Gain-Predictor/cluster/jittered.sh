@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Everything from the sweeps to trained models, with fully jittered features (src/data/camera_variants.py).
 # Login node, from Reconstruction-Gain-Predictor:
+# If the connection drops, run them as: nohup bash cluster/jittered.sh > submit.log 2>&1 &   and follow submit.log
 #   bash cluster/jittered.sh --check    check sweeps, weights, environment and disk space; submits nothing
 #   bash cluster/jittered.sh            build the benchmark (a few minutes), then submit one job:
 #       1. features: DA3, LVSM and DINOv3 on all contexts with true and with jittered cameras, by WORKERS processes on one GPU
@@ -51,7 +52,9 @@ fi
 if [[ "$step" == submit || "$step" == --check ]]; then
   bash cluster/check_runtime.sh "$runtime" dinov3
   python -c 'import baselines.vin_nbv.train, src.features.jittered; import runpy; runpy.run_path("experiments/gain_rules/train_jittered.py")'
-  python -m baselines.build_data --scratch "$scratch" --check
+  if [[ "$step" == --check || -s "$FASTGS_IJKL_DATA/view-gains.pt" ]]; then  # otherwise build_data below checks them
+    python -u -m baselines.build_data --scratch "$scratch" --check
+  fi
   mkdir -p "$root"
   free_gb=$(df --output=avail -BG "$root" | tail -1 | tr -dc 0-9)
   echo "Free space at $root: ${free_gb} GB"

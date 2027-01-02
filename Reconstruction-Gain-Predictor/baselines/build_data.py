@@ -8,7 +8,9 @@ Every sweep must hold 100 objects with three contexts of ten candidates. Does no
 """
 import argparse
 from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor
 import json
+import os
 from pathlib import Path
 import sys
 
@@ -36,13 +38,23 @@ CAMERAS = 100
 
 
 def complete(folder):
-    """The folder has results and views of all objects, with the 14-view scores."""
-    results = list((folder / "results").glob("*/*/results.json")) if (folder / "results").is_dir() else []
-    objects = {p.parent.parent.name for p in results}
-    views = [folder / "views" / o for o in objects]
-    return (len(objects) >= OBJECTS and all((v / "global_transforms/transforms_train.json").is_file() for v in views)
-            and all(len(list((v / "images/train").glob("*.png"))) >= CAMERAS for v in views)  # the scratch cleanup removes files
-            and sum('"metrics_14view"' in p.read_text() for p in results) >= OBJECTS * CONTEXTS)
+    """The folder has results and images of all objects, with the 14-view scores. In threads, since network storage is slow."""
+    if not (folder / "results").is_dir() or not (folder / "views").is_dir():
+        return False
+
+    def scored(name):
+        """Experiments of an object with 14-view scores, or None without all its images (the scratch cleanup removes files)."""
+        views = folder / "views" / name
+        if not (views / "global_transforms/transforms_train.json").is_file() or not (views / "images/train").is_dir():
+            return None
+        if sum(n.endswith(".png") for n in os.listdir(views / "images/train")) < CAMERAS:
+            return None
+        return sum('"metrics_14view"' in p.read_text() for p in (folder / "results" / name).glob("*/results.json"))
+
+    names = [p.name for p in (folder / "results").iterdir() if any(p.glob("*/results.json"))]
+    with ThreadPoolExecutor(16) as pool:
+        found = list(pool.map(scored, names))
+    return len(names) >= OBJECTS and None not in found and sum(found) >= OBJECTS * CONTEXTS
 
 
 def source_folders(scratch=None):
@@ -52,6 +64,7 @@ def source_folders(scratch=None):
         places = ([DATA.parent / "hub" / sweep / "current", scratch / RUN_FOLDERS.get(sweep, sweep)] if scratch
                   else [HUB / sweep / "current"])
         folder = next((p for p in places if complete(p)), None)
+        print(f"{sweep}: {folder or 'missing or incomplete'}", flush=True)
         if folder is None:
             missing.append(sweep)
         else:
